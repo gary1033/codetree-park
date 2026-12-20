@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         p.mouse.move(1390,866)
         pause(150)
     def capture(name):p.screenshot(path=OUT/('CodeTree-'+name+'.png'))
-    p.goto((ROOT/'docs'/'python.html').as_uri())
+    p.goto((ROOT/'docs'/'python.html').as_uri()+'#map/network/P01')
     p.locator('#trail-window').wait_for()
     pause(1850)
     for i in range(2,7):

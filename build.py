@@ -8,7 +8,8 @@ ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'src'))
 from pathways import make_data,LANGUAGES,PORTAL,uri
 from labs import bundle
-from site_config import PUBLIC
+from classroom import attach_lessons
+from site_config import PUBLIC,SITE
 
 def load(name):return (ROOT/'src'/name).read_text('utf-8-sig')
 def render(template,**fields):
@@ -32,8 +33,9 @@ def pack(track):
 def card(data):
     lang,track=data["lang"],data["track"]
     url=track+'.html'
+    def district(i):return ('land-' if 1<=i<=4 else 'block-')+str(i)
     arrow='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
-    links=''.join(f'<a href="{url}#tree/{b["i"]}"><span>{b["tag"][-1] if 1<=b["i"]<=4 else b["tag"]}</span>{escape(b["name"])}{arrow}</a>' for b in data["branches"])
+    links=''.join(f'<a href="{url}#map/{district(b["i"])}"><span>{b["tag"][-1] if 1<=b["i"]<=4 else b["tag"]}</span>{escape(b["name"])}{arrow}</a>' for b in data["branches"])
     return f"""<article class="{track}"><h3>{lang}</h3>
     <div class="route" role="group" aria-label="{lang} 景點">{links}</div>
     <a class="express" href="{url}#atlas" aria-label="{lang} 探索分支">探索 60 個選修方向{arrow}</a>
@@ -41,7 +43,7 @@ def card(data):
     <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
 
 def build():
-    tracks={t:make_data(t) for t in LANGUAGES}
+    tracks={t:attach_lessons(make_data(t)) for t in LANGUAGES}
     output={}
     page=load('page.html')
     common=dict(CSS=load('site.css'),PARKCSS=load('park.css'),ART=load('park-art.js'),PARK=load('park.js'))
@@ -50,12 +52,13 @@ def build():
         output[f'practice/CodeTree-{track}.zip']=blob
         labpack=bundle(data)
         output[f'practice/CodeTree-{track}-electives.zip']=labpack
+        data['online']=SITE+track+'.html'
         payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
-                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui')),
-                    TRAILCSS=load('trail.css'),
+                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('regions.js')+'\n'+load('classroom.js'),
+                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css'),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()

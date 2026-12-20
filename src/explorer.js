@@ -220,15 +220,15 @@ function elective(t){
   const rest=refs.filter(k=>k!==video&&k!==text);
   const tasks=parts(t).map(([name,desc,h],i)=>'<label class="task"><input type="checkbox" data-skill="'+t.id+'" data-step="'+i+'" '+(bits(t.id)&(1<<i)?'checked':'')+'><span><b>'+name+' · '+h+' 小時</b><span>'+esc(desc)+'</span></span></label>').join('');
   return trailCrumb(t.code,back,label)+
-    '<div class="weekhead x-head"><span class="pill t0">'+esc(g.name)+' · 選修 '+t.h+' 小時</span><h1 class="zh">'+esc(t.title)+'</h1><p>'+esc(t.why)+'</p></div>'+
-    '<div class="lesson"><div><section class="panel block tasksbox"><div class="row"><h2>實作任務</h2><span id="skill-status" role="status">'+nChecked(t.id)+' / 3 完成</span></div>'+inWorksheet(t)+firstExercise(t)+tasks+
+    Classroom.article(t.code)+
+    '<div class="lesson"><div><section class="panel block tasksbox"><div class="row"><h2>實作任務</h2><span id="skill-status" role="status">'+nChecked(t.id)+' / 3 完成</span></div>'+firstExercise(t)+tasks+
     '<div class="xp-alert"><strong>'+ic('info',17)+'容易忽略的地方</strong><p>'+esc(t.trap)+'</p></div>'+
     '<div id="x-receipt">'+nextSteps(t)+'</div></section>'+
     (rest.length?'<section class="panel block more"><h2>延伸資源</h2>'+rest.map(k=>resCard(k,true)).join('')+'</section>':'')+connections(t)+'</div>'+
     '<div class="side"><section class="panel block prep"><h2>建議先備</h2><p>'+esc(Trails.stations[t.code].ability)+'</p>'+t.needs.map(n=>wRow(n)).join('')+
     electiveNeeds(Trails.direct(t.code).filter(c=>Trails.records[c]))+'<a class="view-route" href="#map/pre-'+t.code+'/'+t.code+'">'+ic('tree',16)+'追溯所有先備 '+ic('right',16)+'</a>'+
     '<div class="x-choices">'+planToggle(t,true)+'<a class="text-action" href="#journey">我的路線 '+ic('arrow',16)+'</a></div><div class="links">'+rootNote(t.uri,'選修筆記')+'<button class="text-action" data-sheet="'+t.id+'">'+ic('download',16)+'下載學習單</button></div></section>'+
-    '<section class="panel block reading"><h2>先看這兩份</h2>'+[text,video].map(k=>resCard(k,true)).join('')+'</section></div></div>'
+    '<section class="panel block reading"><h2>章節參考資料</h2>'+[text,video].map(k=>resCard(k,true)).join('')+'</section></div></div>'
 }
 function nextSteps(t){
   const ids=state.ex.list.slice(state.ex.list.indexOf(t.id)+1);

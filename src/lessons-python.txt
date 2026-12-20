@@ -1,0 +1,1231 @@
+@@ P01|改一份，為什麼兩份都變了？|建立 b 的方式|直接指派,淺複製,逐列複製
+先畫兩層格子。外層存的是通往各列的參考，內層才存整數。直接指派讓兩個名稱通往同一份清單。淺複製另外做了一排格子，格子裡的參考卻仍通往同一列。逐列複製才把內層清單也分開。判斷影響範圍時，先找出最後被修改的是哪一層。
+在 b 的第一列追加 9，原始清單 a 第一列的最後一個值是多少？
+如果只把最後的 append 換成 b[0] = [9]，哪些情況下 a 會變？|只有直接指派會改到 a。這次替換的是 b 外層的第一格，淺複製已經讓外層獨立。若巢狀結構還有更深的可變物件，逐列複製也不保證所有層都獨立。
+a = [[1], [2]]
+mode = "@x"
+if mode == "直接指派":
+    b = a
+elif mode == "淺複製":
+    b = a.copy()
+else:
+    b = [row.copy() for row in a]
+print(a is b) #> is 檢查身分。只有直接指派讓兩個名字連到同一個外層清單。
+print(a[0] is b[0]) #> 再往內走一層。淺複製後外層分開，但第一列仍是同一個物件。
+b[0].append(9)
+print(a[0][-1]) #> append 修改 b 的第一列。若兩者共用該列，a 就會看到新值，否則只看見原本的 1。
+@@ P02|同一個函式，第二次為何多一筆？|第二次傳入的容器|省略,新清單,沿用第一份
+執行 def 時，Python 就把預設物件放進函式。之後省略引數，會再取出那個物件。要分清楚「沒有給容器」和「給了一個空容器」，否則呼叫者交給你的空清單會憑空失去連結。
+第二次呼叫後，第一個變數指向的清單最後一項是什麼？
+要在沒給參數時建立新清單，又能保留呼叫者給的空清單，怎麼寫？|把預設值換成 None，只在 cases is None 時建立 []。用 cases or [] 會把合法的空清單也換掉，可以用 is 檢查回傳身分。
+def add(name, cases=[]):
+    cases.append(name)
+    return cases
+
+first = add("ant")
+print(len(first)) #> 定義時建立的空清單被第一次呼叫取用，長度增加到一。
+mode = "@x"
+if mode == "省略":
+    second = add("bee")
+elif mode == "新清單":
+    second = add("bee", [])
+else:
+    second = add("bee", first)
+print(first is second) #> 第二次若有自己的新清單，兩個結果就會有不同身分。
+print(first[-1]) #> first 保存參考。只有第二次寫入同一個物件，才會連帶改變第一份結果。
+@@ P03|分數相同時誰排在前面？|新增的一票|a,b,c
+計次和排名是兩件事。先用 Counter 把重複名稱濃縮成一筆，再為每筆產生一對排序鍵。鍵由左往右比，負次數把高票推到前面，名稱負責打破平手。這樣輸入順序改變也不會改變同分名次。
+票數由高到低、同票依名稱升冪，第二名是誰？
+直接把鍵寫成 (次數, 名稱) 並使用 reverse=True，有什麼問題？|整對鍵都會反轉。平手時 b 會跑到 a 前面。只把數值欄取負號，才會保留名稱升冪。
+from collections import Counter
+
+votes = ["b", "a", "c", "b", "c", "@x"]
+counts = Counter(votes)
+print(len(counts)) #> 三個名稱是字典的三個鍵，重複投票只改變計數。
+print(sorted(counts.items())) #> 先按名稱檢查票數。若新增一票給 a，三者就會平手。
+rank = sorted(counts, key=lambda k: (-counts[k], k))
+print(rank[1]) #> 票數較多者的負數更小，同票時 a 排在 b 之前。第二名要取索引一。
+@@ P04|讀兩筆就停，檔案走到哪？|要取得的非空列數|2,1,3
+生成器遇到 yield 會交出一筆並暫停，等下一次索取才從原處繼續。它能保留走訪位置，卻不替你延長檔案的生命週期。下面用記憶體中的文字串流模擬檔案，行號在略過空行之前就編好。
+最後取出的文字原本位於第幾行？
+如果把 list(islice(...)) 移到 with 外面才執行呢？|來源已經關閉，後續讀取會失敗。把消費生成器的迴圈留在 with 內，或讓生成器自己管理開檔與關檔。
+from io import StringIO
+from itertools import islice
+
+def valid(lines):
+    for i, text in enumerate(lines, 1):
+        if text.strip():
+            yield i, text.strip()
+
+with StringIO("\nA\n\nB\nC\n") as f:
+    rows = valid(f)
+    print(f.tell()) #> 建立生成器只建立工作狀態，還沒有從串流讀取任何字元。
+    chosen = list(islice(rows, @x))
+    print(len(chosen)) #> 每次索取只算有效紀錄，但迭代器確實走過空白行。
+    print(chosen[-1][0]) #> 取最後一筆的第一個欄位，它是原始行號而非有效紀錄排名。
+@@ P05|為什麼能轉成整數仍可能不合法？|輸入欄位|0025,12ms,1000000
+資料規格可以比 int 接受的語法更嚴格。這裡只收一至六個 ASCII 數字，允許前導零。先檢查文字再轉型，才能保留原本的空白、正負號與位數證據。呼叫端只接住可以解釋的格式例外。
+合法時印整數，不合法時印 INVALID。最後一行會是什麼？
+把 isascii() 拿掉後，全形的 １２ 可以通過嗎？|可以。isdecimal() 接受 Unicode 十進位數字。若交換格式只允許 ASCII，必須另外限制字元集合。
+def parse_ms(text):
+    if not (1 <= len(text) <= 6 and text.isascii() and text.isdecimal()):
+        raise ValueError(text)
+    return int(text)
+
+raw = "@x"
+print(len(raw)) #> 檢查原始字串的長度，前導零也會被計算。
+print(raw.isdecimal()) #> 只看字元是否為十進位數字，仍不足以判斷長度是否合格。
+try:
+    result = parse_ms(raw)
+except ValueError:
+    result = "INVALID"
+print(result) #> 三個條件都通過才轉成整數，否則由呼叫者處理失敗。
+@@ P06|讓測試逮住一個真的錯誤|預期失敗筆數|2,1,3
+測試需要一個獨立的判準。先在紙上逐列標記合法狀態，再讓程式計次。若預期值和被測程式都呼叫同一個函式，即使函式有錯也可能一起得到相同答案。這裡故意讓你更動測試的預期值。
+最後會印出 PASS 還是 FAIL？
+只用全是 OK 的紀錄測試，哪一種錯誤容易溜走？|一律回傳零的程式也能過關。加入全失敗、混合、空資料，再用 assertRaises 獨立檢查非法狀態。
+import unittest
+
+states = ["FAIL", "OK", "FAIL"]
+print(len(states)) #> 先確定輸入筆數，以免把漏讀資料誤認成統計正確。
+actual = states.count("FAIL")
+print(actual) #> 只計算完整字串等於 FAIL 的紀錄，不把其他字樣混入。
+try:
+    unittest.TestCase().assertEqual(actual, @x)
+    verdict = "PASS"
+except AssertionError:
+    verdict = "FAIL"
+print(verdict) #> 這個示範把斷言結果轉為可讀文字，正式測試應讓框架報告失敗。
+@@ P07|換輸出格式，統計核心要改嗎？|最後一筆狀態|OK,FAIL,SKIP
+先把讀資料、做決策、顯示結果切開。核心函式收一串紀錄、回傳一般資料結構，讀檔和印字交給外層。這樣測試能用三個字串完成，將來從文字報表改成 JSON 也不用再寫一次統計。
+把摘要轉成 JSON 再讀回，失敗筆數會是多少？
+把 tally 改成回傳格式化的整段文字，會增加什麼成本？|每個想重用數據的呼叫端都得重新解析文字。保留 dict，讓文字和 JSON 各自有一個顯示函式。
+import json
+
+def tally(rows):
+    return {"failed": sum(s == "FAIL" for s in rows)}
+
+states = ["OK", "FAIL", "@x"]
+print(len(states)) #> list 是可迭代物件，可以直接當作測試替身傳給核心。
+summary = tally(iter(states))
+text = json.dumps(summary)
+print(text) #> 同一份摘要可以轉換成交換格式，不必再讀一次來源。
+print(json.loads(text)["failed"]) #> 取回數值後才能驗證語意，空白與縮排並不影響結果。
+@@ P08|把排序規則當成參數|第二筆耗時（ms）|4,9,12
+資料類別把一筆紀錄的欄位集中在一起，排序函式則只問每筆資料的比較鍵。傳入函式就能換規則。當耗時相同時再比名稱，規格才不會暗中依賴原始順序。
+依耗時從小到大，同分按名稱排序，第一筆的名稱是什麼？
+若要求最慢的排第一，平手時仍由名稱小的優先，鍵怎麼寫？|改成 lambda r: (-r.ms, r.name)。整個排序反轉會把同分時的名稱順序也顛倒。
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Record:
+    name: str
+    ms: int
+
+rows = [Record("a", 9), Record("b", @x)]
+print(rows[0].name) #> a 是輸入的第一筆，目前還沒有套用排序策略。
+by_speed = lambda r: (r.ms, r.name)
+result = sorted(rows, key=by_speed)
+print(result[0].ms) #> 比較第一欄取得最短耗時。sorted 會建立新的結果清單。
+print(result[0].name) #> 若兩筆都耗時九毫秒，第二欄名稱就成為決勝條件。
+@@ P09|套件究竟從哪個目錄載入？|優先搜尋的目錄|project,env,empty
+環境隔離讓不同專案各自保有依賴，但同名模組仍可能從較早的路徑載入。用 sys.executable 確認解譯器，再用模組的 __file__ 檢查來源。這裡拿三個虛擬目錄重現搜尋順序，不需改動你的電腦。
+只找第一個含有工具的目錄，最後印出哪個版本？
+在工作目錄能執行，換個目錄卻失敗，要先查哪裡？|先比對解譯器與模組來源。若只是靠目前目錄碰巧找到檔案，應在目標環境安裝套件，從專案外重試。
+folders = {"project": "dev", "env": "1.2", "empty": None}
+paths = ["@x", "env"]
+print(paths[0]) #> 搜尋從第一個位置開始，這份清單只模擬尚未載入過的模組。
+hits = [folders[p] for p in paths if folders[p]]
+print(len(hits)) #> 空目錄沒有候選。同一路徑重複出現時，這份清單也會重複記錄。
+print(hits[0]) #> 選擇第一個找到的版本，沒有在所有候選中挑最新版本。
+@@ P10|把命令列選項接上報表|要顯示的名次|2,0,5
+命令列程式也能在站內用一組模擬參數練習。先讓解析器把文字轉成整數，再檢查語意範圍。排名交給核心，輸出層只取要求的筆數。零筆結果和輸入錯誤應該能區分。
+資料共三種服務，指定上限後實際會輸出幾種？
+如果允許 --top -1 直接進切片，會發生什麼事？|[:-1] 會拿到最後一筆以前的所有資料，容易偽裝成有效報表。應在切片之前拒絕負數，例如呼叫 parser.error。
+import argparse
+from collections import Counter
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--top", type=int, required=True)
+args = parser.parse_args(["--top", "@x"])
+print(args.top) #> 解析器把字串選項轉成整數，這組示範輸入都非負。
+counts = Counter(["login", "save", "login", "search"])
+rank = sorted(counts, key=lambda k: (-counts[k], k))
+print(rank[0]) #> 先算出完整排名，才能把顯示筆數和排序規則分開。
+print(len(rank[:args.top])) #> 切片最多取到資料尾端，指定上限不保證一定有那麼多筆。
+@@ P11|用已見過的值找另一半|目標總和|6,7,9
+走到數字 x 時，先問先前的數字裡有沒有目標減去 x。查完才把自己存進字典，於是成功查到的索引一定比目前位置小。典型情況下用線性空間換來一次掃描，雜湊查找的常數時間是平均情況。
+第一對符合條件的右側索引是多少？找不到時印 -1。
+為什麼不能一開始就把自己放入字典？|輸入只有一個 3、目標是 6 時，先存再查可能把同一個 3 使用兩次。需要兩個不同的位置。
+values = [3, 3, 4]
+target = @x
+print(target - values[0]) #> 差值是當下想在過去資料中找到的數字。
+seen = {}
+right = -1
+for i, x in enumerate(values):
+    if target - x in seen:
+        right = i
+        break
+    seen[x] = i
+print(len(seen)) #> 相同數字再次寫入會替換索引，字典大小只數不同的值。
+print(right) #> 偵測到第一個配對就停止，完全沒有配對時保留原本的哨兵值。
+@@ P12|只留最大的三筆|最後一個分數|7,10,1
+把最好的三個候選放在最小堆積，堆頂就是其中最容易被淘汰的一筆。新分數更高才替換堆頂。堆積只保證父節點不大於子節點，不會自動把整份清單排好。
+加入新分數後，留下來的第三高分是多少？
+如果要保留前零名，原寫法哪裡可能出錯？|空堆積沒有 heap[0]。在讀取來源之前先處理 k 為零的情形，直接回傳空清單。
+import heapq
+
+heap = [5, 9, 9]
+heapq.heapify(heap)
+print(heap[0]) #> 兩個九分各佔一席，初始門檻是五分。
+score = @x
+if score > heap[0]:
+    heapq.heapreplace(heap, score)
+print(sorted(heap, reverse=True)) #> 為了展示才額外排序，原本的堆積仍維持三個候選。
+print(heap[0]) #> 保留的三筆中最低的一筆，恰好就是全部資料的第三名。
+@@ P13|先找到的路一定最短嗎？|終點|D,B,A
+把佇列想成分層的候車區。從 A 出發，先排入距離一條邊的 B、C，才輪到距離兩條邊的 D。這種先進先出法叫廣度優先搜尋（BFS）。每次在入列時就記住前驅，同一點只排一次。每條邊的代價相同時，第一次發現就得到最少步數。
+從終點沿前驅退回 A，需要跨過幾條邊？
+如果多一條 A 直達 D 的邊，費用 10，原有每條邊都只要 1，還能用步數選最便宜的路嗎？|不能。直達只走一步卻花 10，經 C 走兩步只花 2。邊權非負時可以改用 Dijkstra，依累積費用取出下一個頂點。
+from collections import deque
+edges = {"A": "BC", "B": "A", "C": "D", "D": ""}
+prev = {"A": None}
+queue = deque(["A"])
+while queue:
+    u = queue.popleft()
+    for v in edges[u]:
+        if v not in prev:
+            prev[v] = u
+            queue.append(v)
+print("".join(prev)) #> 字典保留加入順序。B 指回 A 時，A 已有紀錄，不會再入列。
+u, path = "@x", []
+while u is not None:
+    path.append(u)
+    u = prev[u]
+print("".join(path)) #> 先看反向路徑。第一個字母是終點，最後一個是起點。
+print(len(path) - 1) #> 走過的邊數比頂點數少一。起終點相同時也成立。
+@@ P14|樓梯題為何只需要記兩個數？|階數|5,2,0
+每次跨一階或兩階。走到第 n 階的最後一步一定來自 n−1 或 n−2，這兩類走法互斥，所以數量相加。把「留在地面」算成一種走法，設定 f(0)=1、f(1)=1。每一輪開始時 a、b 分別代表本階與下一階，就能丟掉更早的結果。
+經過指定輪數，a 所代表的走法總數是多少？
+若把同時賦值拆成 a = b 再寫 b = a + b，最早在哪一階得到錯的 a？|第 3 階。第一輪恰巧兩數相等，第二輪更新 b 時會把新 a 加兩次，得到 4。第三輪 a 因而變成 4，正確值是 3。保留舊 a 或用同時賦值即可。
+n = @x
+a, b = 1, 1
+print(a, b) #> 從第零階出發，先檢查兩個邊界值。
+for _ in range(n):
+    a, b = b, a + b
+print(b) #> 先讀 b，這是多往前一步才會用到的答案。
+print(a) #> 每輪把視窗往右移一格，恰好 n 輪後由 a 回答。
+@@ P15|工作失敗後，誰會收到例外？|會失敗的編號|2,4,0
+submit 先交回 Future，代表一項尚待收取的結果。例外會留在 Future 裡，直到 result() 取值才在呼叫端重新拋出。用一張表把 Future 對回原始編號，就算工作以不同順序完成，也能交代每一筆。這裡只用執行緒示範結果收取，0 表示沒有工作失敗。
+把成功工作的回傳值相加，總和會是多少？
+能不能在迴圈第一次遇到例外時直接結束，仍聲稱已記錄所有工作？|不能。離開 with 會等池內工作收尾，但等待不會替你讀取其他 Future。逐筆收集結果或錯誤，再核對成功與失敗的編號聯集。
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def work(i):
+    if i == @x:
+        raise ValueError(i)
+    return i * i
+
+ok, errors = {}, []
+with ThreadPoolExecutor(2) as pool:
+    ids = {pool.submit(work, i): i for i in range(1, 5)}
+    print(len(ids)) #> 先確認四份工作都有獨立的取件憑證。
+    for f in as_completed(ids):
+        try:
+            ok[ids[f]] = f.result()
+        except ValueError:
+            errors.append(ids[f])
+print(sorted(errors)) #> 依編號整理失敗紀錄，消除完成順序對輸出的影響。
+print(sum(ok.values())) #> 每一個成功工作只貢獻一次平方值，失敗者仍留在錯誤清單。
+@@ P16|兩次加法為什麼只算進一次？|起始計數|10,0,41
+「讀、算、寫」是三個動作。兩人先讀同一個舊計數，再各自寫回舊值加一，第二次寫入就會蓋掉第一次的成果。先用兩個快照固定這個順序，再把所有參與者的讀和寫放進同一把鎖。下例逐步重演順序，沒有依靠某次排程碰巧失敗。
+以同一把鎖保護兩次完整更新後，計數應為多少？
+只在寫回時上鎖，兩次寫入絕不重疊，為什麼答案仍可能錯？|兩人仍能在進鎖前讀到同一個舊值，排隊寫回兩次相同結果。鎖的範圍要涵蓋取得舊值到提交新值的整段操作，並由所有更新者共同遵守。
+from threading import Lock
+start = @x
+left = right = start
+print(left, right) #> 兩名工作者都先拿走相同的快照。
+count = left + 1
+count = right + 1
+print(count) #> 第二次計算仍用舊快照，覆蓋了第一次更新。
+count, gate = start, Lock()
+for _ in range(2):
+    with gate:
+        count = count + 1
+print(count) #> 在保護範圍內重新讀取，下一次計算才看得見剛寫回的值。
+@@ P17|取消協程後，清理還會執行嗎？|提前取消的任務數|1,0,3
+協程要走到可暫停的位置，事件迴圈才有機會安排別的工作。這裡先等三個工作都進入 try，再要求其中幾個取消。等候中的協程會收到 CancelledError，離開 try 時執行 finally。TaskGroup 的範圍結束後才清點結果，避免把一份取消請求誤記成已經收尾。
+三個任務都離開群組後，有幾個正常完成？
+如果建立任務後立刻取消，還能保證每個 finally 都有紀錄嗎？|不能。任務可能尚未開始，甚至沒進入 try。這也是範例先等 started 事件的理由。資源應由取得它的範圍負責釋放。
+import asyncio
+async def demo():
+    go, started = asyncio.Event(), asyncio.Event()
+    entered, clean = [], []
+    async def job(i):
+        try:
+            entered.append(i)
+            if len(entered) == 3:
+                started.set()
+            await go.wait()
+        finally:
+            clean.append(i)
+    async with asyncio.TaskGroup() as group:
+        jobs = [group.create_task(job(i)) for i in range(3)]
+        await started.wait()
+        print(len(entered)) #> 等到全員已進入保護範圍，避免任務還沒開始就被取消。
+        for job_ref in jobs[:@x]:
+            job_ref.cancel()
+        go.set()
+    print(len(clean)) #> 群組離開時已等待所有成員收尾，取消也要清理。
+    print(sum(not j.cancelled() for j in jobs)) #> 這裡沒有其他例外，扣掉已取消者就得到正常完成數。
+asyncio.run(demo())
+@@ P18|限流器允許幾件工作同時在場？|同時許可數|2,1,4
+信號量像一疊入場券。進入 async with 借一張，離開就歸還。建立六個任務不代表六件工作同時佔用資源。把計數器放進取得許可後的範圍，工作暫停一次讓其他人嘗試進入，再比較觀察到的最高值與設定上限。
+這次六項工作期間觀察到的最高在場數是多少？
+為什麼不能只看總耗時來判定限流有沒有效？|耗時還受等待長度、排程與工作量影響。保留每次進出與工作編號，檢查最高在場數不超標、最後歸零且結果完整。實際工作不一定用滿所有名額。
+import asyncio
+async def batch(limit):
+    gate = asyncio.Semaphore(limit)
+    active = peak = 0
+    async def work(i):
+        nonlocal active, peak
+        async with gate:
+            active += 1
+            peak = max(active, peak)
+            try:
+                await asyncio.sleep(0)
+                return i
+            finally:
+                active -= 1
+    ids = await asyncio.gather(*(work(i) for i in range(6)))
+    print(len(set(ids))) #> 核對不同的工作編號，先排除重複回報。
+    print(active) #> 在 finally 將在場數減一，所有工作收尾就應歸零。
+    print(peak) #> 每次進場更新峰值。這批工作都先讓出執行機會，足以填滿名額。
+asyncio.run(batch(@x))
+@@ P19|先去重還是先驗證？|第一筆耗時|bad,-2,12
+一筆紀錄可能有正確的 ID 卻缺少數值。若過早把 ID 放進已見集合，之後補來的正確資料也會被擋住。先把文字轉成需要的型別，檢查單位與範圍，最後才採用同 ID 的第一筆有效紀錄。別漏掉拒收理由，否則很難解釋報表少了誰。
+清理後，編號 A 保留下來的毫秒數是多少？
+把缺值直接補 0 會對平均耗時造成什麼影響？|原本未知的耗時會變成一筆超快工作，同時增加分母。若其餘耗時總和為正，平均值會被拉低。應明列缺值數與採用的處理規則。
+rows = [("A", "@x"), ("B", "7"), ("A", "30")]
+kept, rejected = {}, []
+for key, raw in rows:
+    try:
+        ms = int(raw)
+    except ValueError:
+        rejected.append("format")
+        continue
+    if ms < 0:
+        rejected.append("range")
+    elif key in kept:
+        rejected.append("duplicate")
+    else:
+        kept[key] = ms
+print(rejected) #> 同一組輸入只拒收一列，原因卻可能不同。
+print(len(kept)) #> 計算有效 ID 數，和拒收列一起核對原始筆數。
+print(kept["A"]) #> 第一列只有通過格式與範圍檢查，才有資格保留 A。
+@@ P20|兩組失敗率可以直接平均嗎？|B 組成功數|9,3,1
+A 組只有一筆且失敗，B 組全數成功。若問「隨機挑一組」與「隨機挑一筆」的失敗機率，抽樣單位不同。先用一般清單算出各組的分子和分母，再換成 groupby 或向量運算，才知道要拿哪個數字驗算。
+從全部紀錄等機率抽一筆，失敗率是多少百分點？只填整數。
+若再加一個沒有任何樣本的 C 組，可以把它的失敗率寫成 0 嗎？|不行。分母為零時沒有觀察值可估計比例。單獨標示無資料，彙總時回到有紀錄的失敗筆數和總筆數。
+groups = [[1], [0] * @x]
+rates = [sum(g) / len(g) for g in groups]
+print(rates) #> 每組各算一次，1 表示失敗，0 表示成功。
+print(sum(rates) / len(rates)) #> 各組權重相同，所以增減 B 的筆數時這一行不變。
+fail = sum(map(sum, groups))
+total = sum(map(len, groups))
+print(round(100 * fail / total)) #> 把每筆視為等重，先加總分子與分母再除。
+@@ P21|驗證集怎麼偷偷改變訓練資料？|留出的觀測值|10,100,4
+標準化會先從資料估計平均和尺度。若把驗證資料也拿來估計，即使沒有用標籤，訓練時已偷看未來的分布。這裡只做中心化，用訓練平均平移所有點。更換留出值時，原本訓練點的位置應該完全不變。
+只用訓練平均做中心化，留出值會移到哪裡？請填整數。
+做五折交叉驗證時可以先把全部資料標準化一次嗎？|每一折都要用該折的訓練部分重新估計，再轉換該折的驗證部分。把轉換器和分類器放入同一條 Pipeline，再把整條交給交叉驗證工具。
+from statistics import mean
+train = [2, 4, 6]
+valid = @x
+center = mean(train)
+print([x - center for x in train]) #> 訓練組以自己的平均為中心，三個偏差相加為零。
+print(mean(train + [valid])) #> 這是偷看留出資料後的平均，切換輸入就能觀察污染。
+print(valid - center) #> 轉換新值仍沿用已凍結的中心，不重新估計。
+@@ P22|混淆矩陣的哪一格是漏判？|中間一筆的預測類別|0,1,2
+把真實類別排在列、預測類別排在欄。一筆真值 1 卻被判成 0 的樣本，在第 1 列第 0 欄加一，這裡的編號從 0 開始。對角線是判對的樣本。先手算這三筆，就能檢查類別順序、矩陣方向和總筆數是否正確。
+矩陣對角線的總和，也就是預測正確的筆數，會是多少？
+如果把真值與預測整欄對調，只檢查正確率能發現嗎？|不能。矩陣會轉置但對角線不變。再檢查每列總和是否等於各真實類別筆數，並用一筆已知的漏判核對方向。
+truth = [0, 1, 1]
+guess = [0, @x, 1]
+m = [[0] * 3 for _ in range(3)]
+for a, b in zip(truth, guess, strict=True):
+    m[a][b] += 1
+print(m[1]) #> 只取真值為 1 的這一列，看兩筆被分到哪裡。
+print(sum(map(sum, m))) #> 所有格子加起來必須等於樣本總數。
+print(sum(m[i][i] for i in range(3))) #> 每個類別只拿列與欄相同的格子，合計正確筆數。
+@@ P23|讓工具從不同目錄執行仍能找到檔案|輸入檔名|raw.tsv,old.csv,new.json
+命令列工具至少有兩個位置。使用者指定的相對路徑通常以啟動時的工作目錄為準，工具內附的範例則由套件管理。在介面邊界先取得基準位置，把明確路徑交給分析函式。下例用純路徑物件演算檔名，不會真的建立檔案。
+沿用輸入檔的主檔名，最後輸出的報告檔名為何？要包含完整副檔名。
+若同時處理 raw.tsv 和 raw.csv，這個命名規則有什麼風險？|兩者都產生 raw.report.json。可以保留原副檔名或放進不同輸出目錄，並以獨佔建立模式 x 讓意外撞名明確失敗。
+from pathlib import PurePosixPath
+work = PurePosixPath("/study/session")
+src = work / "inputs" / "@x"
+print(src.parent) #> 確認輸入目錄取自明確提供的基準位置。
+print(src.stem) #> stem 只移除最後一段副檔名。
+out = work / "results" / (src.stem + ".report.json")
+print(out.name) #> 換到輸出子目錄，name 只取末段檔名。
+@@ P24|兩次報告究竟差在哪裡？|重跑測得的筆數|12,11,15
+可重現的部分包含資料內容、版本與演算法設定。時間戳和耗時另存，讓相同內容能逐欄比對。先確認輸出等價，再用多次測量比較速度，避免把少算資料造成的變快當成最佳化。下例刻意讓兩份耗時不同。
+忽略耗時，重跑相對於基準多了幾筆？減少時填負數。
+如果筆數相同、總和相同，就足以證明每一列結果都相同嗎？|不足。例如 [1, 4] 與 [2, 3] 的筆數和總和相同。先定義穩定的識別欄位，按它對齊後比較每列內容，另檢查遺漏與重複。
+base = {"count": 12, "schema": 1, "ms": 53}
+again = {"count": @x, "schema": 1, "ms": 41}
+print(base == again) #> 全欄比較會連正常的時間波動也算進來。
+fixed = ("count", "schema")
+print([k for k in fixed if base[k] != again[k]]) #> 只列出契約要求固定的欄位差異。
+print(again["count"] - base["count"]) #> 用帶正負號的差指出資料增減，零只代表這項統計相同。
+@@ PE01|篩選兩筆，來源要讀幾筆？|想取得的偶數筆數|2,1,3
+疊代器保有目前位置。islice 對下游承諾最多交出幾筆，篩選器則要在上游一直找，直到湊足數量。把讀入紀錄放在 yield 之前，就能區分「產生了幾筆」和「實際碰過幾筆」。資料很大時，停止的位置直接影響成本。
+取完指定數量的偶數時，來源總共被讀過幾筆？
+先寫 list(evens) 再做切片會怎樣？|清單建構會先要求全部結果，這例會讀完九筆，即使只想要第一個偶數。對無窮來源，等不到切片這一步。
+from itertools import islice
+read = []
+def rows():
+    for n in range(1, 10):
+        read.append(n)
+        yield n
+evens = (n for n in rows() if n % 2 == 0)
+print(len(read)) #> 組好管線還沒有要求下一筆，生成器本體也尚未執行。
+print(list(islice(evens, @x))) #> 每次要求下一個偶數，內層可能要跳過奇數。
+print(len(read)) #> 只讀到最後一個需要的偶數就停，後面仍有資料。
+@@ PE02|計次器應該包在快取的哪一層？|最後一個查詢|2,3,4
+@cache 相當於在函式定義後寫 square = cache(square)。每次呼叫先看引數是否已經有答案，未命中時才進入原函式。於是放在外面的紀錄量到所有請求，放在原函式內的紀錄只量到實際運算。這個例子沒有淘汰舊答案。
+三次請求中，原函式真正計算了幾次？
+回傳的是一個清單，呼叫者修改它後再查相同參數，會有什麼問題？|快取保留了那份物件，下次命中可能拿到改過的內容。可以快取不可變結果，對外需要可變清單時另建副本。
+from functools import cache
+computed = []
+@cache
+def square(n):
+    computed.append(n)
+    return n * n
+queries = [2, 3, @x]
+print([square(q) for q in queries]) #> 外層有幾次請求就會拿到幾個答案。
+print(square.cache_info().hits) #> 命中代表沿用已存結果，不必重新進入函式。
+print(len(computed)) #> 檢查內層留下的紀錄，命中與實際計算加起來應等於請求數。
+@@ PE03|兩筆商品怎麼共用規則又各有庫存？|第一件商品的新庫存|7,-1,0
+描述器是放在類別上的物件，會在讀寫屬性時被呼叫。__set_name__ 取得欄位名稱，__set__ 收到這次要修改的實例。規則由大家共用，數值存進各實例自己的字典。一定要先驗證再賦值，才能在拒絕壞資料時保住舊值。
+不論更新是否成功，最後再讀 a.stock 會拿到什麼數字？
+如果改成 self.value = value 存到描述器上，交錯寫入 a 和 b 會如何？|兩件商品會共用同一個描述器的 value，後寫者覆蓋先寫者。正確的位置是 obj 的儲存空間，每個欄位還需要不同的鍵。
+class Quantity:
+    def __set_name__(self, owner, name):
+        self.key = "_" + name
+    def __get__(self, obj, owner=None):
+        return self if obj is None else vars(obj)[self.key]
+    def __set__(self, obj, value):
+        if value < 0:
+            raise ValueError(value)
+        vars(obj)[self.key] = value
+
+class Item:
+    stock = Quantity()
+a, b = Item(), Item()
+a.stock, b.stock = 4, 8
+print(Item.stock.key) #> 類別建立時就決定實際用來存值的鍵。
+try:
+    a.stock = @x
+except ValueError:
+    pass
+print(b.stock) #> 即使共用欄位規則，另一件商品的字典也沒有被動到。
+print(a.stock) #> 非負數才會寫入字典，驗證失敗時舊值仍在。
+@@ PE04|第三個資源開啟失敗，前兩個如何收尾？|失敗的位置（0 為成功）|3,2,0
+ExitStack 是一疊待執行的清理動作。每取得一個資源就登記它的收尾函式，後取得的先清理。若中途失敗，還沒取得的資源沒有清理責任。這裡用字母代表資源，用清單模擬關閉紀錄。
+離開管理區塊後，依實際清理順序接起來的字串是什麼？
+如果先開完所有資源再統一登記 callback，有什麼問題？|中間任何一步丟出例外都會跳過登記階段。每次取得後立即登記，或用 enter_context 逐個進入資源管理器。
+from contextlib import ExitStack
+opened, closed = [], []
+try:
+    with ExitStack() as stack:
+        for i, name in enumerate("ABC", 1):
+            if i == @x:
+                raise OSError(name)
+            opened.append(name)
+            stack.callback(closed.append, name)
+except OSError:
+    pass
+print("".join(opened)) #> 只有成功取得的項目會被登記。
+print(len(closed)) #> 正常與例外離開都會執行已登記的清理函式。
+print("".join(closed)) #> 最後放上堆疊的函式最先執行，可以和取得順序對照。
+@@ PE05|輸出目的地一定得是檔案嗎？|報告文字|hello,go,python
+如果報表只會呼叫 write，就把這個最小需求寫成 Protocol。符合方法簽章的物件可以直接交給函式，不需要繼承你的類別。用 StringIO 在記憶體接住輸出，就能觀察每一個字元。型別註記供工具檢查，實際呼叫仍須靠測試。
+包含方括號和尾端換行，write 回報寫入幾個字元？
+換成只能寫 bytes 的緩衝區，應該在哪裡處理編碼？|在介面邊界加一層轉接器，將文字用指定編碼轉成 bytes。若契約要回報字元數，還要處理它與位元組數不同的情形。
+from io import StringIO
+from typing import Protocol
+class Sink(Protocol):
+    def write(self, s: str, /) -> int: ...
+def emit(out: Sink, title: str) -> int:
+    return out.write(f"[{title}]\n")
+
+buf = StringIO()
+print(buf.tell()) #> 空緩衝區的游標從位置零開始。
+n = emit(buf, "@x")
+print(repr(buf.getvalue())) #> 用 repr 把肉眼不易看見的換行也顯示出來。
+print(n) #> 文字長度加上兩個括號與一個換行，就是寫入的字元數。
+@@ PE06|換個執行順序，測試還會過嗎？|先前一個測試寫入的字|A,BC,XYZ
+把暫存空間也視為測試輸入。兩個案例沿用同一個檔案時，第二個案例會讀到前一次留下的內容。用兩個獨立的記憶體文字流重演檔案行為，再以 pytest 的 tmp_path 為每個磁碟測試分配自己的目錄，就能消除這個依賴。
+共用版本和獨立版本最後得到的文字，長度相差多少？
+只在整套測試開始前清一次資料，足以讓每個案例獨立嗎？|不夠。整套開始後案例仍能彼此污染。每個案例各自準備並釋放需要的資料，再分別單獨、正序和逆序執行核對。
+from io import StringIO
+def append_row(buf):
+    buf.write("Z")
+    return buf.getvalue()
+shared = StringIO()
+shared.write("@x")
+dirty = append_row(shared)
+clean = append_row(StringIO())
+print(dirty) #> 共用文字流保留前一個案例寫下的字。
+print(clean) #> 新建的文字流只記錄本次操作。
+print(len(dirty) - len(clean)) #> 比較兩次結果，量出被偷偷帶進來的字元數。
+@@ PE07|排序結果看起來有序就對了嗎？|原始數字串|313,123,444
+只檢查相鄰順序，會讓漏資料的排序器過關。再要求每個值出現的次數不變，才能區分「排序」與「去重後再排序」。兩個性質可以分開寫成測試，讓生成工具嘗試不同長度和重複程度，並把小反例保存下來。
+這個有缺陷的排序器遺失幾個元素？
+「排兩次和排一次相同」能抓到這個錯嗎？|抓不到。去重後再去重仍相同。用兩個相同元素當最小反例，原本要有兩個，結果只剩一個。
+from collections import Counter
+xs = list("@x")
+ys = sorted(set(xs))
+print(ys == sorted(ys)) #> 結果可以完全有序，這項檢查仍會放過遺漏。
+missing = Counter(xs) - Counter(ys)
+print(dict(missing)) #> 逐一比較次數，只留下原本較多的那部分。
+print(sum(missing.values())) #> 各數字缺少的次數相加，得到少掉的元素總數。
+@@ PE08|第三次失敗後還需要等待嗎？|開頭連續逾時次數|1,3,0
+把讀取和等待都當成可以替換的動作，就能在測試中指定失敗順序，也不用真的等時間流過。這裡最多嘗試三次，只重試無副作用的查詢逾時。成功立即回傳，最後一次失敗則沒有下一次需要等待。
+整個流程會要求等待幾次？
+如果第一次就拋出 ValueError，還要重試兩次嗎？|依照現在的契約只處理 TimeoutError。資料格式錯誤應直接交給上層，並在測試中驗證沒有呼叫等待函式。
+from unittest.mock import Mock
+read = Mock(side_effect=[TimeoutError()] * @x + ["ok"])
+pause = Mock()
+result = "failed"
+for i in range(3):
+    try:
+        result = read("book")
+        break
+    except TimeoutError:
+        if i < 2:
+            pause(1)
+print(result) #> 成功會跳出迴圈，三次都失敗才留下預設結果。
+print(read.call_count) #> 計算真正對資料源發出的請求，包含第一次。
+print(pause.call_count) #> 只有還有下一次機會時，才需要在兩次嘗試之間等待。
+@@ PE09|怎麼讓遺失更新每次都出現？|每位工作者增加的量|1,3,5
+測試要固定一個具體的先後關係。讓兩個工作者都完成讀取後才能寫回，就能重現兩人拿到相同舊值的情況。用 Barrier 讓雙方互相等候，再用 Future 收回失敗。這個實驗只證明指定順序會違反預期，不能推論其他順序的發生機率。
+兩次更新都回報完成後，預期總數比實際多多少？
+把同一把鎖從讀取一路包到寫回，卻保留中間的雙人會合點，會發生什麼事？|第一人持鎖等待第二人，第二人拿不到鎖就進不來。測試應把協調移到鎖外，再驗證兩次完整更新的總數。逾時可以讓錯誤清楚浮現。
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+cell, gate = [0], Barrier(2, timeout=5)
+delta = @x
+def update():
+    before = cell[0]
+    gate.wait()
+    cell[0] = before + delta
+    return before
+
+with ThreadPoolExecutor(2) as pool:
+    jobs = [pool.submit(update) for _ in range(2)]
+    print([j.result() for j in jobs]) #> 兩人都讀完才繼續，取回各自的快照即可確認。
+print(cell[0]) #> 兩次寫回來源相同，後寫入的值沒有包括前一次增量。
+print(2 * delta - cell[0]) #> 將兩次應有的總增量減去最後讀值，量出遺失的更新。
+@@ PE10|一個綠色測試足以讓套件交付嗎？|模擬缺失|docs,none,install
+交付前先列出四個可觀察的條件。乾淨環境裝得起來、程式風格檢查通過、測試成功、說明文件可建立。各工作上報結果時，沒執行、執行失敗和通過必須分開。這裡模擬整合服務收集各工作的報告，沒有真的安裝套件。
+依照四項都必須明確通過的規則，最後印出 ready 還是 hold？
+若直接寫 all(report.values())，少掉一個工作時可能怎樣？|只要實際回報的工作都成功就會得到 True，連空字典也如此。應以必要工作清單為準，逐項確認有回報且成功。
+required = ["install", "lint", "test", "docs"]
+report = {k: True for k in required if k != "@x"}
+print(sorted(report)) #> 先列出實際回報的工作，套件測試只是其中一個。
+missing = [k for k in required if k not in report]
+print(missing) #> 用必要工作清單反查，才能發現根本沒執行的項目。
+ok = all(report.get(k) is True for k in required)
+print("ready" if ok else "hold") #> 缺項和失敗都暫緩交付，但前一行讓兩種原因可區分。
+@@ PE11|收到 HTTP 200 就能拿到書名嗎？|回應情境|ok,missing,broken
+把客戶端拆成傳輸、狀態與內容三關。連線逾時時連回應都沒有，收到 404 可以回報查無此書，200 也還要確認內容能被當成 JSON 解析而且符合欄位規格。先用固定回應練習後兩關，再把這個函式接到 HTTPX 的測試傳輸層。
+這次查詢最後回報的書名或錯誤代號是什麼？
+如果收到的是合法 JSON 陣列 []，要判成查無書籍嗎？|不能自行猜測。這個契約只接受含字串 title 的物件，空陣列屬於格式不合。把它和伺服器明確回覆的 404 分開記錄。
+import json
+cases = {"ok": (200, '{"title":"Dune"}'),
+         "missing": (404, "{}"), "broken": (200, "{")}
+status, body = cases["@x"]
+print(status) #> 先用狀態決定要不要讀取成功格式。
+print(len(body)) #> 內容有長度只表示收到文字，仍可能不是有效的資料。
+def decode():
+    if status != 200:
+        return "NOT_FOUND" if status == 404 else "HTTP_ERROR"
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError:
+        return "INVALID"
+    if isinstance(data, dict) and isinstance(data.get("title"), str):
+        return data["title"]
+    return "INVALID"
+print(decode()) #> 把資源不存在和內容毀損分成兩條可測試的路徑。
+@@ PE12|新增一本書時，什麼時候可以回 201？|送出的書名|Solaris,Dune,空白
+先寫出服務的輸入與回應契約，再接上 FastAPI。這個小型書庫先去掉前後空白，空書名回 422，和已有書名衝突回 409，確實新增才回 201。這些是這個服務選用的規則。把它們放進純函式，路由就能專心處理 HTTP。
+呼叫新增函式後，最後回傳哪一個狀態碼？
+兩個請求同時檢查同名書，為何只寫 if title in books 不一定足夠？|檢查與寫入之間另一個請求也可能通過檢查。持久化時可在資料庫建立唯一限制，把衝突結果轉成約定的 409 回應。
+books = {"Dune"}
+raw = "@x"
+title = "" if raw == "空白" else raw.strip()
+def create(name):
+    if not name:
+        return 422
+    if name in books:
+        return 409
+    books.add(name)
+    return 201
+print(len(books)) #> 先記錄初始狀態，方便確認失敗時沒有副作用。
+code = create(title)
+print(len(books)) #> 比較操作前後的書籍數，有新增才會增加。
+print(code) #> 依序判斷格式、衝突和建立成功，讓呼叫者能選擇後續動作。
+@@ PE13|書單上每個作者都要查一次嗎？|要顯示的書籍數|1,2,4
+書籍用外鍵記住作者的識別碼。若先查整份書單，再為每本書另外查作者，顯示 n 本就可能發出 1+n 次查詢。Django 的 select_related 可在單值關聯上預先連接資料。下例把每次讀取視作一次查詢，對照逐本取得和一次連接的成本。
+在這個不共用快取的模型中，一次連接比逐本查詢少幾次？
+作者反查多本書同樣適用 select_related 嗎？|反向的一對多關聯會展開多列，通常改看 prefetch_related，分批取得關聯後在 Python 整理。應以實際查詢數和資料量確認效益。
+authors = {1: "Li", 2: "Wu"}
+books = [("A", 1), ("B", 2), ("C", 1), ("D", 1)][:@x]
+rows = [(title, authors[key]) for title, key in books]
+print(rows) #> 透過外鍵找作者，即使多本書有同一位作者，也要保留每本書。
+lazy_queries = 1 + len(books)
+joined_queries = 1
+print(lazy_queries) #> 假設每個書籍實例第一次讀取作者時都各做一次查詢。
+print(lazy_queries - joined_queries) #> 將兩種顯示相同書單的讀取次數相減，觀察差距如何增加。
+@@ PE14|扣了庫存，借閱紀錄卻寫不進去怎麼辦？|嘗試借閱的編號|B,A,C
+交易把必須一致的寫入包在一起。這個記憶體 SQLite 資料庫先有一筆 A，借閱主鍵不可重複。若插入失敗，讓例外離開 with 區塊，前面的扣庫存才會一起回滾。初始資料先提交，避免失敗時也被撤銷。
+第二次借閱嘗試結束後，剩餘庫存是多少？
+若把 except 移入 with 內吞掉插入錯誤，有什麼風險？|以這個唯一鍵衝突為例，外層看見正常結束，可能提交先前成功的扣庫存。讓錯誤傳出交易邊界，或明確回滾並測試兩張表。
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE book(qty INTEGER)")
+db.execute("CREATE TABLE loan(id TEXT PRIMARY KEY)")
+db.execute("INSERT INTO book VALUES (2)")
+db.execute("INSERT INTO loan VALUES ('A')")
+db.commit()
+try:
+    with db:
+        db.execute("UPDATE book SET qty=qty-1")
+        db.execute("INSERT INTO loan VALUES (?)", ("@x",))
+    result = "commit"
+except sqlite3.IntegrityError:
+    result = "rollback"
+print(result) #> 插入碰到相同主鍵就讓例外穿出交易。
+print(db.execute("SELECT count(*) FROM loan").fetchone()[0]) #> 核對已提交的借閱筆數。
+print(db.execute("SELECT qty FROM book").fetchone()[0]) #> 確認借閱失敗時前一個更新也被撤銷。
+db.close()
+@@ PE15|慢速訂閱者的信箱滿了怎麼辦？|信箱容量|2,1,4
+每個訂閱者都要有獨立的緩衝。若發送端等待最慢的人讀完，其他人也會被拖住。這裡選擇「保留最新幾筆」並記錄丟棄數。用有上限的 deque 代表一條連線，訊息有連續編號，重新連線時就能指出缺口。
+連續收到 1 到 5 後，還能取出的最早訊息編號是多少？
+若訊息代表每一筆都必須送達的工作，還適合直接丟最舊的嗎？|不適合。要有持久紀錄、確認位置與補送機制，或讓上游等待可用容量。斷線後以最後確認的編號恢復，並處理重複交付。
+from collections import deque
+box = deque(maxlen=@x)
+dropped = 0
+for seq in range(1, 6):
+    if len(box) == box.maxlen:
+        dropped += 1
+    box.append(seq)
+print(dropped) #> 滿載時再從右側加入，左側最舊的一筆會被移出。
+print(len(box)) #> 留下的數量與丟棄的數量應該剛好等於五。
+print(box[0]) #> 編號從一開始，跳過丟棄的那幾筆就是下一筆可讀訊息。
+@@ PE16|預覽重新命名時怎麼找出撞名？|第二個檔名|A.txt,a.TXT,b.txt
+批次整理檔案時，先純粹計算「來源會對應到哪裡」。這個整理器自訂規則，把大小寫視為等價，保留原字樣用於顯示。用目的地當鍵，列出所有打算寫進同一處的來源。先預覽就能發現衝突，不必實際移動任何檔案。
+兩份來源來自不同目錄，依照這項規則會產生幾個不同的目的地？
+若只用 stem 加上 suffix 重組多重副檔名，想把 .tar.gz 整組移除時要注意什麼？|stem 只移掉最後一段，archive.tar.gz 會留下 archive.tar。應先列出要辨識的完整副檔名，再依匹配長度處理，避免把檔名內所有點都砍掉。
+from pathlib import PurePosixPath
+sources = [PurePosixPath("jan/a.txt"), PurePosixPath("feb/@x")]
+plan = {}
+for src in sources:
+    target = "out/" + src.name.casefold()
+    plan.setdefault(target, []).append(str(src))
+print([s.parent.name for s in sources]) #> 保留來源目錄，可以追查衝突來自哪兩批。
+print(sum(len(v) > 1 for v in plan.values())) #> 同一個目的地若有多個來源，就標記為待解決。
+print(len(plan)) #> 字典只保留不同的目的地鍵，預覽階段不碰磁碟。
+@@ PE17|報表裡的 007 和 7 是同一個人嗎？|第二張表的員工編號|007,7,008
+先替每欄訂出型別。金額可以做加法，識別碼拿來對應資料，前導零可能有意義。這裡用兩份列資料模擬從 Excel 讀出的值，以單據編號去重，確認金額存在才計入。若原始儲存格已是數字 7，單看數值無法知道應該補多少個零。
+去掉重複單據後，編號 007 合計多少元？
+可不可以用員工編號去重？|一位員工可能有多張合法單據。識別員工的欄位用來分組，識別單據的欄位才用來防止重複計帳，若不同月份重用單號還要加入月份。
+sheets = [[("t1", "007", 30)], [("t2", "@x", 20),
+          ("t1", "007", 30), ("t3", "007", None)]]
+seen, totals = set(), {}
+for sheet in sheets:
+    for ticket, person, amount in sheet:
+        if amount is None or ticket in seen:
+            continue
+        seen.add(ticket)
+        totals[person] = totals.get(person, 0) + amount
+print(sorted(seen)) #> 合法且不同的單據各記一次，缺值先排除。
+print(sum(totals.values())) #> 跨員工的總金額不會因分組方式改變。
+print(totals["007"]) #> 只有完整識別碼相同的金額會被累加到同一人。
+@@ PE18|第二張商品卡片缺價，第三張會錯位嗎？|中間卡片的價格|缺值,0,8
+分別抓所有標題再抓所有價格，遇到缺欄就會錯位。先決定一張商品卡片的邊界，再在卡片內取值，讓每個標題固定對應一個欄位。這裡用標準庫解析自製 HTML 的屬性，實際用 Beautiful Soup 時同樣先選卡片，再向內尋找。
+中間的 B 商品，最後取得的價格或缺值標記是什麼？
+若先轉成整數再寫 price or "NA"，會誤判哪種資料？|合法的零元也會被當成假值。使用 price is None 明確辨識缺欄，空字串與格式錯誤則另定規則。
+from html.parser import HTMLParser
+rows = {}
+class Cards(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            card = dict(attrs)
+            rows[card["id"]] = card.get("price", "NA")
+price = "@x"
+attr = "" if price == "缺值" else f' price="{price}"'
+p = Cards()
+p.feed('<article id="A" price="3"></article>'
+       f'<article id="B"{attr}></article>'
+       '<article id="C" price="5"></article>')
+p.close()
+print(len(rows)) #> 以卡片為單位建紀錄，即使缺價也不會少一列。
+print(rows["C"]) #> 檢查最後一張仍取得自己的價格，沒有向前移位。
+print(rows["B"]) #> 只有缺少屬性才使用預設標記，有明確價格就保留文字。
+@@ PE19|測試點到的是「新增」還是第一個按鈕？|頁面改動|原版,插入,重複
+測試若綁死元素位置，工具列多一個按鈕就可能按錯。用角色加可存取名稱描述使用者要操作的目標，並檢查是否唯一。下例用簡化的可存取樹模擬 Playwright 的定位策略，實際瀏覽器仍要檢查可見性、可操作性與按下後的結果。
+使用角色 button 加名稱 Add，這次會找到幾個目標？
+若兩個表單都有 Add 按鈕，直接選 first 可以嗎？|可能無聲地選到另一張表單。先依可存取名稱定位指定表單或區塊，再在範圍內查按鈕，最後確認正確清單確實增加一筆。
+nodes = [("button", "Add"), ("textbox", "Add")]
+variant = "@x"
+if variant == "插入":
+    nodes.insert(0, ("button", "Help"))
+if variant == "重複":
+    nodes.append(("button", "Add"))
+print(nodes[0][1]) #> 只看第一個位置，新按鈕就會讓舊測試指錯對象。
+print(sum(name == "Add" for role, name in nodes)) #> 只用名稱也會把同名的輸入欄算進來。
+matches = [n for n in nodes if n == ("button", "Add")]
+print(len(matches)) #> 限制角色與名稱後，仍須確認唯一才能執行點擊。
+@@ PE20|擷取不到文字的 PDF 頁面能直接略過嗎？|第二頁的擷取狀態|掃描,文字,空白
+文字擷取器看到的是能解析的文字內容。掃描影像或壞掉的文字對應表都可能只回傳空字串。建立索引時保留原頁碼，先標示需要複核的頁，再決定是否要做影像文字辨識（OCR）。這裡以三頁擷取結果示範索引步驟。
+去除空白後，可以直接搜尋的頁面共有幾頁？
+若先過濾空字串才開始 enumerate，哪一筆引用可能錯？|第二頁若沒有文字，第三頁就會被誤標為第二頁。先給原始頁面編號，再分成可搜尋和待複核兩組，保留來源檔名。
+middle = {"掃描": None, "文字": "Loop", "空白": "   "}
+pages = ["Intro", middle["@x"], "End"]
+index, review = {}, []
+for page, raw in enumerate(pages, start=1):
+    text = (raw or "").strip()
+    if text:
+        index[page] = text
+    else:
+        review.append(page)
+print(review) #> 暫無文字的頁面仍留下編號，供後續人工確認。
+print(index[3]) #> 不管第二頁狀態如何，末頁的來源位置都不變。
+print(len(index)) #> 可搜尋數加上待複核數，應能對回原本的頁數。
+@@ PE21|每店的累計營收為何同一天還要再排序？|A 店第二筆金額|7,0,20
+GROUP BY 會把一組縮成一列。視窗函式可以保留每張單，旁邊附上該店到目前為止的累計。PARTITION BY 分店，ORDER BY 決定順序，ROWS 從首列算到當前列。同一天用單號破平手。下例用 SQLite 示範也能在 DuckDB 練習的語法。
+A 店第三筆入帳後，該店累計金額是多少？
+只按日期排序並省略 ROWS 時，同一天兩張單可能怎樣？|SQLite 預設有排序時會把排序鍵相同的列一起算到當前同儕群組，兩張可能直接顯示相同日累計。逐單累加時同時給唯一順序與明確的 ROWS 範圍。
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE sales(shop, day, id, amount)")
+data = [("A", 1, 1, 10), ("B", 1, 2, 99),
+        ("A", 1, 3, @x), ("A", 3, 4, 4)]
+db.executemany("INSERT INTO sales VALUES(?,?,?,?)", data)
+rows = db.execute("""
+  SELECT shop, SUM(amount) OVER (
+    PARTITION BY shop ORDER BY day, id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+  FROM sales ORDER BY shop, day, id
+""").fetchall()
+print(len(rows)) #> 每張單仍有自己的輸出列，沒有先彙整掉明細。
+print(rows[-1]) #> B 店獨立起算，無論 A 店多賣多少都維持原值。
+print(rows[2][1]) #> 讀取排好順序後的第三列第二欄，只累加 A 店的三張單。
+db.close()
+@@ PE22|只取兩欄，為什麼仍要讀日期欄？|目標月份|1,2,3
+延遲查詢先記下想做的動作，再由執行器決定如何讀資料。欄式檔案可以略過完全沒用的欄，篩選所需的欄則仍要納入計畫。這個小模型用字典代表四欄，把篩選與選欄分開。實際是否少讀資料，還要在 Polars 看 explain 與執行紀錄。
+篩選後留下的金額總和是多少？
+若最終只顯示總金額，哪些欄位仍然不可少？|至少需要 month 判斷是否符合條件，還有 amount 供累加。id 與 memo 可以投影掉。若檔案依月份分區，執行器也可能從分區資訊取得月份。
+cols = {"month": [1, 2, 2, 3], "id": list("ABCD"),
+        "amount": [7, 3, 9, 5], "memo": ["x"] * 4}
+wanted = {"id", "amount"}
+print(sorted(wanted | {"month"})) #> 把輸出欄與條件欄合併，列出真正需要的欄位。
+take = [i for i, m in enumerate(cols["month"]) if m == @x]
+print([cols["id"][i] for i in take]) #> 所有欄都用同一組列索引，保持編號與金額對齊。
+print(sum(cols["amount"][i] for i in take)) #> 只加總符合月份的值，備註欄完全沒有參與。
+@@ PE23|兩台機器各算平均，怎麼合併才正確？|第二區的資料筆數|3,1,5
+分區彙總要先想清楚結果如何合併。每區都送出總和與筆數，合併者分別相加再相除，就能保留每筆資料的權重。若只送區內平均，便遺失區大小。這個分區模擬也能看出分配不均時哪個工作者要處理較多列。
+合併兩區後，全部資料的平均值是多少？請填整數。
+想把平均改成中位數，也能只傳各區中位數和筆數嗎？|通常不行。區內中間值沒有保留全域排序需要的資訊。例如 [0,1,100] 和 [2,3,4] 合併中位數是 2.5，兩個區中位數的平均卻是 2。
+parts = [[0], [12] * @x]
+stats = [(sum(part), len(part)) for part in parts]
+print(stats) #> 每區只傳固定大小的摘要，兩個數字都要保留。
+print(sum(s / n for s, n in stats) / len(stats)) #> 先看平均的平均，每個分區權重一樣，容易造成偏差。
+total = sum(s for s, n in stats)
+count = sum(n for s, n in stats)
+print(total // count) #> 範例特選都能整除的資料。一般平均應使用一般除法。
+@@ PE24|一則事件送兩次，帳面會增加兩次嗎？|重送的事件|A,B,C
+網路上可能發生「資料已寫入，確認卻沒送達」。下次收到同一事件，應讓它對結果只生效一次，這種性質叫冪等。用穩定事件 ID 判重，並把判重紀錄與累加放進同一筆交易。先用記憶體重播，觀察沒有判重的差額。
+若每次收到都加總，會比正確結果多算多少？
+若先永久寫下已處理 ID，程式在更新總額前中斷，重播時會怎樣？|重播會因找到 ID 而跳過，導致這筆永遠沒入帳。兩項寫入一起提交或一起回滾，成功後再確認讀取位置。
+amount = {"A": 3, "B": 7, "C": 11}
+events = ["A", "B", "@x", "C"]
+seen = set()
+paid = 0
+for key in events:
+    if key not in seen:
+        paid += amount[key]
+        seen.add(key)
+print(len(seen)) #> 相同 ID 只登記一次，即使比原本預期的時間早到。
+print(paid) #> 逐個事件首次生效，三個不同事件剛好合計一次。
+print(sum(amount[k] for k in events) - paid) #> 未判重的版本會多出重複事件的金額。
+@@ PE25|上游重試時，哪一張報表可以先跑？|尚未成功的工作|left,right,none
+相依圖上的箭頭表示「前面完成後，後面才能開始」。graphlib 的 get_ready 取出現在可以安排的工作，done 表示確實成功。兩份報表彼此獨立，合併工作卻必須同時等到兩份。取走工作後若失敗，需要自行安排重試。
+這一輪新取得的可執行工作有幾個？
+失敗後再呼叫一次 get_ready，會自動把失敗項目交回來嗎？|不會。已發出的節點需要由排程器追蹤。只在重試成功後呼叫 done，失敗超過上限則記錄阻塞原因，避免永遠等待。
+from graphlib import TopologicalSorter
+g = TopologicalSorter({"clean": {"read"}, "left": {"clean"},
+                       "right": {"clean"}, "merge": {"left", "right"}})
+g.prepare()
+g.done(*g.get_ready())
+g.done(*g.get_ready())
+reports = sorted(g.get_ready())
+print(reports) #> 匯入與清理都完成後，兩份報表同時就緒。
+finished = [r for r in reports if r != "@x"]
+g.done(*finished)
+print(finished) #> 只通知排程器真正完成的項目，保留尚待重試的工作。
+print(len(g.get_ready())) #> 合併節點等到兩份報表都成功才會出現。
+@@ PE26|中間點偏了，直線怎麼跟著移？|中間點的 y 值|3,6,0
+最小平方法選一條讓垂直殘差平方和最小的直線。用 x 等於 0、1、2 的三點，中心化後的 x 為 −1、0、1，正中間的點在斜率分子乘上零。它不會改變這組資料的斜率，卻能透過 y 平均值改變截距。
+當中間點移動後，擬合直線在 x=0 的預測值是多少？請填整數。
+若三個 x 都是 1，還能用相同公式求唯一斜率嗎？|不能。中心化後 x 全為零，分母為零，常數欄與 x 欄重複。能估的是 x=1 的平均反應，不足以分開判定斜率和截距。
+from statistics import mean
+x, y = [0, 1, 2], [1, @x, 5]
+dx = [v - mean(x) for v in x]
+print(dx) #> 中心化後三個距離加總為零。
+slope = sum(a * b for a, b in zip(dx, y)) / sum(a*a for a in dx)
+print(slope) #> 中央樣本乘上的距離是零，兩端共同決定這裡的斜率。
+intercept = mean(y) - slope * mean(x)
+print(round(intercept)) #> 擬合線通過兩個平均值組成的點，往左推一格即得截距。
+@@ PE27|比較兩版耗時，重抽的單位是什麼？|有放回抽樣的任務編號|001,012,222
+同一個任務在兩個版本上各跑一次，任務難度可能比版本差異大得多。先算每對的新版減舊版，再對這些差值有放回地抽樣。下例列出一次抽樣的索引，讓你手算。正式 bootstrap 要重複許多次，並檢查配對樣本能否視為獨立。
+這一次抽出的三個差值，平均為幾毫秒？加快請填負數。
+如果同一任務連跑十次，是否一定可以當十個獨立任務抽樣？|不一定。重複執行可能共用環境和任務難度。若要推論到不同任務，通常先按任務彙整或整組重抽，並說明重跑和任務各有多少。
+old, new = [10, 100, 40], [7, 100, 46]
+diff = [b - a for a, b in zip(old, new, strict=True)]
+print(diff) #> 每個值都來自同一任務的兩次量測，負值代表新版較快。
+sample = [diff[int(i)] for i in "@x"]
+print(sample) #> 有放回表示同一對可能被抽到多次，也可能一次都沒抽到。
+print(round(sum(sample) / len(sample))) #> 這只是重抽分布中的一個平均值，不能單獨當成信賴區間。
+@@ PE28|最佳解在允許範圍外怎麼辦？|允許上限|2,5,1
+平方損失 f(x)=(x−3)² 在 3 最小。限制 0 ≤ x ≤ 上限，相當於在可行區間找離 3 最近的點。這題可以先解析求解，再把答案當作數值方法的驗算標準。下例列舉整數只是因為這組資料的連續最佳點恰好也落在整數。
+可行區間內使損失最小的 x 是多少？
+如果改成 (x−1.4)² 而範圍是 0 到 2，列舉整數還能證明連續最佳解嗎？|不能。整數中 1 最好，但 1.4 的損失才是零。要區分整數限制、格點近似與連續最佳化，並檢查求解器的成功狀態。
+def loss(x):
+    return (x - 3) ** 2
+upper = @x
+grid = list(range(upper + 1))
+print(grid) #> 先確認範圍包含左右兩個邊界。
+print([loss(x) for x in grid]) #> 分清楚候選位置和每個位置的目標值。
+print(min(grid, key=loss)) #> key 負責評分，min 最後交回原來的候選位置。
+@@ PE29|回測那一天，手上真的有哪些資料？|預測日索引|3,4,5
+逐步回測要模擬當時能看到的資料。以今天以前的三天平均預測今天，右端切片剛好停在今天之前。得到預測後才能揭開真值並算絕對誤差。把預測日往前推動，檢查每一輪的最後一筆訓練資料都早於目標。
+這一次預測的絕對誤差是多少？請填整數。
+若一次要在今天預測接下來七天，後面六天可以直接使用中途才公布的真值嗎？|不行。那會改成每天更新的一步預測。固定七天的任務需使用出發當刻可得的資訊，必要時用自己的前一步預測遞推。
+y = [6, 9, 12, 15, 12, 16]
+day = @x
+past = y[day-3:day]
+print(past) #> 切片右端不包含 day，真值尚未參與訓練。
+prediction = sum(past) / len(past)
+print(prediction) #> 只用前面三個已知值算出今天的預測。
+print(round(abs(prediction - y[day]))) #> 預測凍結後才取出當日真值，取絕對值避免正負誤差抵銷。
+@@ PE30|經緯度差一樣，地面距離也一樣嗎？|所在緯度（度）|0,60,75
+緯線往兩極縮短，同樣一度經度對應的東西距離也會縮短。以球面小範圍近似，東西距離要乘所在緯度的餘弦，南北方向則不用。下例用每度約 111 公里估量級。正式計算最近站要先確認座標順序、原始座標系與適用的投影。
+相距 0.01 度經度，近似的東西距離四捨五入到公尺是多少？
+經緯度數字已經存在時，直接把標籤改成公尺投影可以嗎？|不行。指定座標系只是說明現有數值的意義，轉換座標才會重新計算位置。在 GeoPandas 中先確認原始 CRS，再用 to_crs 轉到合適的投影。
+from math import cos, radians
+lat = @x
+delta_lon = 0.01
+at_equator = 111000 * delta_lon
+print(round(at_equator)) #> 先估赤道的基準距離，單位換為公尺。
+factor = cos(radians(lat))
+print(round(factor, 4)) #> 餘弦函式接收弧度，輸出的是比例而非公尺。
+print(round(at_equator * factor)) #> 使用未先四捨五入的比例，最後才將近似距離取到整數。
+@@ PE31|相同的整體分數會藏住哪些漏判？|B 組找回的正例數|1,2,0
+召回率回答「真實正例中有多少被找出」。先固定閾值，將保留資料依群組切開，在每組分別數真正例與漏判。A 組八個全找到，B 組只有兩個正例，整體分數容易受較大一組主導。小樣本數也要一起呈現。
+B 組召回率和 A 組相差多少個百分點？請填非負整數。
+若某組沒有真實正例，可以直接把它的召回率當成滿分嗎？|不能。分母是零，該資料無法估計這一項。列出樣本數並註明未定義，避免用單一分數斷言模型公平。
+hits, positives = [8, @x], [8, 2]
+overall = sum(hits) / sum(positives)
+print(round(100 * overall)) #> 先把兩組混在一起看，整體仍可能很高。
+rates = [h / p for h, p in zip(hits, positives)]
+print(rates) #> 分開除以各組自己的正例總數，才能定位漏判。
+print(round(100 * abs(rates[0] - rates[1]))) #> 比例的差乘上百，單位是百分點。
+@@ PE32|反向傳播到底在傳什麼？|起始權重|4,0,2
+只看一個權重 w，預測為 w 乘輸入 x，損失取誤差平方的一半。由鏈式法則，損失對預測的導數是誤差，預測對 w 的導數是 x，所以梯度是兩者相乘。先手算一步，再用 PyTorch 的 backward 對照 w.grad，便能區分計算梯度與真正更新參數。
+用八分之一的學習率走一步後，新的權重是多少？請填整數。
+為什麼不直接把前一次梯度留給下一批？|PyTorch 預設會把新的梯度加到已有梯度上。若每批要獨立更新，應在下一次反向傳播前清空梯度。刻意累積則另訂步數與縮放方式。
+x, target, w = 2, 4, @x
+pred = w * x
+error = pred - target
+print(error) #> 誤差帶正負號，代表預測高於或低於目標。
+grad = error * x
+print(grad) #> 再乘局部導數 x，把誤差對應到權重的改變。
+w = w - 0.125 * grad
+print(round(w)) #> 朝梯度的反方向移動。這個步長剛好走完到最佳權重的一半距離。
+@@ PE33|亮度閾值如何把兩個物體黏在一起？|亮度門檻|90,140,210
+先用一條掃描線觀察影像。亮度大於門檻的像素標為前景，一段連續前景當成一個物體。中間原本較暗的橋若也被選中，左右兩塊就會合併。二維影像還要選定上下左右或連對角線也算的鄰接規則。
+這條掃描線上會數到幾段連續前景？
+若改成大於或等於，在哪些輸入下會改變結果？|有像素值剛好等於門檻時，遮罩就會有差異。本例可把門檻設為 100 驗證，中央橋從背景改為前景，兩段會合成一段。
+gray = [0, 200, 180, 100, 190, 200, 0]
+mask = [v > @x for v in gray]
+print("".join("1" if b else "0" for b in mask)) #> 一表示前景，零表示背景，先看中間有沒有斷開。
+print(sum(mask)) #> 亮點總數只量到前景長度，還不是物體個數。
+starts = [b and not prev for prev, b in zip([False] + mask, mask)]
+print(sum(starts)) #> 每個由零變一的位置代表新的一段，左端補零可處理首點。
+@@ PE34|一個中文字一定占一個詞元嗎？|可用的詞元數|2,3,5
+詞元是模型實際接收的單位，切法由詞表和演算法決定。下例故意做一個由左往右、優先取最長詞的切分器。詞表有「資料」也有英文 AI，找不到的字以未知詞代替。這個小模型能展示截斷，不代表特定 Transformer 的真實詞表。
+切好詞後，受長度上限影響會捨棄幾個詞元？
+如果輸入還要在前後各加一個特殊詞元，上限五個時可留下多少正文？|最多三個。先扣掉特殊詞元的空間，再處理截斷與補齊，正式推論要用與模型配套的 tokenizer 確認結果。
+text = "AI讀資料快"
+vocab = ["AI", "資料", "讀", "資"]
+tokens = []
+while text:
+    word = max((w for w in vocab if text.startswith(w)),
+               key=len, default="")
+    tokens.append(word or "?")
+    text = text[len(word) or 1:]
+print(tokens) #> 未知字至少消耗一個字元，避免切分器一直停在原地。
+kept = tokens[:@x]
+print(kept) #> 先切成詞元再截斷，和直接取前幾個字元可能不同。
+print(len(tokens) - len(kept)) #> 原始和保留長度的差就是消失的資訊量，以詞元計。
+@@ PE35|走到終點後還應加上未來獎勵嗎？|這一步的結果|終點,普通,截斷
+Q 值估計在某狀態採取某動作後的折扣回報。新的目標是當步獎勵加上下個狀態能得到的最佳折扣估值。真正終止就沒有下一步。若只是外部採樣時間到了，底層任務仍繼續，有最後觀察值時仍可估計未來。
+舊值為 0，學習率與折扣率都取一半，更新後的 Q 值是多少？填整數。
+若遊戲規則本來就設定在第十步結算，能把第十步一律當外部截斷嗎？|不能。規則內的終止要依任務處理。有限時域還可能需要把剩餘步數放進狀態，才能判斷相同格子在不同時間的價值。
+kind = "@x"
+reward, future, old = 2, 8, 0
+terminal = kind == "終點"
+print(terminal) #> 先分辨任務是否真的結束，外部中斷不會改變任務定義。
+target = reward + (0 if terminal else 0.5 * future)
+print(target) #> 真正終止只取眼前獎勵，否則加上折扣後的後續估值。
+updated = old + 0.5 * (target - old)
+print(round(updated)) #> 本輪只修正一半的目標差距，不把整個目標直接覆寫。
+@@ PE36|文字比較長，搜尋分數就比較高嗎？|查詢向量的第二個分量|0,1,3
+把兩個主題的出現量放在平面上。內積會同時受長度和方向影響，餘弦相似度再除以兩邊的長度，較偏向比較方向。用三個已知的小向量先驗算排名，再換成 TF-IDF 或語意向量。幾何上接近仍要靠標註資料確認是否相關。
+三份文件中，哪個代號與查詢方向最接近？
+如果查詢清理完全部是未知字，向量長度為零，怎麼處理？|餘弦的分母會是零。先偵測空查詢，回報無有效詞或改走備援搜尋，不應把任意一篇當作高信心答案。
+from math import hypot
+q = (1, @x)
+docs = {"A": (8, 0), "B": (1, 1), "C": (0, 2)}
+dot = {k: q[0]*x + q[1]*y for k, (x, y) in docs.items()}
+print(dot) #> A 的第一個分量很大，只看內積時容易佔優勢。
+scores = {k: d / (hypot(*q) * hypot(*docs[k]))
+          for k, d in dot.items()}
+print([round(v, 2) for v in scores.values()]) #> 除去兩邊長度後，依序看 A、B、C 的角度分數。
+print(max(scores, key=scores.get)) #> 用完整分數比較，四捨五入只用在顯示。
+@@ PE37|檢索到了段落，就能回答問題嗎？|想查詢的主題|借書,還書,影印
+一個可追溯的問答流程，先找候選再判斷是否有足夠依據。每段保留來源識別碼，輸出只取支持答案的原句。這個小例子用主題精確匹配替代語意模型，也刻意放入沒有資料的問題。證據不足時應能停下來。
+問答器最後應回報哪個段落編號？缺資料時填 UNKNOWN。
+找到語意很接近的段落，就能把其中的數字當答案嗎？|不行。還必須核對主體、條件、單位與時間。例如借閱上限的冊數無法用來回答影印費用。沒有直接支持就標示無法判定。
+notes = {"p1": ("借書", "每次三本"), "p2": ("還書", "一樓櫃台")}
+query = "@x"
+matches = [(pid, text) for pid, (topic, text) in notes.items()
+           if topic == query]
+print(len(matches)) #> 先確認候選數，空集合也是一個合法結果。
+pid, text = matches[0] if matches else ("UNKNOWN", "無法判定")
+print(text) #> 只拿原始資料支持的內容，缺資料時保留拒答。
+print(pid) #> 編號能帶讀者回到證據所在段落。
+@@ PE38|答案正確，引用卻不對，應該算通過嗎？|候選回應|正確,錯引,空答
+把評測規則拆成格式、答案和證據三個可定位的檢查。用人工確認的參考配對先校準，再拿相同題目比較不同提示。這裡題目有明確答案，合法 JSON 也可能缺欄，答案吻合仍可能引錯來源。將每一項結果保留下來才知道該改哪裡。
+這份候選回應一共通過三項檢查中的幾項？
+若題目本身沒有足夠資料，空字串可以自動當成正確拒答嗎？|不宜。應另外要求明確的拒答旗標及無引用，區分合理拒答、服務錯誤、欄位遺漏。先為無答案題建立獨立的評分規則。
+import json
+cases = {"正確": '{"answer":"3","source":"p1"}',
+         "錯引": '{"answer":"3","source":"p2"}', "空答": "{}"}
+data = json.loads(cases["@x"])
+shape = all(isinstance(data.get(k), str) for k in ("answer", "source"))
+print(shape) #> 解析成功後仍須檢查必要欄位存在且型別正確。
+answer = data.get("answer") == "3"
+source = data.get("source") == "p1"
+print(answer, source) #> 內容與引用分開核對，可以辨識猜對數值卻沒有正確出處。
+print(sum([shape, answer, source])) #> 加總只作摘要，回頭仍能找出未過的是哪一關。
+@@ PE39|分數更高的模型可以直接升級嗎？|候選版本改動|depth,split,metric
+可比較的實驗卡要記下資料版本、資料切分、評量方法、種子和訓練參數。若本輪只打算比較樹深度，就先固定其他條件。用字典模擬追蹤工具，把哪些欄位改過明確列出，再判斷分數差能不能回答原先問題。
+這次比較依照規則會得到 comparable 還是 recheck？
+只有兩次分數，且條件都符合，是否已證明新參數普遍比較好？|尚未。這只是一個固定切分和種子上的觀察。需要重複比較、檢查波動，選定方案後再用事先保留的資料評估。
+base = dict(dataset="v1", split="s1", seed=4, metric="F1", depth=3)
+candidate = dict(base, depth=6)
+field = "@x"
+if field != "depth":
+    candidate[field] = "new"
+changed = [k for k in base if base[k] != candidate[k]]
+print(changed) #> 逐欄比對實驗條件，先不要看結果高低。
+blocked = set(changed) - {"depth"}
+print(sorted(blocked)) #> 取出這輪不應該跟著變的欄位，找出干擾比較的因素。
+print("recheck" if blocked else "comparable") #> 只有符合事先約定的差異，才進入後續的成效比較。
+@@ PE40|兩個推論引擎只差一點點，標籤也會不同嗎？|匯出後的正類機率|0.499,0.500,0.530
+模型匯出時先對齊輸入前處理和類別順序，再比較數值與最終決策。這裡用兩組模擬機率示範。小幅差距可能跨過分類閾值，較大差距也可能完全不改變類別。兩種檢查要分開，再依應用要求訂通過條件。
+容許絕對誤差 0.002，分類門檻 0.5，兩項檢查共有幾項通過？
+為什麼比對延遲時也要保留暖機前後兩組數字？|首次載入可能包含圖最佳化和配置記憶體。冷啟動影響首次請求，暖機後多次測量才反映持續服務，輸入批次和硬體也需固定。
+from math import isclose
+ref, exported = 0.500, @x
+close = isclose(ref, exported, abs_tol=0.002, rel_tol=0)
+print(close) #> 先在固定容許值下比較原始機率，還沒有做分類。
+same = (ref >= 0.5) == (exported >= 0.5)
+print(same) #> 等號歸到正類，注意只差千分之一也可能落在另一側。
+print(int(close) + int(same)) #> 數值接近與決策一致各佔一項，兩者都要保留。
+@@ PE41|為什麼圖表和總時數對不起來？|篩選條件|完成,全部,暫停
+儀表板的每個元件都應從同一批篩選結果衍生。先把控制項的值傳入一個純函式，得到要顯示的列，再計算總時數和每日趨勢。用完全沒有資料的條件檢查舊圖是否還留著。移到 Streamlit 後，每次重新執行都能用同一套規則重建畫面。
+目前應該顯示幾小時？
+如果兩個日期都沒紀錄，圖上該補零還是留空？|看資料契約。確定當天完全沒有學習才補零，若尚未同步應標示未知。介面應把沒有符合的紀錄和確定的零時數分開。
+rows = [(1, "完成", 2), (1, "進行", 4), (2, "完成", 1)]
+choice = "@x"
+visible = [r for r in rows if choice == "全部" or r[1] == choice]
+print(len(visible)) #> 表格直接使用篩選後的列，先看資料筆數。
+daily = {}
+for day, status, h in visible:
+    daily[day] = daily.get(day, 0) + h
+print(daily) #> 同一天的多筆紀錄先合併，才拿來畫趨勢。
+print(sum(daily.values())) #> 總數直接由趨勢資料加總，兩者自然使用同一份篩選條件。
+@@ PE42|按了取消，為什麼視窗沒有反應？|每批處理的筆數|2,4,8
+桌面程式的事件迴圈要輪流接收按鍵、繪製畫面與執行回呼。若一次做完長工作，取消按鍵只能等。將工作切成小批，做完一批再用 after 安排下一批。這個佇列模型把取消事件安排在第一批之後，讓你看到批次大小的影響。
+收到取消要求時，實際已完成多少筆？
+如果只是把整個耗時函式傳給 after(0, work)，介面會一直順暢嗎？|不會。它只改變開始的時機。回呼執行太久仍會卡住事件迴圈。把每批時間限制在可接受範圍，並保留可用鍵盤操作的取消按鈕與狀態文字。
+from collections import deque
+queue = deque(["batch", "cancel"])
+done, total, step = 0, 7, @x
+while queue:
+    event = queue.popleft()
+    if event == "cancel":
+        break
+    done = min(total, done + step)
+    if done < total:
+        queue.append("batch")
+print(event) #> 第一批結束才有機會讀到鍵盤送來的事件。
+print(total - done) #> 已排入的下一批還沒執行，剩餘工作可以安全停下。
+print(done) #> 一批太大時可能在回應取消前就已做完整份工作。
+@@ PE43|每秒畫面數翻倍，角色也會跑兩倍快嗎？|每秒更新次數|30,60,120
+假設角色每秒向右移動 120 像素，每次更新就應把速度乘上經過的秒數。固定每次都移動兩個像素，結果會隨更新頻率改變。用相同的模擬時間跑兩種寫法，讓繪圖速度和遊戲規則分開接受測試。
+經過兩秒，固定每次移動兩像素的版本比正確版本多走幾像素？落後請填負數。
+用經過時間更新後，為什麼角色仍可能穿過很薄的牆？|單次更新太長時，前後位置可能分別在牆兩側。可以用固定小時間步累積模擬，或沿這段移動路徑做連續碰撞檢查。
+from fractions import Fraction
+fps = @x
+dt = Fraction(1, fps)
+x, fixed = 0, 0
+for _ in range(2 * fps):
+    x += 120 * dt
+    fixed += 2
+print(x) #> 使用分數避免小數誤差，正確版本兩秒位移固定。
+print(fixed) #> 每次更新都加兩個像素，更新次數越多就走越遠。
+print(fixed - x) #> 比較同一段時間的位移差，恰好相等的頻率可能掩蓋錯誤。
+@@ PE44|頻譜的第幾格代表 440 Hz？|純音頻率（Hz）|220,440,660
+取樣率是每秒取幾個點，取樣數決定觀察時間。長度 N、取樣率 fs 的離散傅立葉轉換，相鄰頻率格相距 fs/N。下例只檢查三個候選格，把波形分別投影到正弦與餘弦，再合成強度。程式只算數字，不播放聲音。
+取樣 0.1 秒後，能量最強的候選格編號是哪個？請填格號。
+若輸入是全零，直接取最大格會回報什麼？|三個強度都為零，max 仍會選到第一個候選。應先測信號能量並標示無聲。真實樂音還可能有比基頻更強的泛音。
+from math import sin, tau
+from cmath import exp
+fs, n, freq = 8000, 800, @x
+signal = [sin(tau * freq * i / fs) for i in range(n)]
+print(fs // n) #> 取樣率除以樣本數，得到每一格相隔的赫茲數。
+power = {}
+for k in [22, 44, 66]:
+    z = sum(x * exp(-1j * tau * k * i / n)
+            for i, x in enumerate(signal))
+    power[k] = abs(z) ** 2
+print([round(v) for v in power.values()]) #> 波形和候選頻率對齊時，累加後的強度最大。
+print(max(power, key=power.get)) #> 這裡輸出的是格號，乘上格距才會回到赫茲。
+@@ PE45|圓形迴廊最後一根柱子為何重疊？|柱子數量|4,6,12
+一圈是 2π 弧度，分成 n 等份，索引從 0 到 n−1。若連 n 也建立，會把第一根又畫一次。先計算每個中心在平面上的位置，再把同一份網格放到各個位置。下例先驗算角度與重疊，方便之後匯入 Blender。
+正確排列時，相鄰兩根柱子相隔幾度？
+如果要每根柱子都朝向圓心，除了位置還要算什麼？|模型的局部正面方向也要旋轉。先取從柱子指向圓心的向量，再依模型正面是哪條局部軸調整角度。可以先測東西南北四個位置。
+from math import cos, sin, tau
+n = @x
+def center(i):
+    angle = tau * i / n
+    return round(5*cos(angle), 6), round(5*sin(angle), 6)
+print(center(0)) #> 角度為零時起點在正 x 軸，半徑固定五單位。
+print(center(n) == center(0)) #> 多做一個完整週期會回到同一點，這裡先把浮點尾差消掉。
+print(360 // n) #> 一圈平均分配。這三種柱數都能整除三百六十。
+@@ PE46|容器裡少了哪個檔案才無法啟動？|打包選項|最小,漏設定,全放
+先畫出程式啟動時需要的檔案，再回頭看建置時需要哪些工具。執行映像只放必要程式、依賴與非私密的預設設定，輸入和輸出另由外部提供。這裡以檔名集合核對交付內容，實際可重建還要記錄基底映像、版本和啟動指令。
+依照「必要檔齊全且沒有多放」的規則，最後會得到 pass、missing 還是 extra？
+把整個工作目錄複製到映像，為什麼可能在別台機器重建時得到不同結果？|目錄可能包含前一次產物、個人環境或未追蹤檔。明列建置內容並用排除清單限制範圍，在乾淨目錄重建後用同一份測資比對。
+required = {"app.py", "defaults.json", "lib/"}
+plans = {"最小": required.copy(), "漏設定": required - {"defaults.json"},
+         "全放": required | {"tests/", "old-output/"}}
+packed = plans["@x"]
+missing, extra = required - packed, packed - required
+print(sorted(missing)) #> 從必要集合扣掉已打包項目，找出缺少的檔案。
+print(sorted(extra)) #> 反方向做差集，檢查是否夾帶無關產物。
+print("missing" if missing else "extra" if extra else "pass") #> 先處理無法運作的缺件，再處理超過這次約定的內容。
+@@ PE47|有三個執行中的副本，就能同時接三份流量嗎？|第三個副本的狀態|就緒,啟動中,離線
+副本正在運行和能安全接受新請求是兩個條件。把啟動、就緒、離線分開後，服務只分流到就緒副本。範例模擬簡化的輪流分派，並非 Kubernetes 對流量順序的保證。先用這個模型查明一個副本正在更新時，負擔會落在哪裡。
+六個請求平均輪流分派後，A 副本會收到幾個？
+把啟動慢直接當成永久故障，反覆重新啟動會怎樣？|可能讓服務一直沒有機會完成初始化。應區分啟動、存活與就緒檢查，設定合理的等待條件，另驗證沒有可用副本時入口的回應。
+from collections import Counter
+nodes = {"A": "就緒", "B": "就緒", "C": "@x"}
+ready = [k for k, v in nodes.items() if v == "就緒"]
+print(len(nodes)) #> 名冊上的總數不一定是服務能用的數量。
+print(ready) #> 只列出可接新請求的副本。
+loads = Counter(ready[i % len(ready)] for i in range(6))
+print(loads["A"]) #> 假設至少有 A 和 B 可用，分母會隨第三個副本變動。
+@@ PE48|兩段追蹤各花 40 毫秒，整體一定要 80 毫秒嗎？|第二段開始時間（ms）|0,20,40
+一個追蹤中的時間區段叫 span。父區段涵蓋整次請求，兩個子區段可能重疊。先把時間軸畫成半開區間，再用交集算重疊，不能只把長度相加。這個例子從第一段一開始就計時，最後一段結束立即回覆。
+不計其他成本，請求從開始到結束共經過幾毫秒？
+父區段比兩個不重疊的子區段加總還長，一定是記錄錯誤嗎？|未必。可能包含等待排程、序列化或未記錄的步驟。用同一個追蹤識別碼對齊時間軸，先找出沒有被覆蓋的區間再量測。
+a = (0, 40)
+start = @x
+b = (start, start + 40)
+print((a[1]-a[0]) + (b[1]-b[0])) #> 這是兩段各自的耗時總和，會重複計入交集。
+overlap = max(0, min(a[1], b[1]) - max(a[0], b[0]))
+print(overlap) #> 取較早的終點減較晚的起點，負值代表沒有重疊。
+print(max(a[1], b[1]) - min(a[0], b[0])) #> 用最晚結束減最早開始，對應使用者真正等候的時間。
+@@ PE49|快取剛好到期的那一秒能不能用？|再次查詢的時間|4,5,9
+把存活時間寫成明確的區間。假設第 0 秒存入，存活五秒，則 0 ≤ t < 5 可以命中。來源在第 2 秒更新但沒有發出失效通知。用手動時鐘比較到期前、剛到期和過期後，不需要真的等五秒。
+這次讀取最後拿到舊版本 v1 還是新版本 v2？
+把存活時間縮短，就能保證寫入後立刻讀到新值嗎？|只要仍有有效時間就存在陳舊窗口。若讀者要求立即一致，需要協調更新與失效、依版本查詢或繞過快取，再測試不同先後順序。
+cache = ("v1", 5)
+now = @x
+source = "v2"
+hit = now < cache[1]
+print(hit) #> 到期時刻本身已不在原本的有效區間。
+if not hit:
+    cache = (source, now + 5)
+print(cache[1]) #> 只有重新讀取來源時，才在這個策略下重設期限。
+print(cache[0]) #> 命中可能回傳舊版本，效能和資料新鮮度必須一起觀察。
+@@ PE50|多了一個新欄位，日誌會意外留下它嗎？|新增欄位|contact,note,status
+先問排查需要知道什麼，再列出允許記錄的欄位。若只設定「刪掉 contact」，下次多出的自由文字就會直接進日誌。這個例子只用虛構資料，輸出保留欄位的名稱與數量。實際系統還要限制值的型別、長度和存取權限。
+新欄位加入後，經過允許清單還剩幾個欄位？
+如果 status 欄位可以任意填文字，只檢查鍵名是否足夠？|不足。自由文字仍可能夾帶個人資訊。讓狀態只接受事先定義的代號，不合規就記通用錯誤，並檢查例外處理是否另行輸出原文。
+allowed = {"event", "trace", "status"}
+row = {"event": "save", "trace": "demo-7", "@x": "ok"}
+print(len(row)) #> 原始內容始終有三個欄位，種類則會改變。
+clean = {k: v for k, v in row.items() if k in allowed}
+print(sorted(set(row) - set(clean))) #> 只看被略過的欄名，不把原始值再寫進診斷輸出。
+print(len(clean)) #> 新增的鍵預設不會流入日誌，只有在清單內才保留。
+@@ PE51|直達車一定最便宜嗎？|直達花費|8,4,5
+路線有不同票價，走最少段不必然花最少錢。Dijkstra 每次拿出目前總費用最低的候選站，再試著經由它改善鄰站費用。非負邊權讓已取出的最低有效費用可以定案。舊候選還會留在堆中，取出時要忽略過時紀錄。
+從 A 到 C 的最低總費用是多少？
+第一次把 C 放進堆裡就立刻回傳，有哪個輸入會錯？|直達花費 8 時會先看到 8，但經 B 的兩段只需 2 加 3。要等 C 成為目前最低且仍有效的候選，才可以提早結束。
+from heapq import heappush, heappop
+graph = {"A": [("C", @x), ("B", 2)], "B": [("C", 3)], "C": []}
+dist, heap, order = {"A": 0}, [(0, "A")], []
+while heap:
+    d, u = heappop(heap)
+    if d != dist[u]:
+        continue
+    order.append(u)
+    for v, w in graph[u]:
+        if d + w < dist.get(v, float("inf")):
+            dist[v] = d + w
+            heappush(heap, (d+w, v))
+print(order) #> 堆依費用取出，所以先寫在鄰接表裡的 C 不一定先處理。
+print(dist["B"] + 3) #> 算出經 B 轉乘的候選價格，和直達費比較。
+print(dist["C"]) #> 只有找到嚴格更便宜的方案才更新最低花費。
+@@ PE52|單場最值錢的活動一定要排進去嗎？|長活動的價值|9,13,6
+活動按結束時間排序。最佳總值只有兩種可能，略過目前活動，或接受它再接上先前相容的最佳安排。令 dp[i] 代表前 i 場的最佳值，利用二分搜尋算出有幾場在這一場開始前已結束。這裡允許結束和下一場開始同時。
+場地只有一間，能安排的最高總價值是多少？
+如果每場之間需要一小時整理場地，應修改哪裡？|尋找前一場時改查結束時間小於等於 start−1 的區段。保留同樣的取捨遞迴，重新核對恰好相差一小時的邊界。
+from bisect import bisect_right
+jobs = [(0, 2, 5), (0, 4, @x), (2, 5, 6)]
+ends, dp = [], [0]
+for start, end, value in jobs:
+    j = bisect_right(ends, start)
+    dp.append(max(dp[-1], dp[j] + value))
+    ends.append(end)
+print(ends) #> 確認資料依結束時間排列，二分搜尋才成立。
+print(dp[:-1]) #> 前兩場互相衝突，先算它們各自加入後的最佳值。
+print(dp[-1]) #> 最後一場可以和第一場銜接，也能略過它保留原方案。
+@@ PE53|峰值記憶體和最後剩下的資料有何不同？|資料筆數|4,10,100
+兩個版本都回傳相同的總和，途中卻可能一次保留整份資料，或一次只交出一筆。先比較同時保留的資料項目數，再用 tracemalloc 量實際配置。這裡是元素數的簡化模型，沒有把物件大小、直譯器或外部分配換算成位元組。
+只計輸入項目槽位，整批保留相較於逐筆處理最多多留幾個？
+跑完才讀目前配置量，為什麼可能看不出全讀版本的負擔？|函式回傳後暫存清單可能已釋放。分開量每版，重設峰值，記錄過程最高值與量測範圍。Python 追蹤配置也不等同整個行程的常駐記憶體。
+n = @x
+bulk = list(range(n))
+total = sum(bulk)
+print(total) #> 先保留全部輸入，再做一次彙總。
+streamed = sum(i for i in range(n))
+print(total == streamed) #> 做效能比較前先確認兩版算出同一個結果。
+print(len(bulk) - 1) #> 模型只計這批輸入，逐筆版本同時處理一個，其餘不用保留。
+@@ PE54|十一筆資料怎麼分給三個工作者？|工作者數量|3,4,6
+共用記憶體讓不同工作者能看同一塊資料，但仍要清楚劃分哪些索引由誰處理。把第 i 個邊界定義成 i 乘總長度再整除工作者數，區間左閉右開，前一段的結束剛好是下一段的開始。這裡先在單一行程驗證切法。
+最後一位工作者會拿到幾個元素？
+若工作者比元素還多，切出空區段是否必然是錯誤？|不一定。此切法會出現相同邊界，空區段回傳零即可。還要驗證所有索引恰好出現一次，不能只看總和。
+n, workers = 11, @x
+cuts = [i*n // workers for i in range(workers + 1)]
+print(cuts) #> 首尾必須是零與資料總長度，中間邊界不會倒退。
+parts = [range(a, b) for a, b in zip(cuts, cuts[1:])]
+flat = [i for part in parts for i in part]
+print(flat == list(range(n))) #> 逐項還原能同時發現漏項、重複和順序錯誤。
+print(len(parts[-1])) #> 最後一段的長度是終點邊界減去上一個邊界。
+@@ PE55|字串裡的 print 算一次呼叫嗎？|最後一行內容|註解,呼叫,兩次
+搜尋原始文字會把註解和字串也算進來。抽象語法樹（AST）先把程式解析成帶有結構的節點，再挑出被呼叫的對象直接寫成 print 的 Call。這個靜態規則識別寫法，無法保證程式真的走到那裡，也不能判定名稱是否被重新指定。
+依照這個規則，程式中有幾個直接呼叫 print 的語法節點？
+把 print 存到別名 emit 再呼叫 emit(3)，掃描器能找到嗎？|不能。這時候呼叫的名稱節點是 emit。要辨認別名還需要追蹤名稱綁定與作用域，不能只憑字串或這一條 AST 規則。
+import ast
+last = {"註解": "# print(3)", "呼叫": "print(3)",
+        "兩次": "print(print(3))"}
+source = 'text = "print(1)"\n' + last["@x"]
+print(source.count("print")) #> 直接找文字，連字串和註解都可能算進去。
+tree = ast.parse(source)
+calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+         and isinstance(n.func, ast.Name) and n.func.id == "print"]
+print([n.lineno for n in calls]) #> 同一行可以出現兩個呼叫節點，行號可能重複。
+print(len(calls)) #> 只解析語法就能計數，沒有執行被檢查的程式。
+@@ PE56|重開筆記本後，結果為什麼變了？|額外執行分析格的次數|0,1,2
+互動筆記本的畫面順序不一定等於實際執行順序。若一格會把結果附加到全域清單，重跑就會重複累加。把資料與參數交給純函式，每次回傳新結果，再在新核心從頭跑一次確認。下面模擬同一格反覆執行。
+保留狀態的版本比乾淨重跑多算了多少？
+只有一張已經畫好的圖，能保證新環境從頭跑也會成功嗎？|不能。圖可能沿用舊輸出，甚至依賴已刪掉的儲存格。要保留輸入、版本與執行入口，在新核心依序重建並核對關鍵表格。
+data = [2, 3]
+history = []
+def analyze(rows):
+    return [x * 2 for x in rows]
+for _ in range(1 + @x):
+    history.extend(analyze(data))
+print(history) #> 每次執行都把資料接到同一個列表尾端。
+clean = analyze(data)
+print(clean) #> 從相同輸入重新產生，沒有沿用先前殘留的結果。
+print(sum(history) - sum(clean)) #> 差額直接反映重跑造成的重複累積。
+@@ PE57|把差分步長減半，誤差會怎麼變？|步長|1,0.5,0.25
+想估計某一點的切線斜率，可以在左右各取距離 h 的點，用兩點斜率逼近。對 f(x)=x³−2x 展開立方，中心差分恰好等於 3x²−2+h²。與解析導數相減，誤差就是 h²。下例選能精確表示的二進位分數，先觀察截斷誤差。
+在 x=2 處，近似導數與解析導數的絕對誤差是多少？用小數表示。
+把 h 一直縮小，電腦算出的結果就一定越準嗎？|不一定。極接近的兩個函數值相減時容易損失有效位數，再除以很小的 h 會放大誤差。可以掃描多種步長並畫出絕對誤差。
+def f(x):
+    return x**3 - 2*x
+x, h = 2, @x
+exact = 3*x*x - 2
+print(exact) #> 解析微分先給出可獨立核對的目標值。
+approx = (f(x+h) - f(x-h)) / (2*h)
+print(approx) #> 左右兩點相距兩倍步長，分母要保留這個二。
+print(abs(approx - exact)) #> 每當步長減半，這個三次多項式的截斷誤差就剩四分之一。
+@@ PE58|下一位顧客幾點才輪得到？|每人服務分鐘數|2,1,4
+離散事件模擬只在到達或服務結束時更新狀態。單一櫃檯依序服務，開始時間等於顧客到達和櫃檯空出的較晚者。等待時間不含服務本身。先手算三人，再把同一份輸入交給 SimPy 比對。
+三位顧客的等候時間加起來共幾分鐘？
+改成兩個櫃檯，如何找到下一個可用的櫃檯？|替每個櫃檯保留可用時間，從最小堆取出最早空出的那個。服務完更新它的時間再放回去，同時到達時另定穩定的排隊順序。
+arrivals, service = [0, 1, 3], @x
+free, waits, starts = 0, [], []
+for arrival in arrivals:
+    start = max(arrival, free)
+    starts.append(start)
+    waits.append(start - arrival)
+    free = start + service
+print(starts) #> 空的櫃檯不能在客人到達前就開始服務。
+print(waits) #> 逐人以開始時間減到達時間，檢查沒有負等待。
+print(sum(waits)) #> 合計的是所有人花在排隊的時間，和最後一人離開時間不同。
+@@ PE59|感測器少回一筆，可以直接補零嗎？|最新的樣本|26,缺值,90
+零度是可能的讀值，缺資料則代表未知。這個簡化讀取器只接受 0 到 50 度的測試範圍，保留最近三筆有效樣本。遇到缺值或超界不更新時間，畫面才能同時顯示估值與資料是否過期。移植到開發板前可以先測好這套規則。
+最後一次有效更新發生在第幾秒？第一筆是第 1 秒。
+若要算最近三秒的平均，保留三筆有效值夠嗎？|不夠。缺測期間可能跨過多秒，三筆值的時間範圍不固定。應保留時間戳，按時間淘汰資料，並定義沒有有效值時如何顯示。
+from collections import deque
+samples = [20, 22, 24, "@x"]
+window = deque(maxlen=3)
+last = None
+for sec, raw in enumerate(samples, 1):
+    if raw == "缺值":
+        continue
+    value = int(raw)
+    if 0 <= value <= 50:
+        window.append(value)
+        last = sec
+print(list(window)) #> 只有新樣本有效且窗口已滿時才淘汰最舊值。
+print(sum(window) / len(window)) #> 已知前三筆有效，這裡分母不會是零。一般情況要另處理空窗口。
+print(last) #> 平均值還能顯示不代表資料剛更新過，最後時刻要分開保存。
+@@ PE60|訂閱者晚加入，第一筆位置會是幾號？|開始接收時的序號|1,3,5
+發布者把有序號的位置送到主題，訂閱者各自維護接收狀態。下例假設晚加入者不補舊資料，而且只顯示比目前序號更新的位置。它示範應用層的去重與防倒退，真實 ROS 2 還要確認雙端的可靠性、歷史與耐久性設定。
+晚加入的顯示器最後接受了幾次位置更新？
+如果發布者重啟，序號又從 1 開始，這個過濾器會有什麼問題？|只看序號會把新一輪誤認為舊資料。可讓訊息帶有來源與啟動批次識別，訂閱端依批次重建順序，並另訂延遲舊訊息的處理規則。
+stream = [1, 2, 3, 3, 5, 4, 6]
+start = stream.index(@x)
+received = stream[start:]
+print(received) #> 從指定時刻才開始接收，前面的資料不會自動補回。
+shown = []
+for seq in received:
+    if not shown or seq > shown[-1]:
+        shown.append(seq)
+print(shown) #> 忽略重複與晚到的舊位置，避免畫面退回過去。
+print(len(shown)) #> 計算真的顯示過的位置數，和收包數可能不同。

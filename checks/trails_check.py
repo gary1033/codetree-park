@@ -102,7 +102,7 @@ def desktop(browser,tr):
         p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
         issues=p.evaluate(GEOMETRY)
         assert not issues,(tr,p.viewport_size,p.url,issues)
-    p.goto(root,timeout=30000)
+    p.goto(root+'#map/network/'+code+'01',timeout=30000)
     wait(code+'01');layout()
     issues=p.evaluate(CHECK_GRAPH)
     assert not issues,issues[:8]
@@ -143,7 +143,7 @@ def desktop(browser,tr):
     p.reload()
     assert L('[data-trail="familiar"]').get_attribute('aria-pressed')=='true'
     action('familiar')
-    go('world/'+code+'06');wait(code+'06')
+    go('network/'+code+'06');wait(code+'06')
     assert L('.read-next [data-roam]').count()==4
     action('forward');assert L('#trail-dialog [data-roam]').count()==4
     click('#trail-dialog [data-roam="'+code+'15"]');wait(code+'15')
@@ -171,7 +171,7 @@ def desktop(browser,tr):
     L('[data-node="'+code+'14"]').wait_for(state='attached')
     assert L('[data-node="'+code+'18"]').count()==0
     elected=code+('E37' if tr=='python' else 'E45')
-    go('world/'+elected);wait(elected)
+    go('network/'+elected);wait(elected)
     click('[data-trace]');p.wait_for_url('**#map/pre-'+elected+'/'+elected)
     dep=code+('E36' if tr=='python' else 'E44')
     click('#trail-reader [data-roam="'+dep+'"]')
@@ -210,7 +210,7 @@ def desktop(browser,tr):
     assert L('.trail-sign').count()==len(saved['ex']['list'])
     p.goto(root+'#routes/11')
     click('#p-11 .view-route');p.wait_for_url('**#map/project-12/*')
-    p.goto(root+'#map/world/'+code+'06')
+    p.goto(root+'#map/network/'+code+'06')
     wait(code+'06')
     for width,height in [(320,568),(360,640),(390,844),(450,900),(591,730),(621,740),(768,950),(901,720),(1024,768),(1280,720),(1440,900),(1920,1080)]:
         p.set_viewport_size(dict(width=width,height=height));layout()
@@ -221,7 +221,7 @@ def desktop(browser,tr):
 def mobile(browser,tr):
     ctx,p,errors=start(browser,phone=True)
     code=tr[0].upper()
-    p.goto(BASE+tr+'.html',timeout=30000)
+    p.goto(BASE+tr+'.html#map/network/'+code+'01',timeout=30000)
     L=p.locator
     def tap(s):L(s).first.tap()
     tap('[data-node="'+code+'02"] span')
@@ -229,7 +229,7 @@ def mobile(browser,tr):
     tap('[data-trail="info"]')
     assert L('#trail-dialog .trail-copy').is_visible()
     tap('#trail-dialog [data-roam="'+code+'01"]')
-    p.wait_for_url('**#map/world/'+code+'01')
+    p.wait_for_url('**#map/network/'+code+'01')
     before=p.url
     tap('[data-trail=overview]')
     assert L('.survey-pin').count()==84 and L('.survey-scroll').evaluate("el=>el.scrollWidth>el.clientWidth")
@@ -269,7 +269,7 @@ def mobile(browser,tr):
 
 def motion(browser):
     ctx,p,errors=start(browser,reduce=False)
-    p.goto(BASE+'python.html',timeout=30000)
+    p.goto(BASE+'python.html#map/network/P01',timeout=30000)
     L=p.locator
     def changed():
         return p.evaluate("""async()=>{const el=document.querySelector('.trail-canvas'),pic=el.toDataURL();
@@ -279,7 +279,7 @@ def motion(browser):
     assert not changed()
     L('[data-motion]').click()
     L('[data-trail="forward"]').click()
-    p.wait_for_url('**#map/world/P02')
+    p.wait_for_url('**#map/network/P02')
     p.wait_for_timeout(650)
     assert not p.evaluate(GEOMETRY)
     p.goto(BASE+'python.html#library')

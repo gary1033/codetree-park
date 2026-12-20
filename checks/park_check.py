@@ -81,8 +81,8 @@ def desktop(browser):
     page.keyboard.press('Escape')
     hit('.python .hit')
     assert L('h1').inner_text().startswith("Python")
-    assert not contains_motion(page,'.trail-canvas')
-    hit('.trail-views a[href^="#tree/"]')
+    assert not contains_motion(page,'.land-sea canvas')
+    hit('.region-classic')
     L('.lagoon').wait_for()
     assert not contains_motion(page,'.lagoon')
     hit('[data-motion]')
@@ -93,7 +93,10 @@ def desktop(browser):
     for track in ['python','cpp']:
         page.goto(home)
         hit('#guide')
-        hit('.guides .'+track+' a[href$="tree/2"]')
+        hit('.guides .'+track+' a[href$="map/land-2"]')
+        page.wait_for_url(url(track,'#map/land-2'))
+        assert L('.land-link').count()==4
+        page.goto(url(track,'#tree/2'))
         page.wait_for_url(url(track,'#tree/2'))
         assert L('[aria-pressed=true].isle').get_attribute('data-isle')=='2'
         cmd('guide')
@@ -185,7 +188,7 @@ def offline(browser):
     listen(page,errors:=[])
     page.goto(home)
     page.locator('.course.python .ticket').click()
-    page.locator('.trail-views a[href^="#tree/"]').click()
+    page.locator('.region-classic').click()
     page.locator('.station-panel .start').click()
     page.locator('.task input').first.check()
     assert page.locator('#storage').is_visible()
@@ -196,6 +199,7 @@ def offline(browser):
     page.locator('.world .switch a').last.click()
     page.locator('.grid2').wait_for()
     page.locator('#nav a').first.click()
+    page.locator('.land-link[data-land="0"]').click()
     page.locator('#trail-window').wait_for()
     assert page.locator('#trail-reader .way-status').inner_text()=='1 / 4 任務'
     assert not errors,errors
@@ -212,6 +216,7 @@ def touch(browser):
     page.goto(home)
     assert not contains_motion(page,'.sea')
     L('.course.cpp .plaque').tap()
+    L('.land-link[data-land="0"]').tap()
     L('.trail-float [data-trail="help"]').tap()
     L('#trail-dialog a[href^="#tree/"]').tap()
     L('.lagoon').wait_for()

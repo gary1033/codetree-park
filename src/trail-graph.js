@@ -17,11 +17,14 @@ const Trails=(()=>{
   const time=codes=>codes.reduce((s,c)=>s+hours(c),0);
   const memKey='codetree.map.v1.'+DATA.track;
   let lastMap='';
-  function remember(r,c){
-    const hash='#map/'+r.id+'/'+c;
+  function visit(hash){
     lastMap=hash;
-    if(location.hash!==hash)history.replaceState(null,'',hash);
     try{localStorage.setItem(memKey,hash)}catch{}
+  }
+  function remember(r,c){
+    const hash='#map/'+(r.id==='world'?'network':r.id)+'/'+c;
+    visit(hash);
+    if(location.hash!==hash)history.replaceState(null,'',hash)
   }
   function recalled(){
     if(lastMap)return lastMap;
@@ -32,7 +35,14 @@ const Trails=(()=>{
     const ors=stations[c].oneOf;
     if(!ors.length)return '';
     // One finished branch is enough to enter the final project.
-    return ors.includes(via)?via:ors.find(known)||ors.find(id=>context.includes(id))||ors[state.order[0]-1]
+    const onRoute=ors.filter(id=>context.includes(id));
+    return ors.includes(via)?via:onRoute.length===1?onRoute[0]:ors.find(known)||onRoute[0]||ors[state.order[0]-1]
+  }
+  function preId(c,r){
+    if(!r||![tag(23),tag(24)].includes(c))return 'pre-'+c;
+    const one=stations[tag(23)].oneOf.filter(id=>r.codes.includes(id));
+    // A shared prerequisite link must retain an explicitly chosen branch.
+    return 'pre-'+c+(one.length===1?'-'+one[0]:'')
   }
   function direct(c,context,via){
     const either=choice(c,context,via);
@@ -55,11 +65,20 @@ const Trails=(()=>{
     return {ordered,extra,adj}
   }
   function catalog(id){
+    if(/^block-[0-5]$/.test(id)){
+      const i=Number(id.at(-1)),b=B[i];
+      return {id,regional:i,kind:'主線',codes:b.ids.map(tag),name:b.name,about:b.desc,goal:b.project}
+    }
+    if(id.startsWith('zone-')){
+      const k=id.slice(5),g=groupById.get(k),i=districts.findIndex(trio=>trio.includes(k));
+      if(g&&i>=0)return {id,regional:i+1,kind:'選修',codes:DATA.trails.areas[k],name:g.name,about:g.desc}
+    }
     if(id==='world')return {id,kind:'全圖',codes:all,name:bluePark?'雪嶺大陸':'青森大陸',about:'自由探索主線、專題與十二個選修區。'};
     if(id==='mine'&&state.ex.list.length)return {id,kind:'自選',codes:state.ex.list.map(k=>topic(k).code),name:'我的選修路線',about:'沿用「我的路線」的選修順序。'};
     return byId.get(id)
   }
   function route(id){
+    if(id==='network')return catalog('world');
     if(/^pre-[PC]E?\d\d(-[PC]\d\d)?$/.test(id)){
       const [,target,via]=id.split('-');
       if(has(target)&&(!via||[tag(23),tag(24)].includes(target)&&stations[tag(23)].oneOf.includes(via))){
@@ -73,8 +92,12 @@ const Trails=(()=>{
     }
     return catalog(id)||catalog('world')
   }
+  function district(c){
+    return records[c]?'zone-'+groups[records[c].g].id:'block-'+W[num(c)-1].b
+  }
   function requested(){
-    let [,id,code]=(location.hash==='#map'||!location.hash?recalled():location.hash).slice(1).split('/');
+    let [,id,code]=location.hash.slice(1).split('/');
+    if(id==='world'&&has(code))id=district(code);
     const r=route(id||'world');
     if(!r.codes.includes(code))code=r.target||r.codes.find(c=>!known(c))||r.codes[0];
     return {r,code}
@@ -157,5 +180,5 @@ const Trails=(()=>{
     }
     return {nodes,by,roads,bounds,world:r.id==='world'}
   }
-  return {all,stations,routes,records,has,validFamiliar,num,title,label,area,href,complete,known,hours,time,remember,recalled,choice,direct,trace,route,requested,layout,catalog}
+  return {all,stations,routes,records,has,validFamiliar,num,title,label,area,href,complete,known,hours,time,visit,remember,recalled,choice,preId,direct,trace,route,requested,layout,catalog,district}
 })();

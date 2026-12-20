@@ -1,0 +1,1359 @@
+@@ C01|一個 & 會讓誰跟著變？|增加的值|5,0,-3|vector
+a 是擁有整數的 vector。用 auto b = a 建立另一個容器，裡頭是複製來的整數。用 auto& c = a 則只是讓同一個容器多一個名字。判讀修改效果時，先圈出哪些名字代表同一個物件，再決定要在哪一份資料上畫掉舊值。
+執行完兩次修改，原本的 a[0] 是多少？
+把 c 改寫成 const auto&，a 的內容就永遠不會改了嗎？|只限制透過 c 的修改。原本的 a 仍可更新，經由 c 也看得見變化。若要保留當下的快照，需要獨立的值。
+vector<int> a{10, 20};
+auto b = a;
+auto& c = a;
+cout << boolalpha << (&a == &c) << '\n'; #> 取兩個名字所指物件的位址做比較，確認它們指同一個容器。
+b[0] = 99;
+cout << a[0] << '\n'; #> 修改值複本後觀察原容器，兩份整數各自獨立。
+c[0] += @x;
+cout << a[0] << '\n'; #> 這次修改經由參考回到原容器，沿著 a 讀取也看得到。
+@@ C02|只借一段字，誰負責讓它活著？|原始紀錄|login,save,query|string string_view
+string_view 記住一段字元的位置與長度，本身不替你保留來源。find 找到 Tab 後，substr 只改變檢視範圍。只要擁有字串的物件還在，而且沒有使緩衝區失效，就可借這段資料來讀。需要跨過來源的生命週期時要留下自己的字串。
+第一欄的檢視長度是多少？範例只用 ASCII。
+如果 first 在函式裡建立區域 string，再回傳指向它的檢視，會怎樣？|函式結束時區域字串被銷毀，檢視會懸空。應回傳擁有內容的 string，或明確借用呼叫者能保留的來源。
+string_view first(string_view row) {
+    return row.substr(0, row.find('\t'));
+}
+---
+string owner = "@x\t30";
+auto field = first(owner);
+cout << field << '\n'; #> 以 Tab 為分隔符，檢視從第一個字元到分隔符之前。
+cout << boolalpha << (field.data() == owner.data()) << '\n'; #> 比較起始位置，確認這段檢視直接借用原字串。
+cout << field.size() << '\n'; #> 長度只含第一欄，不包括 Tab 或後面的數字。
+@@ C03|預留一百格，能直接寫第十格嗎？|想讀的索引|0,2,9|vector stdexcept
+容量是容器能在不重新配置時容納的元素數，大小才是目前真正存在的元素數。reserve 只保證有足夠容量，resize 才會增減物件。遇到尚未確定的索引可以用 at 檢查，越界時收到例外，避免用不合法的下標讀取。
+最後印出哪個元素的值？若越界請填 OUT。
+如果已經保存 v[0] 的參考，再呼叫讓容量變大的 reserve，原參考還能用嗎？|一旦發生重新配置，原本指向元素的指標、參考和迭代器都失效。若原位置仍有意義，可以先記索引，之後再向容器取得元素。
+vector<int> v;
+v.reserve(100);
+cout << v.size() << ' ' << (v.capacity() >= 100) << '\n'; #> 用條件檢查容量下限，不假設實作恰好配置一百格。
+v.push_back(7);
+v.resize(3, 4);
+cout << v.size() << '\n'; #> 既有元素保留，新增兩個元素都以四初始化。
+try {
+    cout << v.at(@x) << '\n'; #> 有效下標只到大小減一。超出範圍會改走下方的例外處理。
+} catch (const out_of_range&) {
+    cout << "OUT\n";
+}
+@@ C04|轉交擁有權之後誰來釋放？|提前歸還|1,0,2|memory utility
+RAII 把資源的存活範圍交給物件管理。unique_ptr 在自己持有資源時才會在解構時釋放。把第一個擁有者移給第二個之後，原指標變空。這裡用解構計數器追蹤真實釋放時機，0 表示等到區塊結束，1 或 2 表示呼叫 reset 的次數。
+還沒離開內層區塊前，受管物件已經解構幾次？
+如果提早 reset 兩次，離開區塊時又解構一次，為何不會重複釋放？|第一次 reset 已釋放物件並讓指標變空。後續對空的 unique_ptr 做 reset 或解構，都沒有同一個物件要再釋放。
+struct Ticket {
+    int& released;
+    explicit Ticket(int& n) : released(n) {}
+    ~Ticket() { ++released; }
+};
+---
+int released = 0;
+{
+    auto first = make_unique<Ticket>(released);
+    auto second = std::move(first);
+    cout << boolalpha << bool(first) << '\n'; #> 移交後原來的 unique_ptr 保持有效，但已經不再持有資源。
+    cout << bool(second) << '\n'; #> 新的擁有者接手，移交本身還沒有銷毀 Ticket。
+    for (int i = 0; i < @x; ++i) second.reset();
+    cout << released << '\n'; #> 這行發生在區塊結束之前，留意自動解構還沒來到。
+}
+@@ C05|讀到 12ms 為什麼不算合格的整數？|原始欄位|000012,12ms,1234567|charconv string_view system_error
+from_chars 嘗試從開頭解析數字。錯誤碼可看出是否轉換成功，回傳指標則指出停止位置。成功讀到前綴仍可能留下單位文字。再加上欄位規格只接受一到六個 ASCII 數字，才能把可轉換與符合格式分開。
+按照完整規格，最後印出解析數字還是 INVALID？請填實際輸出。
+只檢查停止位置剛好是結尾，空字串也會通過嗎？|空輸入時開頭就是結尾，沒有可轉的數字也會指向同一處。還要看錯誤碼和長度，避免把沒有轉到的值拿來使用。
+string_view text = "@x";
+unsigned value = 0;
+auto end = text.data() + text.size();
+auto [ptr, ec] = from_chars(text.data(), end, value);
+cout << (ec == errc{}) << '\n'; #> 這一欄只能判斷是否成功讀到可表示的數字。
+cout << (ptr - text.data()) << '\n'; #> 停止位置減起點就是消耗的字元數，對照原字串長度。
+bool ok = ec == errc{} && ptr == end && text.size() <= 6;
+if (ok) cout << value;
+else cout << "INVALID";
+cout << '\n'; #> 三個條件都通過才使用數值，前導零不影響十進位結果。
+@@ C06|關掉 assert，測試還能回報錯誤嗎？|待測程式的失敗筆數|2,1,3|array string_view algorithm
+assert 可能在定義 NDEBUG 的建置中被移除，所以驗收程式應主動比較實際與預期、印出案例名稱並回傳可判讀的結束碼。範例用手工可核對的三列建立參考結果，切換模擬的待測輸出來檢查測試有沒有能力發現錯誤。
+若把 verdict 當測試程式的結束碼，最後應印出多少？
+對每個失敗只印一行訊息，main 最後仍回傳 0，持續整合會發生什麼事？|只看結束碼的工具會把整次執行判為通過。累積失敗數，並在有失敗時回傳非零值，保留案例名稱與差異供定位。
+array<string_view, 3> data{"FAIL", "OK", "FAIL"};
+auto expected = count(data.begin(), data.end(), "FAIL");
+cout << expected << '\n'; #> 用能手算的小資料建立獨立的參考答案。
+int actual = @x;
+int verdict = actual == expected ? 0 : 1;
+cout << "count " << actual << '\n'; #> 輸出案例名稱與實際值，便於比對哪項要求失敗。
+cout << verdict << '\n'; #> 範例只顯示判定值。正式測試入口還要把這個值回傳給呼叫者。
+@@ C07|只看見函式宣告，編譯器能接受呼叫嗎？|原始筆數|4,0,8|
+宣告先告訴編譯器函式名稱、參數和回傳型別，定義才提供實際工作。這個單檔把呼叫端放在定義之前。拆檔時把最上面的宣告放進標頭，呼叫端與實作各自引入標頭並編譯，最後連結兩份目的檔。漏連實作與漏寫宣告發生在不同階段。
+呼叫端把資料交給兩個函式處理，最後得到幾筆？
+拿掉最上面的宣告和拿掉 checked 的定義，通常分別在哪一階段出錯？|前者讓 report 內的名稱在編譯時找不到，後者可以先編譯呼叫端，但組成可執行檔時連結器找不到需要的函式實作。
+int checked(int n);
+int report(int n) {
+    return checked(n) + 1;
+}
+int checked(int n) {
+    return n > 0 ? n - 1 : 0;
+}
+---
+int count = @x;
+cout << count << '\n'; #> 呼叫端只需要按宣告提供正確的整數參數。
+cout << checked(count) << '\n'; #> 這份實作假設非空輸入第一筆是標頭，先扣除它。
+cout << report(count) << '\n'; #> 報告再加上一筆摘要。即使輸入為空，摘要也存在。
+@@ C08|同分時哪個名稱應該排在前面？|search 的次數|2,3,1|vector string algorithm
+比較器回答「左邊是否應嚴格排在右邊之前」。次數不同就讓較大值在前，相同再比名稱。不要用大於等於，否則某個值會被判成應該排在自己前面。把策略當成模板參數，排序器就能接受不同規則而不必複製整個流程。
+最後第一名的名稱是什麼？
+改用 pair 的預設比較再把整段結果反轉，會滿足同分時名稱升冪嗎？|不一定。以次數和名稱的 pair 來說，整體反轉會讓同分時的名稱也由大到小。應分別指定兩欄的方向。
+struct Row { string name; int n; };
+template<class Compare>
+void rank_rows(vector<Row>& rows, Compare before) {
+    sort(rows.begin(), rows.end(), before);
+}
+---
+vector<Row> rows{{"search", @x}, {"login", 2}, {"save", 1}};
+auto before = [](const Row& a, const Row& b) {
+    if (a.n != b.n) return a.n > b.n;
+    return a.name < b.name;
+};
+cout << before(rows[0], rows[0]) << '\n'; #> 同一筆和自己相比必須得到假，這是必要條件之一。
+rank_rows(rows, before);
+cout << rows.front().n << '\n'; #> 排序後先看最高次數，確認主排序方向。
+cout << rows.front().name << '\n'; #> 最高次數平手時，由字典順序較前的名稱勝出。
+@@ C09|程式建好了，為何測試清單仍是空的？|建置設定|all,unlisted,fail|string_view
+CMake 的 add_executable 負責建立可執行目標。要讓 CTest 發現它，還需要啟用測試並以 add_test 登記命令。預設執行後以結束碼判定成敗。這個簡化模型把建置完成、是否登記和執行結果拆開，unlisted 表示漏掉登記。
+最後這份檢查報告會列出 PASS、FAIL 或 NO_TESTS 中的哪一項？
+想讓缺少測試也造成自動流程失敗，該在何處加檢查？|先用 ctest --test-dir build -N 查看清單，再以 ctest --test-dir build --no-tests=error --output-on-failure 執行，讓漏登記可被察覺。
+string_view mode = "@x";
+bool built = true;
+bool listed = mode != "unlisted";
+cout << built << '\n'; #> 三種狀況都假設測試執行檔已成功建立。
+cout << listed << '\n'; #> 建置出來仍不代表被測試系統列入清單。
+int result = mode == "fail" ? 1 : 0;
+auto status = !listed ? "NO_TESTS" : (result ? "FAIL" : "PASS");
+cout << status << '\n'; #> 只在有登記的情況下解讀結束碼，否則根本沒有執行。
+@@ C10|使用者要前 K 名，資料卻沒那麼多|要求的名次數|2,0,9|string string_view unordered_map vector algorithm utility cstddef
+命令列工具分成解析、計數、排名與輸出。先把雜湊表的內容複製成可排序的列，明確指定平手順序，最後把要求的筆數限制在現有列數內。這裡假設命令列已通過非負整數檢查，0 的契約是輸出空報表。
+依要求實際輸出的那些名次，次數合計是多少？
+為何不直接把負數轉成 size_t 再取 min？|負數轉成無號後可能變成極大的正數，再取最小值反而會列出全部。應在轉型前明確拒絕負號、溢位與多餘字元。
+unordered_map<string_view, int> count;
+for (auto name : {"save", "login", "search", "login", "search"})
+    ++count[name];
+using Entry = pair<string_view, int>;
+vector<Entry> items(count.begin(), count.end());
+sort(items.begin(), items.end(), [](auto a, auto b) {
+    return a.second == b.second ? a.first < b.first : a.second > b.second;
+});
+cout << items.front().first << '\n'; #> 雜湊表不保證輸出順序，排序後才能穩定決定平手名次。
+size_t k = min<size_t>(@x, items.size());
+cout << k << '\n'; #> 取要求值與現有列數中較小的一個，避免越界。
+int sum = 0;
+for (size_t i = 0; i < k; ++i) sum += items[i].second;
+cout << sum << '\n'; #> 只合計選出的前幾名，空範圍保留初始值零。
+@@ C11|一筆 3 能同時當成兩個 3 嗎？|目標總和|6,10,4|vector unordered_map cstddef
+在索引 i 處先查目標減目前值的差，再把目前值存進表。於是命中的鍵必然屬於先前索引，兩個位置自然不同。範例的輸入限定為 32 位有號值，先把目標放進 long long 再減，避免兩個極端值相減時在原型別溢位。
+若有解請填第二個位置的索引，從 0 開始。無解請填 -1。
+為何單純把運算結果指定給 long long 還可能太晚？|若兩個運算元都是 int，減法會先按 int 計算，再轉成較寬的型別。要先轉換至少一個運算元，讓減法本身在足夠寬的型別執行。
+vector<int> xs{3, 3, 7};
+long long target = @x;
+unordered_map<long long, int> seen;
+int left = -1, right = -1;
+cout << (target - xs[0]) << '\n'; #> 先看第一個數還缺多少，這時表內並沒有任何索引。
+for (size_t i = 0; i < xs.size(); ++i) {
+    auto it = seen.find(target - xs[i]);
+    if (it != seen.end()) {
+        left = it->second;
+        right = static_cast<int>(i);
+        break;
+    }
+    seen.try_emplace(xs[i], static_cast<int>(i));
+}
+cout << left << '\n'; #> 查詢不會建立缺少的鍵，重複值則保留最早位置。
+cout << right << '\n'; #> 第二個位置必須晚於第一個，找不到配對就保留負一。
+@@ C12|保留前三大時，堆頂為何是最小值？|要保留的數量|3,1,0|queue vector functional cstddef
+維護一個至多 k 筆的最小堆。新值先加入，若超過容量就淘汰目前最小的。留下的是目前最大的 k 筆，堆頂正好是這一組最容易被取代的門檻。重複分數也算不同筆，空堆不能呼叫 top。
+處理完五個分數後，堆頂是多少？空堆請填 EMPTY。
+若改成預設的最大堆，仍在每次超量時 pop，結果會變成什麼？|最大值最先被移除，最後反而留下最小的 k 筆。用同一筆測資把兩種版本倒出來排序，就能驗證方向。
+size_t k = @x;
+priority_queue<int, vector<int>, greater<int>> best;
+for (int x : {5, 9, 9, 2, 7}) {
+    best.push(x);
+    if (best.size() > k) best.pop();
+}
+cout << best.size() << '\n'; #> 每次最多超量一筆，處理完不會超過要求筆數。
+cout << boolalpha << best.empty() << '\n'; #> 先確認有元素才可以讀取堆頂。
+if (best.empty()) cout << "EMPTY";
+else cout << best.top();
+cout << '\n'; #> 非空時取保留下來的最小值，也就是目前的入榜門檻。
+@@ C13|佇列怎麼避免在環上繞圈？|目標頂點|3,0,4|vector queue
+用距離陣列同時記住「是否見過」和「從起點走幾條邊」。初始值 −1 表示尚未抵達，起點距離是 0。新點在進佇列之前就填入距離，繞回先前頂點時便不會重複加入。有向邊只能照指定方向走，孤立點會保留 −1。
+從 0 出發到指定頂點最少幾步？不可達請填 -1。
+為什麼不能用距離零代表尚未拜訪？|起點的合法距離就是零。遇到 1 回到 0 的邊時，程式會把起點誤當成新頂點。可選負一或另外使用拜訪陣列。
+vector<vector<int>> graph{{1,2}, {0}, {3}, {}, {}};
+vector<int> dist(graph.size(), -1);
+queue<int> q;
+dist[0] = 0;
+q.push(0);
+while (!q.empty()) {
+    int u = q.front();
+    q.pop();
+    for (int v : graph[u]) {
+        if (dist[v] != -1) continue;
+        dist[v] = dist[u] + 1;
+        q.push(v);
+    }
+}
+cout << dist[0] << '\n'; #> 即使圖上有回到起點的路，起點的距離也不會被改寫。
+cout << dist[2] << '\n'; #> 先完成離起點一條邊的那層，再開始走第二層。
+cout << dist.at(@x) << '\n'; #> 整個佇列清空後，直接讀取目標的結果，孤立點仍是負一。
+@@ C14|爬樓梯怎麼從表格縮成兩個數？|階梯數|5,0,10|vector cstdint
+最後一步若只跨一階，就從前一階來。跨兩階則從前兩階來。兩類走法沒有重疊，可以相加。先用完整表格留下可查的結果，再只保留連續兩格。這裡限定 0 到 45 階，避免把數學上的無限遞迴誤當作整數一定裝得下。
+兩個版本都算完後，滾動版本的走法總數是多少？
+若先做 a = b，再做 b = a + b，哪個值遺失了？|需要的舊 a 被覆蓋了，後一步會加兩次舊 b。先把下一項放進暫存變數，再移動兩個狀態。
+int n = @x;
+vector<int64_t> table(n + 2, 1);
+for (int i = 2; i <= n; ++i)
+    table[i] = table[i-1] + table[i-2];
+cout << table[0] << '\n'; #> 零階只有一種安排，就是完全不走。
+int64_t a = 1, b = 1;
+for (int i = 0; i < n; ++i) {
+    auto next = a + b;
+    a = b;
+    b = next;
+}
+cout << boolalpha << (table[n] == a) << '\n'; #> 和完整表格比對，用來檢查空間簡化有沒有算錯索引。
+cout << a << '\n'; #> 每輪結束 a 往前一階，從零階走完 n 輪後正好停在目標。
+@@ C15|工作者交卷以前，主執行緒應該等什麼？|失敗工作編號（0 表示都成功）|2,0,4|thread array numeric
+先配置四個結果格。兩個 jthread 分別寫奇數和偶數工作，各格只有一名寫入者，陣列大小在工作期間不變。主執行緒等兩人 join 後才讀取。失敗也填入狀態，讓彙整者能區分「完成但失敗」和「還沒有結果」。
+略過失敗格後，成功工作的編號總和是多少？
+如果工作函式真的會拋出例外，能等到 join 時才捕捉嗎？|不能。例外若直接逃出執行緒入口會導致程式終止。應在工作者內捕捉並保存錯誤狀態或 exception_ptr，再交給主執行緒處理。
+array<int, 4> scores{};
+auto run = [&](int first) {
+    for (int id = first; id <= 4; id += 2)
+        scores[id-1] = id == @x ? -1 : id;
+};
+jthread odd(run, 1), even(run, 2);
+odd.join();
+even.join();
+cout << scores[0] << ' ' << scores[2] << '\n'; #> 合流之後才讀資料，這兩格由奇數工作者負責。
+cout << scores[1] << ' ' << scores[3] << '\n'; #> 偶數工作者只碰另外兩格，負一是明確的失敗紀錄。
+int sum = 0;
+for (int value : scores) if (value > 0) sum += value;
+cout << sum << '\n'; #> 只有正值代表成功，先過濾再加總才能排除失敗標記。
+@@ C16|原子加法回傳的是新值嗎？|每位工作者增量|2,5,1|atomic thread array algorithm
+fetch_add 會在一個不可分割的讀改寫動作中增加計數，並交回修改前的值。兩名工作者誰先抵達不固定，先把取到的舊值排序就能比較結果。此處只關心單一原子值的累加，其他結果透過 join 後再讀取。
+從 10 開始，兩個工作者各完成一次更新後，最後計數是多少？
+把完成數和失敗數分成兩個 atomic，讀者一定能看到同一瞬間的配對嗎？|不能。兩次獨立讀取之間仍可能發生更新。若契約要求兩欄一致，可用同一把互斥鎖保護整組更新與快照。
+atomic<int> total{10};
+array<int, 2> old{};
+auto add = [&](int slot) {
+    old[slot] = total.fetch_add(@x, memory_order_relaxed);
+};
+jthread a(add, 0), b(add, 1);
+a.join();
+b.join();
+sort(old.begin(), old.end());
+cout << old.front() << '\n'; #> 兩次增量都是正值，先完成原子更新的一方一定拿到較小的舊值。
+cout << old.back() << '\n'; #> 第二個舊值已經包含第一次增量，但還沒有加上自己那次。
+cout << total.load() << '\n'; #> 兩次更新都已結束，最後讀到的是完整累加的結果。
+@@ C17|收到關閉通知，佇列裡的工作怎麼辦？|關閉前已接收的筆數|3,0,1|thread queue mutex condition_variable
+條件變數負責叫醒等待者，真正要檢查的是鎖保護的狀態。消費者等到有工作或已關閉才繼續。關閉表示不再接新工作，已接收的仍要處理。只有關閉且佇列為空才離開。用帶判斷式的 wait，通知比等待更早抵達也能讀到狀態。
+消費者離開前，取出的工作編號總和是多少？
+若只等待佇列非空，在沒有工作的情況下關閉會怎樣？|即使發出通知，消費者醒來仍看到空佇列而繼續等待。判斷式要包含關閉旗標，關閉時通知全部工作者並讓它們各自檢查。
+queue<int> jobs;
+mutex m;
+condition_variable cv;
+bool closed = false;
+int count = 0, sum = 0;
+jthread consumer([&] {
+    for (;;) {
+        unique_lock lock(m);
+        cv.wait(lock, [&] { return closed || !jobs.empty(); });
+        if (jobs.empty()) break;
+        int id = jobs.front();
+        jobs.pop();
+        lock.unlock();
+        ++count;
+        sum += id;
+    }
+});
+{
+    lock_guard lock(m);
+    for (int i = 1; i <= @x; ++i) jobs.push(i);
+    closed = true;
+}
+cv.notify_all();
+consumer.join();
+cout << jobs.empty() << '\n'; #> 合流後確認已接受工作都取走，空佇列關閉也能結束。
+cout << count << '\n'; #> 消費者只在真正拿到一筆工作後計次。
+cout << sum << '\n'; #> 編號從一開始逐筆累加，沒有工作就維持零。
+@@ C18|把工作分批後，哪些數字應該保持不變？|工作執行緒數|1,2,4|thread vector numeric cstddef
+把工作分成互不重疊的索引集合，每位工作者先在區域變數內計算，結束時才寫一次自己的結果。合流後比較跨工作者總和與序列版。這是執行緒池的分工核心，完整的池還會重用工作者並處理關閉、佇列與例外。
+整體總和不變時，第 0 位工作者分到的工作值小計是多少？
+所有小計加起來一樣，能確認每筆都處理恰好一次嗎？|不能。漏掉一筆和重複另一筆有機會互相抵銷。保留每個工作 ID 的完成紀錄，逐一核對，再分開觀察吞吐量與負載分配。
+vector<int> data{1,2,3,4,5,6,7,8};
+size_t n = @x;
+vector<int> sums(n);
+vector<jthread> workers;
+for (size_t k = 0; k < n; ++k) {
+    workers.emplace_back([&, k] {
+        int local = 0;
+        for (size_t i = k; i < data.size(); i += n)
+            local += data[i];
+        sums[k] = local;
+    });
+}
+for (auto& w : workers) w.join();
+cout << accumulate(data.begin(), data.end(), 0) << '\n'; #> 序列版走過所有元素一次，當作正確性基準。
+cout << accumulate(sums.begin(), sums.end(), 0) << '\n'; #> 工作者全部結束後才合併小計，核對總和是否相等。
+cout << sums[0] << '\n'; #> 第零位從索引零出發，每次往後跳過工作者數量那麼多格。
+@@ C19|只想加總耗時，為什麼還要搬另一欄？|第三筆耗時（ms）|8,30,0|vector numeric cstdint
+把每筆紀錄排在一起叫結構陣列（AoS），把同一欄排在一起叫陣列結構（SoA）。只加總耗時時，後者能連續讀取目標欄。真正的速度仍受欄寬、編譯器和硬體影響。先讓兩者在相同輸入上算出同一結果，再獨立量測，別把轉換成本混進其中一邊。
+按欄儲存的版本最後得到幾毫秒？
+如果每次都要一起讀取同一筆的所有欄位，分欄一定比較快嗎？|沒有保證。同一筆資料集中可能更符合存取模式。應以相同工作量、相同編譯選項測兩種布局，將資料轉換與查詢成本分開。
+struct Event { int id; int ms; };
+---
+vector<Event> rows{{1, 12}, {2, 18}, {3, @x}};
+vector<int> ms;
+int64_t row_sum = 0;
+for (const auto& row : rows) {
+    row_sum += row.ms;
+    ms.push_back(row.ms);
+}
+cout << ms.size() << '\n'; #> 分欄後每筆原始紀錄仍對應一格，不應漏掉零值。
+cout << row_sum - rows.back().ms << '\n'; #> 移除最後一筆先看前兩筆的小計，作為手算起點。
+auto col_sum = accumulate(ms.begin(), ms.end(), int64_t{0});
+cout << col_sum << '\n'; #> 初始值決定累加器型別，使用足夠寬的整數並核對兩版。
+@@ C20|先加哪一個數會改變結果嗎？|夾在中間的小整數|1,2,3|limits
+常見的 IEEE 754 雙精度浮點數只有有限的有效位元。在 2 的 53 次方附近，往上的相鄰可表示整數相隔 2。加上奇數時可能剛好落在中間，預設取最近且平手取偶數尾位。先抵銷兩個大數再加小數，則有機會保留小數的資訊。
+在這個雙精度與預設捨入規則下，先把小整數加到大數再相減，最後印出多少？
+為什麼把結果改用更多小數位顯示，無法補回第一次加法遺失的部分？|捨入發生在運算結果存進有限精度型別時，輸出格式只改變顯示。需要調整累加順序、改用補償加總或使用適合問題的表示方式。
+static_assert(numeric_limits<double>::digits == 53);
+double big = 9007199254740992.0;
+double small = @x;
+cout << small << '\n'; #> 每個小整數本身都能被這個型別精確表示。
+cout << (big - big) + small << '\n'; #> 先抵銷相等的兩個大數，剩下零加小整數。
+double partial = big + small;
+cout << partial - big << '\n'; #> 中間結果先被捨入到可表示的相鄰值，再減去原本的大數。
+@@ C21|距離相同時，誰拿到最後一個名額？|名次（從 1 開始）|1,2,3|vector utility algorithm cstddef
+查詢原點時，只要比較非負的平方距離就可以維持距離順序。用 pair 把平方距離與穩定 ID 配在一起，先比第一欄，相同時再比第二欄。這樣即使資料輸入順序不同，選出的前 k 名也有一致的規則。
+依序排列後，指定名次的點是哪一個 ID？
+若只按距離比較，再對選出的 k 筆依 ID 排序，能保證邊界上的平手都選對嗎？|不能。部分選取可能已經漏掉同距離但 ID 更小的點。選取與最後排序應共用包含 ID 的完整比較鍵。
+struct Point { char id; int x, y; };
+---
+vector<Point> points{{'C',0,2}, {'B',0,1}, {'A',1,0}};
+vector<pair<long long, char>> keys;
+for (auto p : points)
+    keys.emplace_back(1LL*p.x*p.x + 1LL*p.y*p.y, p.id);
+sort(keys.begin(), keys.end());
+cout << keys[0].first << '\n'; #> 最近的點離原點多遠，先看平方距離。
+cout << (keys[0].first == keys[1].first) << '\n'; #> 前兩個距離相同，第二個排序欄位會決定順序。
+size_t rank = @x;
+cout << keys.at(rank-1).second << '\n'; #> 外部名次從一開始，容器索引從零開始，取出對應識別碼。
+@@ C22|部分選取之後還要排序嗎？|保留的筆數|2,4,5|algorithm vector utility cstddef
+nth_element 把較小的一群分到前面，但不承諾群內已有順序。要交付有名次的前 k 筆，可以先切分，縮小容器，再只排序留下的範圍。用完整排序當對照，逐項核對鍵與 ID。例子限制 1 ≤ k ≤ 5，實際工具還要處理空輸入。
+完整排序與部分選取核對後，第 k 名的 ID 是哪個字母？
+若 k 等於零，程式最末段要怎麼改？|可以直接回傳空結果，不能在空容器呼叫 back。若 k 超過輸入大小則應先依契約拒絕或截到上限，不可產生範圍外的迭代器。
+vector<pair<int,char>> xs{{9,'D'}, {1,'A'}, {4,'C'}, {1,'B'}, {10,'E'}};
+size_t k = @x;
+auto ref = xs;
+sort(ref.begin(), ref.end());
+ref.resize(k);
+if (k < xs.size()) nth_element(xs.begin(), xs.begin()+k, xs.end());
+xs.resize(k);
+cout << xs.size() << '\n'; #> 截取前段後只檢查數量，不依賴實作選的中間排列。
+sort(xs.begin(), xs.end());
+cout << boolalpha << (xs == ref) << '\n'; #> 完成群內排序後，按名次比對兩種演算法。
+cout << xs.back().second << '\n'; #> 保留下來的最後一筆就是第 k 名，使用 ID 解決平手。
+@@ C23|把核心抽成函式庫，錯誤怎麼交回呼叫端？|輸入情境|empty,one,many|span vector optional string_view
+函式庫只負責計算，讓命令列介面決定顯示格式和結束碼。若空資料沒有平均數，使用 optional 表達「沒有結果」，就不會和合法的零混淆。用 span 借一段連續資料，測試和正式程式都可呼叫同一個介面，不必讀寫檔案。
+平均值是多少？沒有結果請填 NA。
+若還需要區別空輸入與資料不合法，optional 夠用嗎？|它只能表示有值或無值。要保留原因，可在 C++20 用 variant 搭配具名錯誤列舉，再由各介面決定如何呈現。
+optional<double> mean_ms(span<const int> values) {
+    if (values.empty()) return nullopt;
+    double sum = 0;
+    for (int v : values) sum += v;
+    return sum / values.size();
+}
+---
+string_view mode = "@x";
+vector<int> values;
+if (mode == "one") values = {0};
+if (mode == "many") values = {2, 4, 6};
+cout << values.size() << '\n'; #> 測試直接建立輸入，免去命令列解析與磁碟相依。
+auto result = mean_ms(values);
+cout << result.has_value() << '\n'; #> 有沒有值和數值是否為零是兩個不同問題。
+if (result) cout << *result;
+else cout << "NA";
+cout << '\n'; #> 呈現格式由呼叫端決定，核心沒有直接印出錯誤。
+@@ C24|測五次為何不能只報最快的一次？|第五次耗時（ms）|8,11,90|array algorithm
+先確認兩種建置的結果一致，再記錄同一工作量的多次量測。排序後取中間那筆當中位數，並同時保留最大與最小值。這個縮小的報告用固定數字練習統計，避免把機器當下的負載寫成標準答案。正式報告還要交代計時範圍和編譯選項。
+五筆耗時排序後，中位數是多少毫秒？
+一版只計核心，另一版含讀檔與輸出，能用兩個中位數直接宣布加速比嗎？|不能。先讓兩版採用相同起訖點。核心時間與端到端時間都可報告，但各自成對比較，保留正確性檢查和原始樣本。
+array<int, 5> ms{9, 10, 12, 13, @x};
+sort(ms.begin(), ms.end());
+cout << ms.front() << '\n'; #> 最快的一次容易受到偶然狀態影響，單獨報它會遺失分布。
+cout << ms.back() - ms.front() << '\n'; #> 最大值減最小值，讓偶發的慢速樣本也能被注意。
+cout << ms[ms.size()/2] << '\n'; #> 五個有序樣本的中間位置是索引二，左右各有兩筆。
+@@ CE01|誰能傳進這個泛型比較器？|測試型別|int,Tile,Label|concepts
+最大值函式至少需要一種比較方式。用 requires 表達式檢查兩個唯讀物件能否套用小於運算，並要求結果可轉成 bool。concept 把這個條件命名，讓不支援的呼叫在編譯階段就被排除。能寫出比較式仍不保證比較規則合乎邏輯。
+選定的型別符合 LessReady 嗎？請填 true 或 false。
+若比較器對相等元素也回傳 true，這個概念能擋住它嗎？|不能。這裡檢查的是表達式與結果型別。還要用相等值、不同順序和三個元素檢驗嚴格順序的語意。
+struct Tile {};
+struct Label {
+    int id;
+    bool operator<(const Label& rhs) const { return id < rhs.id; }
+};
+template<class T>
+concept LessReady = requires(const T& a, const T& b) {
+    { a < b } -> convertible_to<bool>;
+};
+template<LessReady T>
+T larger(T a, T b) { return a < b ? b : a; }
+---
+cout << larger(3, 8) << '\n'; #> 整數原本就提供小於運算，可以直接使用受約束的函式。
+cout << larger(Label{7}, Label{4}).id << '\n'; #> 自訂型別用自己的比較規則，也能滿足相同條件。
+cout << boolalpha << LessReady<@x> << '\n'; #> 直接詢問概念是否成立，不必故意編譯一個不合法的呼叫。
+@@ CE02|為何具名的右值參考仍會選到左值版本？|送進包裝器的表達式|x,7,std::move(x)|utility
+包裝器用推導出的 T&& 接收引數。進到函式後，寫出參數名稱就是一個左值表達式，即使原本傳入的是暫時物件。std::forward<T> 按照推導結果恢復呼叫端的值類別。先比較兩種多載選擇，再考慮是否真的發生移動。
+最後一次透過 forward 轉送會選到 L 還是 R？
+把 forward 全部改成 move，傳入具名變數 x 時會如何？|move 會把 x 也轉成可被移走的形式，可能意外消耗呼叫者還打算使用的內容。轉送參考應依照原本推導出的值類別傳遞。
+char pick(int&) { return 'L'; }
+char pick(int&&) { return 'R'; }
+template<class T>
+pair<char, char> relay(T&& value) {
+    return {pick(value), pick(std::forward<T>(value))};
+}
+---
+int x = 4;
+cout << pick(x) << '\n'; #> 進入包裝器前，具名變數是左值。
+auto [direct, result] = relay(@x);
+cout << direct << '\n'; #> 參數即使綁定暫時值，只要用名字取用就先當成左值。
+cout << result << '\n'; #> forward 保留呼叫端傳入時的值類別，觀察是否仍選相同多載。
+@@ CE03|先取三個和先選偶數，順序有差嗎？|取幾筆|1,2,3|ranges vector
+檢視把多個步驟接成需要時才求值的管線。在偶數篩選後做 take，計算的是合格項目數。在篩選之前做 take，限制的則是允許查看的原始筆數。兩者看似只換了順序，輸出契約已經不同。來源容器要活到使用檢視之後。
+先挑偶數，再平方並取指定筆數，平方和是多少？
+如果把資料改成只有兩個偶數，要求取三個會越界嗎？|views::take 最多提供指定筆數。來源先結束就停止，若需求是恰好三個，呼叫端要另外檢查數量。
+vector<int> xs{1,2,3,4,5,6};
+auto even = [](int x) { return x % 2 == 0; };
+auto square = [](int x) { return x*x; };
+auto early = xs | views::take(@x) | views::filter(even);
+cout << ranges::distance(early) << '\n'; #> 先限制原始範圍，篩選後可能連一筆都沒有。
+auto late = xs | views::filter(even) | views::transform(square)
+               | views::take(@x);
+int sum = 0, n = 0;
+for (int x : late) { sum += x; ++n; }
+cout << n << '\n'; #> 這次到合格的平方值才開始計算筆數。
+cout << sum << '\n'; #> 累加的是二、四、六這些偶數的平方，依要求長度停止。
+@@ CE04|constexpr 會保證每次都在編譯期執行嗎？|查表索引|3,7,31|array cstddef
+constexpr 函式可以參與常數運算式，也可以在執行期被呼叫。要確定某個值能在編譯階段決定，就把它放進 constexpr 物件初始化或 static_assert。下例先產生平方表，索引另外傳入，避免讓每個呼叫端自行安排表格大小。
+指定索引對應到的平方值是多少？
+把索引改成 cin 讀來的變數，還能在 static_assert 中用它檢查範圍嗎？|不能。從輸入取得的值通常只能在執行期得知。保留編譯期表格，另在讀取後做範圍檢查，或用 at 回報越界。
+constexpr auto squares() {
+    array<int, 32> a{};
+    for (int i = 0; i < 32; ++i) a[i] = i*i;
+    return a;
+}
+---
+constexpr auto table = squares();
+static_assert(table[0] == 0 && table[31] == 961);
+cout << table.size() << '\n'; #> 表格共有三十二個位置，最大索引要再減一。
+size_t index = @x;
+cout << (index < table.size()) << '\n'; #> 用小於檢查上界，等於大小已經超出有效範圍。
+cout << table.at(index) << '\n'; #> 讀回建立表格時已填入的值，索引本身未必需要是常數。
+@@ CE05|模組內部用到的名稱都要匯出嗎？|額外匯出的名稱|none,detail,config|string_view set
+具名模組用 export 明確列出提供給匯入端的宣告。公開函式可以在實作裡呼叫私有輔助函式，使用者不必直接看到它的名字。下例用集合模擬公開名稱和內部依賴，不會實際編譯模組。正式拆檔要讓工具鏈先取得模組介面，再編譯使用端。
+匯入後，依這張介面表能直接使用幾個公開名稱？
+一個消費端只呼叫公開的 run，是否也得把 run 內部呼叫的 detail 匯出？|只在函式內部使用的實作名稱通常不需要匯出。若想讓使用者直接呼叫 detail，才要將它視為公開契約並維護相容性。
+set<string_view> declared{"run", "detail", "config"};
+set<string_view> exported{"run"};
+string_view extra = "@x";
+if (declared.contains(extra)) exported.insert(extra);
+cout << declared.size() << '\n'; #> 模組內部知道三個名稱，和公開數量是不同的問題。
+cout << exported.contains("detail") << '\n'; #> 檢查使用者能不能直接點名輔助函式。
+cout << exported.size() << '\n'; #> 只有選入對外介面的名稱才會出現在這張公開表。
+@@ CE06|一個成員如何改變整個類別的複製能力？|要檢查的型別|Job,Log,int|memory vector type_traits
+若成員本身能管理資源，外層通常不用手寫解構、複製和移動操作。編譯器會根據成員能做什麼決定特殊成員函式是否可用。Job 包含獨佔指標，不能直接複製。Log 裝的是整數向量，有自己的複製行為。這就是零法則的出發點。
+指定型別可以用同型別的唯讀左值複製建構嗎？填 true 或 false。
+若替 Job 手寫一個空解構函式，原本自動產生的移動建構還在嗎？|使用者宣告了解構函式就會影響隱式移動操作的生成。若確實需要該解構函式，應重新檢視整組特殊成員，必要時明確 default 移動操作。
+struct Job { unique_ptr<int> item; };
+struct Log { vector<int> entries; };
+---
+using Selected = @x;
+cout << boolalpha << is_move_constructible_v<Job> << '\n'; #> 獨佔指標可以移動，外層這個簡單類別也可以。
+cout << is_copy_constructible_v<Log> << '\n'; #> 整數向量支援複製，容器可以另建一份內容。
+cout << is_copy_constructible_v<Selected> << '\n'; #> 型別特徵讓不支援的情況也能當正常測資，不必觸發編譯失敗。
+@@ CE07|借來的欄位會不會跟著原字串改變？|新字首|R,M,S|string string_view
+從 string_view 切下一段仍然只是檢視，從它建立 string 則會複製字元。下例刻意只在原本範圍內修改第一個字元，讓來源維持有效，也不進行可能重新配置的操作。比較快照與借用的內容，就知道要跨時間保存時該選哪一個。
+把來源第一個字元替換後，檢視現在讀到哪個三字母單字？
+若把 owner 重新指派成一段很長的文字，還能沿用原檢視嗎？|不能假設舊緩衝區仍然有效。來源可能重新配置，先前的檢視會失效。應重新取得檢視，或在改寫前就保存擁有內容的字串。
+string owner = "Cat,12";
+string_view line{owner};
+auto field = line.substr(0, line.find(','));
+string saved{field};
+cout << (field.data() == owner.data()) << '\n'; #> 第一欄從同一個緩衝區起點開始，切欄沒有另建字串。
+owner[0] = '@x';
+cout << saved << '\n'; #> 這份字串在修改前就取得自己的字元副本。
+cout << field << '\n'; #> 檢視仍指向原本三個位置，會看到第一個字元的新內容。
+@@ CE08|合法的零和解析失敗怎麼區分？|待解析欄位|0,abc,123456789123456789123|variant charconv string_view system_error
+把成功值和錯誤原因裝進 variant，呼叫者就不必拿某個神祕數字代表失敗。先用 from_chars 解析，再把超過可表示範圍與格式錯誤分開。get_if 允許先確認目前是否存放數值。即使合法值恰好是零，也不會走到錯誤分支。
+最後印出的值或錯誤名稱為何？錯誤用 FORMAT 或 RANGE。
+若契約只問「有沒有數值」，可否改用 optional？|可以。只要上層完全不需要區分錯誤種類，optional<int> 較簡單。需要向使用者指出修正方向時，保留具名失敗原因更實用。
+enum class Error { format, range };
+variant<int, Error> read_value(string_view s) {
+    int n = 0;
+    auto end = s.data() + s.size();
+    auto [p, ec] = from_chars(s.data(), end, n);
+    if (ec == errc::result_out_of_range) return Error::range;
+    if (ec != errc{} || p != end) return Error::format;
+    return n;
+}
+---
+string_view text = "@x";
+cout << text.size() << '\n'; #> 測試資料包含合法零、完全無數字與超出一般整數範圍三種情況。
+auto r = read_value(text);
+cout << holds_alternative<int>(r) << '\n'; #> 判斷目前存的是哪一種類型，不拿數值當真假。
+if (auto p = get_if<int>(&r)) cout << *p;
+else cout << (get<Error>(r) == Error::range ? "RANGE" : "FORMAT");
+cout << '\n'; #> 取得值或明確的失敗原因，讓呼叫端知道下一步該做什麼。
+@@ CE09|換一個統計方法，資料讀取也得重寫嗎？|統計策略|max,mean,min|vector algorithm numeric string_view
+先訂一個共同契約，傳入非空分數列，交回一個整數摘要。把可變的演算法做成不同策略，外層只管選擇和呼叫。這裡讓三個無捕捉的 lambda 轉成同型別的函式指標。需要保存設定時，也能改成有狀態的函式物件或虛擬介面。
+指定策略算出的分數是多少？
+遇到空資料能不能讓所有策略都回傳零？|先看規格。若零本來就是合法分數，空資料最好獨立表示。平均會遇到除以零，最大最小值也不能解參考結尾位置。
+using Scores = vector<int>;
+using Rule = int(*)(const Scores&);
+---
+Scores scores{2, 4, 9};
+Rule high = [](const Scores& s) { return *max_element(s.begin(), s.end()); };
+Rule low = [](const Scores& s) { return *min_element(s.begin(), s.end()); };
+Rule avg = [](const Scores& s) {
+    return accumulate(s.begin(), s.end(), 0) / int(s.size());
+};
+string_view mode = "@x";
+cout << scores.size() << '\n'; #> 三個策略共用同一批資料，這裡已滿足非空前提。
+cout << low(scores) << ' ' << high(scores) << '\n'; #> 取得上下界，檢查平均值應落在哪個範圍。
+Rule selected = mode == "max" ? high : mode == "min" ? low : avg;
+cout << selected(scores) << '\n'; #> 策略改變了計算方式，呼叫的方法和原始資料維持一致。
+@@ CE10|批次配置用完緩衝區後會發生什麼？|申請位元組數|16,48,80|memory_resource cstddef new
+monotonic_buffer_resource 從一塊空間逐次配置，用完可以向上游要更多。這裡刻意用 null_memory_resource 當上游，讓超出預算的請求明確失敗。指定對齊為 1，先固定取 16 位元組，就能手算還能容納多少。這個練習不依賴容器的成長倍率。
+第二次申請會得到 OK 還是 FULL？
+若 pmr::vector 還打算存取其中元素，就呼叫資源的 release，安全嗎？|不安全。批次釋放讓原有配置失效。先確定所有相關容器與物件已停止使用，通常讓容器先離開作用域，資源和底層緩衝區最後才結束。
+byte buffer[64];
+pmr::monotonic_buffer_resource arena(
+    buffer, sizeof buffer, pmr::null_memory_resource());
+cout << sizeof buffer << '\n'; #> 固定緩衝區的大小是本次可使用的全部預算。
+auto first = arena.allocate(16, 1);
+cout << (first != nullptr) << '\n'; #> 第一筆成功後已用掉十六位元組，沒有要求額外對齊空間。
+bool ok = true;
+try {
+    (void)arena.allocate(@x, 1);
+} catch (const bad_alloc&) {
+    ok = false;
+}
+cout << (ok ? "OK" : "FULL") << '\n'; #> 放不下時上游也不供應新空間，捕捉例外後回報預算不足。
+@@ CE11|函式庫自己能編譯，使用端為何找不到標頭？|目錄可見性|PUBLIC,PRIVATE,INTERFACE|string_view
+CMake 的 target_include_directories 用範圍描述誰需要這個目錄。PRIVATE 僅目標自身，INTERFACE 提供給消費者，PUBLIC 兩邊都需要。下面模擬一個核心和一個連結它的應用程式，兩端都必須使用同一個公開標頭。安裝後還要在獨立目錄驗證實際套件。
+依這個設定，兩個目標之中有幾個能取得目錄？
+若公開標頭根本沒提到某個只在 .cpp 使用的依賴，它的標頭目錄也要一併公開嗎？|通常留在 PRIVATE 即可，避免要求每個消費者複製實作端環境。安裝後從新專案 find_package 並編譯一個最小使用端來確認邊界。
+string_view scope = "@x";
+bool core = scope == "PUBLIC" || scope == "PRIVATE";
+bool app = scope == "PUBLIC" || scope == "INTERFACE";
+cout << core << '\n'; #> 先問編譯核心本身時，編譯器是否會搜尋該目錄。
+cout << app << '\n'; #> 再問連結這個目標的應用程式會不會承接使用需求。
+cout << int(core) + int(app) << '\n'; #> 此例兩端都要讀公開標頭，必須同時取得搜尋目錄。
+@@ CE12|不用等十秒，怎麼測剛好到期？|假時鐘秒數|9,10,12|functional string
+把目前時間和資料來源交給呼叫者提供。測試可以直接指定第 9 秒、第 10 秒，不需要暫停程式。觀察回傳內容還不夠，替身也要記錄來源被叫了幾次，才能驗證命中時真的略過昂貴的讀取。
+同一秒連續讀取兩次，來源總共被呼叫幾次？
+若來源和快取碰巧回傳相同文字，只檢查字串能發現每次都重新讀取嗎？|不能。加上一個計次替身或 gMock 的次數期望，分別驗證命中、過期後第一次與重複讀取的行為。
+int now = @x, expires = 10, calls = 0;
+string saved = "old";
+auto source = [&] { ++calls; return "new"; };
+auto read = [&](int t) {
+    if (t >= expires) {
+        saved = source();
+        expires = t + 10;
+    }
+    return saved;
+};
+cout << read(now) << '\n'; #> 第十秒開始就算過期，第一次讀取可能更新資料。
+cout << read(now) << '\n'; #> 假時鐘沒有前進，更新後的資料應該仍然有效。
+cout << calls << '\n'; #> 直接核對實際請求次數，把回傳值與互動行為分開驗證。
+@@ CE13|長度轉型的警告應該怎麼修？|欄位長度|8,255,256|cstddef limits cstdint optional
+來源長度用 size_t，目標格式卻只有一個位元組。直接轉型可能悄悄改掉長度。先檢查是否可表示，再明確轉換，讓程式遇到不合規資料時有定義良好的結果。警告、靜態分析和執行時診斷各有可見範圍，這題用邊界測試確認契約。
+若欄位長度可以放進 uint8_t，請填十進位值，否則填 REJECT。
+加上 static_cast 後警告消失，是否已保證格式正確？|沒有。轉型只是明確要求轉換，沒有替你驗證範圍。應測最大合法值與下一個值，另記錄實際建置旗標及診斷輸出。
+optional<uint8_t> checked_length(size_t n) {
+    if (n > numeric_limits<uint8_t>::max()) return nullopt;
+    return static_cast<uint8_t>(n);
+}
+---
+size_t input = @x;
+cout << unsigned(numeric_limits<uint8_t>::max()) << '\n'; #> 先從目的型別取得最大值，轉成一般整數才以數字顯示。
+auto length = checked_length(input);
+cout << length.has_value() << '\n'; #> 在縮窄型別前先比較上限，失敗就不提供欄位。
+if (length) cout << unsigned(*length);
+else cout << "REJECT";
+cout << '\n'; #> 合法值原封保留，超界值不會被當成另一個看似合法的長度。
+@@ CE14|兩種組態都有跑，怎麼知道漏了哪個平台？|缺少的工作|none,linux-release,win-debug|set string vector
+先把支援平台和要測的組態做成所有組合，再從完整清單逐一核對實際回報。缺少結果不等於測試成功。這個範例模擬持續整合的工作矩陣，每個工作要有獨立建置目錄和對應的測試紀錄，避免把上一版的執行檔誤當新產物。
+四組預期工作之中，實際收到幾份報告？
+如果每次只保留最後一次測試的結束碼，可能漏掉哪一種情況？|前面的建置或測試已失敗，最後一項卻成功，整體就可能被誤判。每組都要保留設定、建置和測試的狀態，最後再彙總。
+set<string> expected, reported;
+string missing = "@x";
+for (string os : {"linux", "win"}) {
+    for (string mode : {"debug", "release"}) {
+        string key = os + "-" + mode;
+        expected.insert(key);
+        if (key != missing) reported.insert(key);
+    }
+}
+cout << expected.size() << '\n'; #> 兩種平台各搭兩種組態，形成完整的工作清單。
+cout << (reported == expected) << '\n'; #> 集合相等要求名稱也相同，單看數量不夠。
+cout << reported.size() << '\n'; #> 只統計實際收到的獨立回報，遺漏工作要另外追查。
+@@ CE15|跨函式庫邊界，誰負責配置結果？|呼叫端提供的版本|1,2,0|cstdint array
+二進位介面（ABI）約定兩邊如何傳參數、解讀資料和處理失敗。讓呼叫端保留輸出空間，函式先核對版本再寫入。此處用單一程式示範固定寬度欄位、C 語言連結與狀態碼。實際動態函式庫還需驗證匯出、呼叫慣例與目標平台。
+呼叫結束後，呼叫者原先放入 -1 的結果格會是多少？
+只有 extern "C" 就能讓任意兩個平台互相載入函式庫嗎？|不能。語言連結只處理部分介面約定，仍須對齊平台、架構、型別布局與呼叫方式。錯誤和資源歸屬也要寫進契約。
+extern "C" int sum_v1(uint32_t version, const int32_t* values,
+           uint32_t n, int64_t* out) noexcept {
+    if (version != 1 || !values || !out) return 1;
+    int64_t s = 0;
+    for (uint32_t i = 0; i < n; ++i) s += values[i];
+    *out = s;
+    return 0;
+}
+---
+array<int32_t, 3> values{2, 3, 5};
+int64_t result = -1;
+cout << result << '\n'; #> 呼叫端先配置空間並放好可辨識的初始值。
+int status = sum_v1(@x, values.data(), 3, &result);
+cout << status << '\n'; #> 版本不符時在讀資料前回報錯誤，成功才回傳零。
+cout << result << '\n'; #> 只有成功才將總和寫進呼叫端的格子，失敗時維持原值。
+@@ CE16|三個村莊連通了，第三條路還要鋪嗎？|直連邊成本|5,1,0|vector tuple algorithm array
+Kruskal 按成本從小到大試邊。並查集替每群已連通的頂點選一個代表，兩端代表相同就表示已有路可通，再加邊只會繞成環。三點全連通需要兩條邊。先用短程式看選邊，資料變大時再加入路徑壓縮和按大小合併。
+把三個村莊全部連起來的最低總成本是多少？
+若圖本來就分成兩群而且沒有跨群的邊，迴圈走完代表已找到生成樹嗎？|沒有。得到的是各連通分量組成的最小生成森林。檢查選邊數是否為頂點數減一，或記錄剩餘分量數。
+vector<tuple<int,int,int>> edges{{1,0,1}, {2,1,2}, {@x,0,2}};
+sort(edges.begin(), edges.end());
+array<int, 3> parent{0,1,2};
+auto root = [&](int u) {
+    while (u != parent[u]) u = parent[u];
+    return u;
+};
+int cost = 0, used = 0;
+cout << get<0>(edges.front()) << '\n'; #> 每個三元組第一格是成本，排序後先看最便宜的候選。
+for (auto [w,u,v] : edges) {
+    int a = root(u), b = root(v);
+    if (a == b) continue;
+    parent[b] = a;
+    cost += w;
+    ++used;
+}
+cout << used << '\n'; #> 每條成功加入的邊都把分量數減一。
+cout << cost << '\n'; #> 已經連通的邊不計費，所以三條候選只收兩條的成本。
+@@ CE17|背包容量要往前掃還是往後掃？|可用容量|4,6,2|vector algorithm
+只有一件重量 2、價值 3 的物品。0/1 背包從大容量往小容量更新，才能讀到「尚未處理這件物品」的舊結果。從小往大則可能重用本輪才寫進去的值，相當於允許重複選。只改一個迴圈方向就改了問題定義。
+相同容量下，允許重複取比只取一次多拿到多少價值？
+為什麼只用容量 2 的測試無法抓出迴圈方向錯誤？|背包剛好只能放一件，兩種規格答案相同。容量至少 4 才有空間再選一次，能讓兩個版本產生可觀察差異。
+int cap = @x;
+vector<int> once(cap+1), many(cap+1);
+for (int c = cap; c >= 2; --c)
+    once[c] = max(once[c], once[c-2] + 3);
+cout << once[cap] << '\n'; #> 大容量先算，讀取的較小容量還沒有加入本件物品。
+for (int c = 2; c <= cap; ++c)
+    many[c] = max(many[c], many[c-2] + 3);
+cout << many[cap] << '\n'; #> 小容量先寫入，較大容量可以沿用剛放過一次的結果。
+cout << many[cap] - once[cap] << '\n'; #> 兩個答案相減，量出重複使用同一物品帶來的差異。
+@@ CE18|改一格資料，線段樹有哪些節點要重算？|第二格新值|3,9,0|array
+把四個值放在陣列索引 4 到 7，內部節點 i 負責兩個孩子 2i、2i+1 的和。指定第二格就是改葉節點 5，沿父節點回到根只需更新 2 和 1。查詢半開區間 [1,4) 時，第二格和右半棵樹剛好完整覆蓋要求範圍。
+更新後，索引 1 到 3 這三項的總和是多少？
+若更新時只改根節點和葉節點，完整範圍的和可能對，哪個查詢仍會錯？|左半部 [0,2) 直接取節點 2，若沒有沿途重建就會讀到舊值。測試需要同時涵蓋整段、局部與單點。
+array<int, 8> tree{0,0,0,0,2,5,1,4};
+for (int i = 3; i > 0; --i)
+    tree[i] = tree[2*i] + tree[2*i+1];
+cout << tree[1] << '\n'; #> 更新前先用根節點確認四項合計。
+tree[5] = @x;
+for (int i = 5/2; i > 0; i /= 2)
+    tree[i] = tree[2*i] + tree[2*i+1];
+cout << tree[3] << '\n'; #> 右半段完全沒有變，沿途更新不必碰它。
+cout << tree[5] + tree[3] << '\n'; #> 指定區間由一片葉子和右半段構成，左端第一格不納入。
+@@ CE19|第一個人先占了唯一的工作，還能換位嗎？|甲能做的工作|AB,A,B|vector string array
+二分圖配對的一側是人，另一側是工作。遇到已被占用的工作，可以順著現有配對回頭找原負責人，試著把他挪到另一個空位。這種交替經過未選與已選邊的路叫增廣路。成功找到空位時，總配對數增加一。
+只有甲和乙兩人，乙只會 A。重新調整後最多能分配幾件工作？
+為何每次嘗試替新人配對，都要清空本輪的 seen？|seen 防止同一次搜尋重複繞圈。上一輪探索過的工作在新配對下可能已有其他去路，永久標記會錯過新的增廣路。
+vector<string> skill{"@x", "A"};
+array<int, 2> owner{-1,-1};
+array<bool, 2> seen{};
+auto assign = [&](auto&& self, int person) -> bool {
+    for (char job : skill[person]) {
+        int j = job == 'A' ? 0 : 1;
+        if (seen[j]) continue;
+        seen[j] = true;
+        if (owner[j] == -1 || self(self, owner[j])) {
+            owner[j] = person;
+            return true;
+        }
+    }
+    return false;
+};
+int matched = assign(assign, 0);
+cout << owner[0] << '\n'; #> 看第一次配對後 A 屬於誰，負一代表仍空著。
+seen.fill(false);
+matched += assign(assign, 1);
+cout << owner[1] << '\n'; #> 乙要求 A 後，甲若有其他選擇就可能改接 B。
+cout << matched << '\n'; #> 每次成功增廣都多一個配對，不會重複計算被移動的人。
+@@ CE20|找到一次 aba 後，下一次從哪裡接？|文字|ababa,aba,abababa|string vector cstddef
+KMP 的前綴表記錄目前字串中，同時是開頭與結尾的最長真前綴長度。aba 的開頭和結尾都含 a，所以匹配成功後仍保留一個已匹配字元。把模式與文字用不會出現的分隔符接起來，就能直接從前綴長度統計所有重疊匹配。
+文字中總共有幾個 aba？重疊也要算。
+如果找到一次後一律跳過整個模式長度，ababa 會漏掉哪一個位置？|會漏掉從索引 2 開始的 aba。第一個匹配的最後一個 a 同時也是下一次的第一個 a，前綴表就是用來保留這段進度。
+string s = "aba#@x";
+vector<size_t> pi(s.size());
+int hits = 0;
+for (size_t i = 1; i < s.size(); ++i) {
+    size_t j = pi[i-1];
+    while (j && s[i] != s[j]) j = pi[j-1];
+    if (s[i] == s[j]) ++j;
+    pi[i] = j;
+    if (i > 3 && j == 3) ++hits;
+}
+cout << pi[2] << '\n'; #> 模式本身的最長真前後綴是單一字母 a。
+cout << pi[3] << '\n'; #> 分隔符不屬於字母表，讓模式後面的匹配長度重新開始。
+cout << hits << '\n'; #> 每次前綴長度達到三都代表一個結尾位置，重疊也各算一次。
+@@ CE21|兩個不同目錄都有 data.txt，索引會丟資料嗎？|第二條相對路徑|b/data.txt,a/./data.txt,a/log.txt|filesystem set string vector
+檔案索引要先決定用什麼當身分。只保留檔名會把不同目錄裡的同名檔誤合併。以根目錄為基準保存相對路徑，再做字面正規化，就能去除多餘的點。這裡只處理路徑文字，不存取真實檔案系統，也不解析連結。
+兩條路徑做完字面正規化後，會留下幾個不同的相對路徑？
+兩個字面路徑不同，就一定是磁碟上兩份獨立檔案嗎？|不一定。連結或檔案系統的大小寫規則都可能讓不同名稱指向同一物件。應依索引契約決定按路徑或實體辨識，另列無法查詢的情況。
+vector<filesystem::path> files{"a/data.txt", "@x"};
+set<string> names, paths;
+for (const auto& p : files) {
+    names.insert(p.filename().generic_string());
+    paths.insert(p.lexically_normal().generic_string());
+}
+cout << files.size() << '\n'; #> 先保留輸入總數，方便檢查去重前後的差別。
+cout << names.size() << '\n'; #> 只看末段名稱會失去目錄資訊，同名檔可能被誤合併。
+cout << paths.size() << '\n'; #> 使用整理過的相對路徑，能分辨位在不同目錄的檔案。
+@@ CE22|位元組 01 02 代表 258 還是 513？|第二個位元組（十進位）|2,0,1|array cstdint span
+小端序把低位元組放在前面。讀兩個位元組時，先把第二個提升到夠寬的無號型別，再左移八位，最後和第一個合併。手動解碼不依賴主機端序和結構填補。解析記憶體映射資料前也要確認剩餘長度足夠。
+按照小端序，這兩個位元組組合成的十進位整數是多少？
+如果檔頭宣告 n 筆，每筆兩個位元組，如何避免先算 n 乘 2 就溢位？|先確認檔頭本身存在，再用 n 是否小於等於剩餘位元組數除以 2 檢查。確認通過後才建立對應的資料範圍。
+array<uint8_t, 2> bytes{1, @x};
+span<const uint8_t> view{bytes};
+cout << view.size() << '\n'; #> 這個固定範例有兩格，外部檔案必須另外拒絕截斷輸入。
+uint32_t low = view[0];
+uint32_t high = uint32_t(view[1]) << 8;
+cout << high << '\n'; #> 高位元組左移八位，相當於乘以二百五十六。
+cout << (low | high) << '\n'; #> 高低兩部分占用不同位元位置，合併後得到完整數值。
+@@ CE23|資料讀完了，管道為何還等不到結尾？|額外保留的寫入端數|0,1,2|
+管道是位元組流，讀到暫時沒資料和確認所有寫入端都結束是兩種狀態。資料已讀完時，只要還有任何寫入端保持開啟，阻塞讀取就可能繼續等。這個模型只推演端點數，實作時再把資料放標準輸出、診斷放標準錯誤。
+資料排空並關閉主要寫入端後，讀者可以確認 END，還是仍需 WAIT？
+父行程只是留著多餘的寫入端，從未寫過資料，也可能造成等待嗎？|會。管道關注還有沒有開啟的寫入端。建立子行程後各自關閉不需要的端點，讀完後再檢查生產者的結束狀態。
+int writers = 1 + @x;
+int buffered = 2;
+cout << writers << '\n'; #> 主寫入端以外可能還有其他副本，各自影響管道的生命週期。
+--writers;
+while (buffered > 0) --buffered;
+cout << buffered << '\n'; #> 讀完兩筆後緩衝區變空，但這還不能判定整條串流已結束。
+cout << (writers == 0 ? "END" : "WAIT") << '\n'; #> 只有所有寫入端都結束且資料耗盡，模型才進入結束狀態。
+@@ CE24|命中一次會改變下一個被換掉的頁面嗎？|頁框數|3,2,4|list algorithm cstddef
+FIFO 只記進入順序。LRU 則在每次命中時把該頁移到最近使用的一端。兩者容量相同，卻可能在下一次缺頁時換掉不同頁面。範例只模擬頁號，不表示作業系統真正執行了這種替換。
+以 LRU 走完 1、2、3、1、4、1，總共缺頁幾次？
+三個頁框下，參照到 4 時，FIFO 和 LRU 分別會淘汰誰？|FIFO 淘汰最早進來的 1。LRU 因為剛碰過 1，把它移到尾端，改淘汰 2。最後再次讀 1 時，兩種策略的命中結果就不同。
+int faults(size_t cap, bool recent) {
+    list<int> frames;
+    int misses = 0;
+    for (int x : {1,2,3,1,4,1}) {
+        auto p = find(frames.begin(), frames.end(), x);
+        if (p != frames.end()) {
+            if (recent) frames.splice(frames.end(), frames, p);
+            continue;
+        }
+        ++misses;
+        if (frames.size() == cap) frames.pop_front();
+        frames.push_back(x);
+    }
+    return misses;
+}
+---
+size_t cap = @x;
+cout << cap << '\n'; #> 此例只用正容量，先將兩個策略的可用頁框設成相同。
+cout << faults(cap, false) << '\n'; #> 先看命中時不調整順序的 FIFO 基準。
+cout << faults(cap, true) << '\n'; #> LRU 每次碰到現有頁都更新順序，最久沒被使用的留在前端。
+@@ CE25|兩個計數器沒有共用變數，還會互相影響嗎？|第二個計數器起點（位元組）|8,64,128|
+不同核心各自寫入不同變數，若兩個位置剛好在同一條快取列上，快取一致性仍可能產生額外流量，這叫假共享。假設起點已對齊且一列 64 位元組，每個計數器 8 位元組，用整除就能先看布局。這只推算位置，無法直接得出實際耗時。
+依這個假設，兩個計數器共用同一條快取列嗎？填 yes 或 no。
+只靠觀察到相鄰版比較慢，可以確定是這個原因嗎？|不能。還要檢查實際位址與快取列大小，控制工作量、執行緒配置和其他競爭，重複測量並視可用工具補充硬體計數器。
+constexpr unsigned line = 64;
+unsigned first = 0, second = @x;
+cout << first / line << '\n'; #> 由已對齊的基準位置起算，第一個變數落在第零列。
+cout << second / line << '\n'; #> 第二個變數的起點除以每列大小，找出它所屬的列。
+bool shared = first / line == second / line;
+cout << (shared ? "yes" : "no") << '\n'; #> 比較列號而非變數名稱。這些位置也都不會跨越列邊界。
+@@ CE26|讀到已就緒，為何也能讀到前面的資料？|發布的數值|7,0,42|atomic thread
+一次性發布時，生產者先寫入一般資料，再以 release 將旗標改成 true。消費者若以 acquire 讀到這次發布的值，就能在之後安全讀取先前寫入的內容。這個設計只有一位生產者，發布後也不再改資料。通知用來喚醒等待者，資料可見性由同步關係建立。
+消費者通過等待並讀取資料後，最後顯示的數字是多少？
+只把旗標操作改為 relaxed，仍能靠旗標傳遞旁邊一般變數的寫入嗎？|不能依賴這項保證。relaxed 只提供該原子物件的原子性與修改順序，缺乏其他同步時不足以保護旁邊的非原子資料。保留發布與取得的配對。
+atomic<bool> ready{false};
+int payload = -1;
+cout << ready.load() << '\n'; #> 發布者還沒有啟動，先觀察旗標初始狀態。
+jthread sender([&] {
+    payload = @x;
+    ready.store(true, memory_order_release);
+    ready.notify_one();
+});
+ready.wait(false, memory_order_acquire);
+cout << ready.load() << '\n'; #> 等待返回代表觀察到值已不同。這裡只有一次由假轉真。
+cout << payload << '\n'; #> 在同步之後才讀取發布前已寫好的內容，零也是合法資料。
+@@ CE27|要求停止之後，工作會立刻消失嗎？|第一批後的決定|go,stop,fail|future thread stdexcept string_view stop_token exception
+停止請求是協作訊號，工作者要在適當的檢查點讀它。用第一個 promise 通知第一批已結束，再用另一個控制何時繼續，避免用睡眠猜時間。第三個 promise 只交付一次結果，可能是完成、取消或保存的例外。
+主執行緒最後收到 DONE、STOP 或 ERROR 中的哪個？
+如果工作者只在最外層檢查一次停止，長批次中途要求取消會怎樣？|要等到下一個檢查點才有機會回應。將工作切成可安全收尾的小批次，還要讓阻塞等待能被喚醒，並明確約定如何回報部分成果。
+string_view mode = "@x";
+promise<void> reached, proceed;
+promise<int> answer;
+auto result = answer.get_future();
+auto resume = proceed.get_future();
+jthread worker([&](stop_token stop) {
+    reached.set_value();
+    resume.wait();
+    if (stop.stop_requested()) answer.set_value(0);
+    else if (mode == "fail")
+        answer.set_exception(make_exception_ptr(runtime_error("job")));
+    else answer.set_value(1);
+});
+reached.get_future().wait();
+cout << "batch1" << '\n'; #> 確認工作已到達可控制的邊界，再安排外部決定。
+if (mode == "stop") worker.request_stop();
+cout << worker.get_stop_token().stop_requested() << '\n'; #> 停止要求先被記錄，工作者仍在等待繼續訊號。
+proceed.set_value();
+const char* status;
+try { status = result.get() ? "DONE" : "STOP"; }
+catch (const runtime_error&) { status = "ERROR"; }
+cout << status << '\n'; #> 取回結果時才在主執行緒處理保存的例外。
+@@ CE28|佇列塞滿時誰要放慢速度？|等待空間數量|2,1,3|queue cstddef
+背壓指下游來不及處理時，讓上游知道暫時不能再送。這個單執行緒模型選用立即回報的 try_push 契約，滿載回報 full，關閉回報 closed，兩種情況都不把資料偷偷丟進佇列。改成阻塞版時，等待條件也要涵蓋關閉。
+尚未消費就連送三件工作，總共被暫時拒絕幾件？
+如果生產者在滿載時睡著，另一人關閉佇列，怎樣避免生產者一直睡？|在相同鎖下設定關閉狀態並通知等待者。生產者的條件應是關閉或有空間，醒來後先檢查是否已關閉，再決定能不能加入。
+size_t cap = @x;
+queue<int> jobs;
+bool closed = false;
+enum class Result { accepted, full, closed };
+auto send = [&](int id) {
+    if (closed) return Result::closed;
+    if (jobs.size() >= cap) return Result::full;
+    jobs.push(id);
+    return Result::accepted;
+};
+int retry = 0;
+for (int i = 1; i <= 3; ++i) retry += send(i) == Result::full;
+cout << jobs.size() << '\n'; #> 沒有消費者取走工作，已接受數不會超過容量。
+closed = true;
+cout << (send(4) == Result::closed) << '\n'; #> 關閉後是永久拒絕新操作，不應算成暫時滿載。
+cout << retry << '\n'; #> 只計原本三個請求中需要稍後再送的筆數。
+@@ CE29|協程等待計時器時，誰可以先完成？|工作 A 的等待毫秒數|8,2,5|queue utility vector functional
+協程暫停後，事件迴圈可以處理其他就緒工作。恢復時需要保留先前的區域狀態。這裡用最小堆模擬兩個從同一時刻開始的計時任務，採用自訂規則讓同時到期時 A 優先。這是事件排程模型，實際 Asio 的恢復順序還要看執行器與排程。
+依照模型，最後完成的工作代號是 A 還是 B？
+若改成先 await 完 A 才建立 B 的計時器，總時間會如何改變？|忽略額外成本，同時開始時完成時間接近兩者較大值，逐一開始則是兩段等待時間相加。使用協程語法本身不代表兩項工作已經同時開始。
+using Event = pair<int, char>;
+priority_queue<Event, vector<Event>, greater<Event>> events;
+events.emplace(@x, 'A');
+events.emplace(5, 'B');
+cout << events.size() << '\n'; #> 兩個計時事件都已登記，等待從同一時刻算起。
+auto first = events.top();
+events.pop();
+cout << first.first << '\n'; #> 堆先交回較早的到期時間，時間一樣才比代號。
+cout << events.top().second << '\n'; #> 另一個事件仍保留自己的狀態，之後再取出完成。
+@@ CE30|完成數等於接受數，工作就一定沒有遺漏嗎？|第二人回報的編號|2,1,3|barrier thread array set
+同步屏障能讓兩個工作者在同一階段出發，不能指定誰先抵達終點。每人寫自己的位置，合流後再核對已接受與實際回報的 ID。除了總數，還要驗證沒有重複、沒有遺漏、沒有多出的未知工作。動態診斷的涵蓋範圍仍取決於實際走過的路徑。
+只有編號 1 和 2 被接收。這一輪結果符合契約嗎？填 PASS 或 FAIL。
+只比較集合相等，若原本接受兩筆卻回報 1、2、2，會不會漏掉問題？|會。集合會去除重複。可同時比較原始筆數與不重複的編號集合，或逐筆統計次數，確認每個 ID 恰好一次。
+set<int> accepted{1, 2};
+array<int, 2> out{};
+barrier start(2);
+jthread a([&] { start.arrive_and_wait(); out[0] = 1; });
+jthread b([&] { start.arrive_and_wait(); out[1] = @x; });
+a.join();
+b.join();
+cout << (out.size() == accepted.size()) << '\n'; #> 即使兩個人報錯編號，總筆數仍可能完全正確。
+set<int> unique_ids(out.begin(), out.end());
+cout << unique_ids.size() << '\n'; #> 轉成集合後檢查是否有兩人回報同一個工作。
+bool ok = out.size() == accepted.size() && unique_ids == accepted;
+cout << (ok ? "PASS" : "FAIL") << '\n'; #> 同時要求每個該出現的 ID 都在，而且沒有額外回報。
+@@ CE31|讀到一次資料，等於收到一則訊息嗎？|第二批到達的片段|B,B換行,B換行C換行|string vector string_view
+TCP 提供連續的位元組流，應用程式要自己定義邊界。本例約定換行代表一筆結束，先保留第一批的 A，再把第二批接上。每看見一次換行就取出完整訊息，剩下不足一筆的留給下一次。固定小型輸入不開啟網路連線。
+兩批資料都處理後，已經能交出幾則完整訊息？
+如果來源一直不送換行，實際解碼器還需要什麼限制？|要設定單筆訊息的長度上限和超限處理規則，逐段檢查緩衝區。來源結束時若還有未完片段，也要依契約回報截斷。
+string_view choice = "@x";
+string tail = choice == "B" ? "B" : choice == "B換行" ? "B\n" : "B\nC\n";
+string buffer = "A";
+cout << buffer.size() << '\n'; #> 第一批沒有換行，字元仍留在緩衝區。
+buffer += tail;
+vector<string> messages;
+for (;;) {
+    auto end = buffer.find('\n');
+    if (end == string::npos) break;
+    messages.push_back(buffer.substr(0, end));
+    buffer.erase(0, end+1);
+}
+cout << buffer.size() << '\n'; #> 完整訊息取走後，還沒碰到分隔符的部分會留下。
+cout << messages.size() << '\n'; #> 完整筆數由分隔符決定，和讀取次數可以不同。
+@@ CE32|增加欄位，舊讀者還能讀嗎？|傳送格式|old,added,renumber|map string
+跨服務傳資料時，欄位身分要穩定。以 Protocol Buffers 為例，欄位編號是線上格式辨識資料的一部分。下例只用整數鍵模擬，舊讀者固定從 2 取名字，新增欄位使用 3。若把原本的名字改編號，舊讀者就會失去這項資料。
+舊版讀者最後會取得 Mia 還是 MISSING？
+為何刪除欄位後也不該把原號碼交給另一個新欄位？|歷史訊息仍可能帶著舊號碼。重新使用會讓舊資料被誤讀成另一個意義。從結構移除欄位時保留編號，並以新舊兩版做相容測試。
+string mode = "@x";
+map<int, string> fields{{1,"7"}, {2,"Mia"}};
+if (mode == "added") fields[3] = "extra";
+if (mode == "renumber") {
+    fields[4] = fields.at(2);
+    fields.erase(2);
+}
+cout << fields.size() << '\n'; #> 欄位總數一樣時仍有可能改變編號。
+cout << fields.at(1) << '\n'; #> 識別碼固定放在第一欄，三種格式都能取得。
+auto it = fields.find(2);
+cout << (it == fields.end() ? "MISSING" : it->second) << '\n'; #> 舊讀者只認得原本的欄位編號，不會自動推測新的位置。
+@@ CE33|索引依作者排序，怎麼找到整段同名資料？|作者代碼|Li,Wu,Ko|algorithm vector string
+索引讓符合某個搜尋鍵的項目集中在一起。先找第一個不小於目標的位置，再找第一個大於目標的位置，兩端相減就是符合的筆數。此處用排序清單模擬索引範圍。真正的 SQLite 是否採用索引，仍要讀 EXPLAIN QUERY PLAN 的 SCAN 或 SEARCH 及使用條件。
+指定作者一共有幾筆資料？
+複合索引按作者再按年份排序，只給年份時，同年資料會連成一段嗎？|不保證。同一位作者下面的年份才自然連續。要依實際查詢型態、資料分布及查詢計畫判斷需不需要另一個索引。
+vector<string> authors{"An", "Li", "Li", "Wu"};
+string key = "@x";
+auto first = lower_bound(authors.begin(), authors.end(), key);
+auto last = upper_bound(authors.begin(), authors.end(), key);
+cout << first - authors.begin() << '\n'; #> 左端位置之前都是比目標小的鍵。
+cout << last - authors.begin() << '\n'; #> 右端位置不包含在答案中，可能正好等於容器結尾。
+cout << last - first << '\n'; #> 同一個鍵占據的半開區間長度，查不到時為零。
+@@ CE34|刪除標記為什麼不能太早丟掉？|最新紀錄|update,remove,keep|map optional string vector utility
+追加式儲存把每一次寫入依序留下。重播同一個鍵時由較新紀錄遮住舊值，刪除則以沒有數值的標記表示。若只合併部分片段就丟掉刪除標記，更舊的內容可能又被查到。下例只在記憶體重播，不改動檔案。
+依時間順序重播後，b 的最終內容是什麼？不存在請填 NONE。
+能不能用整數零當刪除標記？|若零是合法資料就會無法分辨。明確記錄操作種類或用 optional 表示有無，合併時也要保留原本的新舊順序。
+using Change = pair<char, optional<int>>;
+vector<Change> log{{'a', 1}, {'b', 2}, {'a', 3}};
+string mode = "@x";
+if (mode == "update") log.emplace_back('b', 0);
+if (mode == "remove") log.emplace_back('b', nullopt);
+map<char, int> live;
+for (const auto& [key, value] : log) {
+    if (value) live[key] = *value;
+    else live.erase(key);
+}
+cout << log.size() << '\n'; #> 歷史紀錄筆數不等於最後存在的鍵數量。
+cout << live.at('a') << '\n'; #> 同一個鍵後寫入的三覆蓋先前的一。
+if (live.contains('b')) cout << live.at('b');
+else cout << "NONE";
+cout << '\n'; #> 刪除標記才移除鍵，內容為零的更新仍是一個值。
+@@ CE35|重複兩次的回覆算兩票嗎？|收到的回覆來源|BB,AA,BC|set string
+三個節點 A、B、C 中，領導者 A 已把當期的一筆紀錄寫好。它還需要至少一個不同節點確認同一任期、同一筆紀錄，才達到多數。這裡假設所有回覆都已核對任期和索引，只示範依身分去重。完整協議還要處理換任期與日誌一致性。
+把領導者本身算進去，最後有幾個不同節點確認？
+收到上一任期針對另一筆資料的成功回覆，能否直接列入這一筆的多數？|不能。要核對回覆對應的任期、複寫位置和節點身分。完整 Raft 對先前任期項目的提交還有額外條件，不能用這個計數模型取代。
+string replies = "@x";
+set<char> ok{'A'};
+cout << replies.size() << '\n'; #> 收到的訊息數量固定，發送者可能相同。
+for (char node : replies) ok.insert(node);
+cout << (ok.size() >= 2) << '\n'; #> 三個節點的嚴格多數至少要有兩個不同的身分。
+cout << ok.size() << '\n'; #> 集合包含領導者，重複回覆不會讓任何人多占一票。
+@@ CE36|兩列三欄的矩陣能乘多長的向量？|向量第三個分量|1,2,0|array
+矩陣乘向量時，每一列和整個向量做一次內積。2×3 需要三個輸入分量，產生兩個輸出。先逐一乘加，再對照 Eigen 的矩陣乘法。逐元素相乘保留每一格的乘積，並沒有完成沿共同維度的加總。
+這次乘積的第二個輸出分量是多少？
+如果向量只有兩項，可以拿矩陣的兩列數當作相容證明嗎？|不能。要對齊左邊的欄數與右邊的列數。2×3 乘 2×1 的內部維度不同，應在計算前就回報形狀不符。
+int a[2][3] = {{1,2,0}, {3,0,4}};
+array<int, 3> x{2,1,@x};
+array<int, 2> y{};
+for (int r = 0; r < 2; ++r)
+    for (int k = 0; k < 3; ++k)
+        y[r] += a[r][k] * x[k];
+cout << y.size() << '\n'; #> 每列形成一個輸出，所以結果有兩項。
+cout << y[0] << '\n'; #> 第一列的第三個係數是零，輸入最後一項不影響它。
+cout << y[1] << '\n'; #> 第二列取第一項的三倍，再加上第三項的四倍。
+@@ CE37|平行加總時，一個工作者到底拿幾份？|工作者數|2,3,4|vector numeric algorithm
+reduction 把可合併的操作拆成各自的小計，再合成一個答案。以整數加法為例，零是初始單位元素。下例按索引輪流分派，先驗證工作量與小計，再換成 OpenMP 的 reduction(+:sum)。實際排程可以不同，正確的整數總和仍應一致且不可溢位。
+一共十個元素，最忙的工作者需要處理幾個？
+如果把每位工作者的初始值都設成 5，最後相加會怎樣？|每一份局部結果都會多五，總偏移跟工作者數量一起變。要加一次固定偏移，應在合併之後加，或採取對應的正確初始化規則。
+int workers = @x;
+vector<int> local(workers), count(workers);
+for (int i = 0; i < 10; ++i) {
+    int id = i % workers;
+    local[id] += i+1;
+    ++count[id];
+}
+cout << accumulate(local.begin(), local.end(), 0) << '\n'; #> 把每份小計相加，對照從一加到十的答案。
+cout << accumulate(count.begin(), count.end(), 0) << '\n'; #> 除了值也看工作量，先檢查十筆都有被分派。
+cout << *max_element(count.begin(), count.end()) << '\n'; #> 無法整除時前幾位會多拿一筆，最大值是向上取整的商。
+@@ CE38|十個數字為什麼啟動十二個位置？|資料長度|10,8,13|
+一維 GPU 工作通常切成固定大小的執行緒區塊。總區塊數要向上取整，索引由區塊編號乘區塊寬度再加區塊內編號。最後一塊未必填滿，所以存取前要檢查索引。這裡在 CPU 上模擬索引，無法量測裝置搬移或核心時間。
+每塊四個位置，這次有幾個位置因超過資料長度而略過？
+如果只用資料長度整除區塊寬度決定區塊數，長度十會發生什麼？|只啟動兩塊共八個位置，最後兩項根本沒有工作者負責。向上取整後再檢查範圍，才能同時涵蓋尾段並避免越界。
+int n = @x, width = 4;
+int groups = (n + width - 1) / width;
+cout << groups << '\n'; #> 這組小整數以補上寬度減一的方式完成向上取整。
+int valid = 0, skipped = 0;
+for (int block = 0; block < groups; ++block)
+    for (int lane = 0; lane < width; ++lane) {
+        int i = block * width + lane;
+        if (i >= n) { ++skipped; continue; }
+        ++valid;
+    }
+cout << valid << '\n'; #> 合法索引剛好涵蓋全部元素，從零到長度減一。
+cout << skipped << '\n'; #> 啟動位置總數扣掉有效元素，剩下的是末塊空位。
+@@ CE39|一次算四個，最後剩下的怎麼辦？|向量長度|8,10,15|vector numeric
+向量化把多個相同操作交給一條向量指令。若一次處理四項，必須替不足四項的尾端安排標量迴圈或遮罩。這段純 C++ 刻意把完整批次和尾段分開，示範覆蓋範圍。是否真的產生 SIMD 指令還要查看向量化報告和組合語言。
+完整四項批次處理完後，還有多少元素交給尾端迴圈？
+只用長度 1024 測試四項一組的函式，容易漏掉哪些錯誤？|完全沒有進入尾端路徑。要再測零、短於一批的長度、整批加一和整批少一，逐個元素和一般迴圈比對。
+int n = @x;
+vector<int> a(n, 2), b(n, 3), c(n);
+int i = 0;
+for (; i + 4 <= n; i += 4)
+    for (int j = 0; j < 4; ++j) c[i+j] = a[i+j] + b[i+j];
+cout << i / 4 << '\n'; #> 一次跨四格，離開主迴圈時只數完整批次。
+int tail = n - i;
+for (; i < n; ++i) c[i] = a[i] + b[i];
+cout << accumulate(c.begin(), c.end(), 0) << '\n'; #> 每一格應是五，合計可以先檢查有無漏算。
+cout << tail << '\n'; #> 在尾端迴圈之前記下剩餘長度，數量介於零與三之間。
+@@ CE40|輸入長度對了，欄位順序就對了嗎？|送進推論的資料|normal,swapped,short|vector string_view span optional
+推論介面要說明形狀、型別、欄位順序與前處理。即使一樣有四個數，交換兩個欄位仍會改變語意。這裡用對前兩欄給不同權重的假模型測試介面，回傳前先檢查總長度。接入 ONNX Runtime 時再逐項比對模型輸入與輸出。
+若形狀合法，模型分數是多少？長度錯誤請填 SHAPE。
+只拿四個數都相同的測資驗證欄位順序，能否抓到交換第一、二欄的錯？|不能。交換相同數值不會改變輸出。設計每個欄位值都不同且可手算的案例，另外驗證輸入名稱、資料型別與維度。
+optional<int> infer(span<const int> x) {
+    if (x.size() != 4) return nullopt;
+    return 10*x[0] + x[1];
+}
+---
+string_view mode = "@x";
+vector<int> x{1, 2, 3, 4};
+if (mode == "swapped") x = {2, 1, 3, 4};
+if (mode == "short") x.pop_back();
+cout << x.size() << '\n'; #> 一個樣本需要四欄，先比對元素總數。
+auto score = infer(x);
+cout << score.has_value() << '\n'; #> 長度錯誤在取值前被拒絕，但交換兩欄仍會通過這關。
+if (score) cout << *score;
+else cout << "SHAPE";
+cout << '\n'; #> 第一欄乘十，第二欄只加一次，輸入順序直接影響最後分數。
+@@ CE41|先旋轉再平移，和先平移再旋轉一樣嗎？|沿 x 軸平移量|3,0,-2|
+平面上以原點逆時針旋轉 90 度，點 (x,y) 會移到 (−y,x)。若先平移再旋轉，剛加上的位移也會一起轉。交換次序後，位移依舊沿世界的 x 軸。先用一個點驗算變換順序，再把相同規則放進矩陣和相機流程。
+將點 (1,0) 先平移再旋轉，最後的 y 座標是多少？
+如果要讓物體繞自己的中心旋轉再移到世界位置，先做哪一步？|先把局部座標的旋轉中心放在原點並旋轉，接著平移到世界位置。若用列向量或行向量寫矩陣，還要確認乘法約定。
+struct P { int x, y; };
+P turn(P p) { return {-p.y, p.x}; }
+P move_x(P p, int d) { return {p.x+d, p.y}; }
+---
+P p{1, 0};
+int d = @x;
+P a = move_x(turn(p), d);
+cout << a.x << ' ' << a.y << '\n'; #> 第一種次序先把原點右方的點轉到上方，再水平移動。
+P b = turn(move_x(p, d));
+cout << b.x << '\n'; #> 第二種先沿水平軸平移，旋轉後原本的零高度決定新的 x。
+cout << b.y << '\n'; #> 原來的 x 加上位移，旋轉後成為新的 y。
+@@ CE42|光線穿過球時要選哪一個交點？|相機在 z 軸的位置|-3,0,3|array limits
+把球心放在原點、半徑設成 1，光線沿正 z 方向飛，位置為 z₀+t。交點滿足 (z₀+t)²=1，所以有兩個候選 t。只保留正值，再取最小者，就能找到相機前方第一個表面。這個一維截面讓你先看懂完整二次方程式中的根要怎麼選。
+第一個可見交點的 t 是多少？前方沒有交點請填 MISS。
+相機在球內時，較小的根通常在身後，能直接宣告沒有交點嗎？|不能。仍須檢查另一個根，它可能是光線離開球面的地方。完整追蹤器會在有效距離區間尋找最近的可用根。
+int origin = @x;
+array<int, 2> roots{-1-origin, 1-origin};
+cout << roots[0] << '\n'; #> 光線通過 z 等於負一的那一側時，所需的參數值。
+cout << roots[1] << '\n'; #> 另一個候選在 z 等於正一，兩個根相隔一個直徑。
+int hit = 0;
+for (int t : roots) if (t > 0) { hit = t; break; }
+if (hit) cout << hit;
+else cout << "MISS";
+cout << '\n'; #> 候選值已由小到大排列，第一個正根就是前方最近的點。
+@@ CE43|三角形內的一個像素該是什麼顏色？|取樣位置 x|1,2,3|array
+三角形頂點放在 (0,0)、(6,0)、(0,6)，依序給紅、綠、藍。取樣點 (x,y) 的三個重心權重為 1−x/6−y/6、x/6、y/6。權重合計 1 且都非負時就在三角形內或邊上。先在螢幕平面做線性插值，這裡不涉及透視校正。
+固定 y=1，各純色強度設為 240，取樣點的紅色強度是多少？
+如果取樣點改為 (5,3)，為何不可以直接把負的紅色修成零再畫？|紅色對應的權重為負代表樣本落在三角形外。應先做覆蓋判斷決定要不要著色，不能靠裁切顏色代替幾何判斷。
+int x = @x, y = 1;
+array<int, 3> w{6-x-y, x, y};
+cout << w[0] + w[1] + w[2] << '\n'; #> 為了整數手算，先保留分母六，三個分子合計也要是六。
+cout << 240*w[1]/6 << ' ' << 240*w[2]/6 << '\n'; #> 綠色跟著水平位置變化，藍色由固定的高度決定。
+cout << 240*w[0]/6 << '\n'; #> 其餘權重分給紅色，越接近斜邊就越暗。
+@@ CE44|畫面更新一次，物理世界要走幾步？|每秒顯示幀數|30,60,120|
+顯示幀率和模擬頻率可以分開。每秒固定走 60 個物理步，畫面抵達時先把經過的時間放入累積器，夠一個步長才推進。這裡用每秒 120 個整數刻度避免浮點誤差。高幀率的畫面有時不更新物理，低幀率則可能更新多次。
+第一個畫面經過後，物理模擬已走幾步？
+遇到視窗暫停數秒，一次補上所有步數可能發生什麼事？|補算本身會占用下一幀的時間，導致又累積更多落後。可設定每幀補算上限，清楚規定超出時間的處理，並記錄模擬和牆上時間的差。
+int fps = @x;
+int per_frame = 120 / fps;
+int accum = 0, steps = 0, first = 0;
+for (int frame = 0; frame < fps; ++frame) {
+    accum += per_frame;
+    while (accum >= 2) {
+        accum -= 2;
+        ++steps;
+    }
+    if (frame == 0) first = steps;
+}
+cout << per_frame << '\n'; #> 每幀經過的刻度隨顯示頻率改變，一個物理步需要兩個刻度。
+cout << steps << '\n'; #> 總計恰好經過一秒，三種顯示頻率都完成相同的物理步數。
+cout << first << '\n'; #> 只看第一幀，整數除以兩個刻度後的商就是可執行的步數。
+@@ CE45|不用啟動引擎，怎麼先驗證節點的圓周運動？|轉過四分之一圈的次數|1,2,3|cmath numbers utility
+把節點的時間累積與位置公式分開。先讓純函式接收角度和半徑，回傳兩個座標，再由 Godot 的 _process(delta) 累積時間並套用結果。先在四個方向做測試，還能發現數學座標與畫面 y 軸方向不同造成的旋轉差異。
+以半徑 5 繞原點轉動後，y 座標四捨五入到整數是多少？
+若每次畫面更新都把角度加上固定值，和用角速度乘 delta 有何差別？|固定增量會讓轉速依賴顯示幀率。用每秒弧度乘上經過的秒數，才可以在相同時間內得到相近角度。引擎介面還要另外驗證註冊與座標方向。
+pair<double, double> orbit(double r, double angle) {
+    return {r*cos(angle), r*sin(angle)};
+}
+---
+double angle = @x * numbers::pi / 2;
+auto [x, y] = orbit(5, angle);
+cout << lround(x) << '\n'; #> 先看水平方向，半圈時會移到負 x 軸。
+cout << lround(hypot(x, y)) << '\n'; #> 各方向距離原點都應相同，半徑是可以檢查的不變條件。
+cout << lround(y) << '\n'; #> 正弦值決定垂直座標，四捨五入去除三角函式的小尾差。
+@@ CE46|同一份表格開兩個視窗，改一格要通知誰？|更新方式|both,first,silent|array string_view
+模型保存資料，檢視負責呈現。在 Qt 中，成功修改一格後，模型要透過 dataChanged 指出受影響範圍，讓連接的檢視重新讀取。這裡用兩份畫面快照模擬收到通知和漏掉通知的差異。實際 Qt 仍要核對資料角色與索引。
+更新完成後，兩個畫面中有幾個已經顯示新值？
+如果使用者其實寫入同一值，為什麼這個測試可能看不出通知漏掉？|畫面舊值和新值恰巧相同。應該用不同的前後資料，另外記錄發出訊號的範圍與次數，避免只測結果相等。
+int model = 7;
+array<int, 2> displays{model, model};
+string_view mode = "@x";
+model = 12;
+auto refresh = [&](int view) { displays[view] = model; };
+if (mode != "silent") refresh(0);
+if (mode == "both") refresh(1);
+cout << model << '\n'; #> 模型已經接受修改，資料真值固定變成十二。
+cout << displays[0] << ' ' << displays[1] << '\n'; #> 比較兩個觀看者各自收到通知後留下的內容。
+cout << (displays[0] == model) + (displays[1] == model) << '\n'; #> 分別和模型核對，不能只檢查兩個畫面是否彼此相等。
+@@ CE47|音訊分批產生時，下一批要從哪裡接？|每批樣本數|120,240,480|
+數位振盪器每產生一個樣本，就把相位往前推頻率除以取樣率那麼多圈。相位達一整圈可以取餘數，但在每批開頭重設會破壞連續性。用整數累積器先算 440 Hz、每秒 48000 個樣本的相位，完全不用播放聲音。
+處理兩批後，下一個樣本的相位占一圈的幾個百分點？請填整數。
+如果每次都選剛好一整圈的批次測試，能抓出相位意外重設嗎？|不容易。重設時碰巧也該回到零。選取不整除週期的批次大小，比較分批產生與一次產生的逐樣本差異。
+int rate = 48000, hz = 440, block = @x;
+int phase = 0;
+auto advance = [&] {
+    for (int i = 0; i < block; ++i)
+        phase = (phase + hz) % rate;
+};
+cout << phase << '\n'; #> 相位以四萬八千份表示一圈，第一個樣本從零開始。
+advance();
+cout << phase << '\n'; #> 第一批結束後只留不足一圈的部分，交給下一批接續。
+advance();
+cout << phase * 100 / rate << '\n'; #> 將相位換成百分比，這幾組輸入都能整除。
+@@ CE48|水平梯度的正負號表示哪邊比較亮？|右欄亮度|200,100,0|array
+Sobel 的 x 方向核心對左右兩欄做加權差，中間那一列權重較大。右邊亮會得到正值，左邊亮得到負值，左右一樣則相抵。範例採右減左並保留有號中間結果。若過早轉成無號影像，可能失去方向或截斷負值。
+左欄全為 100，右欄都是指定亮度，中心像素的 x 梯度是多少？
+只有邊緣強度而不需要方向時，應該在哪裡取絕對值？|先以能保留正負的型別算完加權和，再取絕對值或與 y 梯度合成長度。若每項先取絕對值，均勻區域就可能無法相抵。
+array<int, 3> left{100, 100, 100};
+array<int, 3> right{@x, @x, @x};
+auto weighted = [](const auto& col) {
+    return col[0] + 2*col[1] + col[2];
+};
+cout << weighted(left) << '\n'; #> 左側以一、二、一的權重混合，合計為四倍亮度。
+cout << weighted(right) << '\n'; #> 右側套相同的權重，保留中間較大的數值。
+cout << weighted(right) - weighted(left) << '\n'; #> 兩側相減才得到有方向的梯度，均勻區域應回到零。
+@@ CE49|每筆都跨一次瀏覽器邊界，還是整批交給核心？|單批容量|1,4,10|array span algorithm cstddef
+WebAssembly 函式通常透過明確的資料位置和長度接收一段記憶體。先寫可以原生驗證的純函式，保持運算相同再比較分批策略。這裡只模擬跨介面的次數，沒有量瀏覽器與 WebAssembly 之間的複製成本。批次大不代表所有環境一定更快。
+十個數按指定容量分批，含最後不足一批，總共需要幾次呼叫？
+若核心要找最大值，輸入可能全是負數，為什麼不能把全域結果初始化成 0？|零可能根本不在資料中，而且大於所有輸入。先處理空集合，再以第一項或第一個合法批次的結果初始化。
+int high(span<const int> part) {
+    return *max_element(part.begin(), part.end());
+}
+---
+array<int, 10> xs{-8,-7,-4,-1,-6,-3,-5,-9,-2,-7};
+span<const int> data{xs};
+size_t batch = @x, calls = 0;
+int best = data.front();
+cout << data.size() << '\n'; #> 這裡已知資料非空，才能安全讀第一個元素。
+for (size_t i = 0; i < data.size(); i += batch) {
+    auto part = data.subspan(i, min(batch, data.size()-i));
+    best = max(best, high(part));
+    ++calls;
+}
+cout << best << '\n'; #> 不同切法都應取到同一個最大值，先確認正確性。
+cout << calls << '\n'; #> 最後一段就算不足整批，也需要再呼叫一次。
+@@ CE50|原生介面回傳資料時，還能留下傳入的指標嗎？|交給核心的元素個數|0,2,4|array span numeric cstddef
+把 Android 和 C++ 的轉接集中在薄薄一層。借用陣列時，核心只在呼叫期間讀取它，回傳獨立數值，之後就不再依賴來源。下面用 span 模擬呼叫範圍，不需要手機。實際 JNI 取得與歸還陣列仍必須遵照對應介面的生命週期。
+依照指定的有效長度，轉接器最後保留的摘要值是多少？
+為什麼不能只保存 span，等下一個背景工作再處理？|span 不擁有底層資料。轉接層歸還借用空間後，舊檢視可能失效。若要延後處理，應先建立由工作本身管理的資料副本或另訂有效的所有權協議。
+long long summarize(span<const int> items) {
+    return accumulate(items.begin(), items.end(), 0LL);
+}
+---
+array<int, 4> input{4, 6, 8, 2};
+size_t n = @x;
+cout << input.size() << '\n'; #> 實體陣列容量和本次要處理的有效筆數可以不同。
+span<const int> borrowed{input};
+cout << (n <= borrowed.size()) << '\n'; #> 三個案例均合法，真實轉接器必須拒絕超界長度。
+long long saved = summarize(borrowed.first(n));
+input.fill(0);
+cout << saved << '\n'; #> 摘要已經以值回傳，即使原始內容被改掉也不會跟著變。
+@@ CE51|跳動三次的按鍵，怎麼只算一次按下？|最後觀察時間（ms）|20,29,30|array utility
+對每次原始狀態的改變記下時間，只有候選狀態連續穩定滿 20 毫秒才更新確認狀態。按鍵在 0 毫秒按下、5 毫秒彈回、10 毫秒再次按下。計時要從最後一次改變開始。這個假時鐘模型不需要接開發板。
+觀察結束前確認了幾次按下事件？
+若按住按鍵一秒，主迴圈讀到上百次 true，會不會產生上百個事件？|只有確認狀態從未按變成按下時才發出一次事件。持續按住不再改變確認狀態，若要連發需獨立定義重複延遲和週期。
+array<pair<int,bool>, 4> input{{{0,true}, {5,false}, {10,true}, {@x,true}}};
+bool candidate = false, stable = false;
+int since = 0, events = 0;
+for (auto [t, raw] : input) {
+    if (raw != candidate) {
+        since = t;
+        candidate = raw;
+    }
+    if (candidate != stable && t-since >= 20) {
+        stable = candidate;
+        if (stable) ++events;
+    }
+}
+cout << since << '\n'; #> 同樣的原始值不重設計時，只記住最近一次變化。
+cout << input.back().first - since << '\n'; #> 從最後一次變化算穩定時間，剛好滿門檻也算通過。
+cout << events << '\n'; #> 只有確認狀態真正切換到按下時才增加事件數。
+@@ CE52|資料分兩段抵達，封包怎麼接起來？|宣告的內容長度|2,4,17|array vector string
+訂一個小格式，起始符為 126，後面一格是長度，再來是內容。解析器保存目前在找標記、等長度或收內容。每次收到片段都延續同一個狀態。先檢查長度介於 1 到 16，超過上限直接標記拒絕，不依照它配置空間。
+兩個片段都讀完，這一筆是 COMPLETE、PARTIAL 還是 REJECT？
+如果內容本身也可能等於 126，收到時應該無條件重新開始嗎？|不應該。依這個格式，在收內容的狀態要按長度讀足。只有尋找新封包時才把 126 解讀成起始符，異常後如何恢復則另定規則。
+enum class State { start, length, payload, end, error };
+State state = State::start;
+int need = 0, got = 0;
+array<vector<int>, 2> pieces{{{126, @x, 65}, {66}}};
+for (const auto& part : pieces) {
+    for (int b : part) {
+        if (state == State::start && b == 126) state = State::length;
+        else if (state == State::length) {
+            need = b;
+            state = (b >= 1 && b <= 16) ? State::payload : State::error;
+        } else if (state == State::payload && ++got == need)
+            state = State::end;
+    }
+}
+cout << need << '\n'; #> 第二個欄位宣告後面要有幾格，還不代表已經收到。
+cout << got << '\n'; #> 第一段與第二段共用計數器，拒絕的長度不再接收內容。
+auto status = state == State::end ? "COMPLETE" :
+              state == State::error ? "REJECT" : "PARTIAL";
+cout << status << '\n'; #> 此範例只處理一筆，最後分清楚未完成、格式錯誤和完整。
+@@ CE53|高優先工作每次多用一格，低優先還剩多少？|高優先每次耗費的刻度|1,2,3|string
+在單核心、可搶占的簡化排程中，高優先工作每四個刻度釋出一次，低優先工作則一直有事可做。每個刻度都先看高優先是否還有剩餘成本。畫出時間線，比只盯平均使用率容易看見連續等待。這裡忽略切換成本與其他中斷。
+模擬十二個刻度，低優先工作總共得到幾個刻度？
+低優先工作拿到四成以上的總時間，就表示每一件都有在期限前完成嗎？|不能只憑平均比例推論。還要知道每次釋出、執行成本和相對期限，逐件比較完成時間與截止時間，並考慮阻塞和切換成本。
+int cost = @x, pending = 0, low = 0;
+string timeline;
+for (int t = 0; t < 12; ++t) {
+    if (t % 4 == 0) pending += cost;
+    if (pending) {
+        --pending;
+        timeline += 'H';
+    } else {
+        ++low;
+        timeline += 'L';
+    }
+}
+cout << timeline << '\n'; #> 每個字元代表一個刻度，先看高優先工作何時連續占用。
+cout << pending << '\n'; #> 確認觀察窗口結束時，高優先還有沒有累積欠下的工作。
+cout << low << '\n'; #> 只在高優先已經做完的刻度，低優先才能取得執行機會。
+@@ CE54|誤差很大時，比例控制能給多大輸出？|虛擬目標值|24,40,15|algorithm
+比例控制器把目標減目前值當作誤差，再乘固定增益。若模型只允許單向加熱，負輸出要限制成零，最大輸出也有上限。下例用無單位、無損耗的玩具系統推進一步，只練習回授與飽和，參數不可套用到實體設備。
+限制輸出到 0 至 10，再依模型更新一步，新的狀態是多少？
+若持續要求超出能力的目標，積分項一直把誤差加進去會怎樣？|致動輸出已飽和，積分仍可能越積越大，之後誤差反向也要一段時間才能消退。可以在數值模型比較停止積分或限制積分範圍的差別。
+int state = 20, target = @x;
+int error = target - state;
+cout << error << '\n'; #> 正誤差代表想提高狀態，負值表示目前比目標還高。
+int raw = 2 * error;
+int output = clamp(raw, 0, 10);
+cout << output << '\n'; #> 即使比例項很大，模型的可用輸出仍有上下界。
+state += output / 2;
+cout << state << '\n'; #> 這一個虛擬時間步假設狀態增加輸出的二分之一。
+@@ CE55|位置訊息編號較新就該顯示嗎？|最新訊息的時間戳（ms）|95,70,110|
+同一模擬時鐘下，序號可以防止畫面倒退，時間戳則能辨認資料是否過舊。兩者都要檢查。這裡只允許不超過 20 毫秒的資料，未來時間先視為時鐘異常。用純函式驗證規則，再接到 ROS 2 訂閱回呼，保留拒絕原因。
+現在是 100 毫秒，這一筆會得到 ACCEPT、STALE 還是 CLOCK？
+如果發布和訂閱各用不同機器的未同步時鐘，可以直接相減當傳輸延遲嗎？|不行。時鐘偏移會和傳輸時間混在一起。先確認共同時間基準，或在同一端用單調時鐘量抵達間隔，清楚說明量到的是哪一項。
+const char* check(int now, int stamp, int seq, int last) {
+    if (seq <= last) return "ORDER";
+    if (stamp > now) return "CLOCK";
+    if (now - stamp > 20) return "STALE";
+    return "ACCEPT";
+}
+---
+int now = 100, stamp = @x;
+cout << check(now, 99, 4, 4) << '\n'; #> 用重複序號先確認即使時間很新也要拒絕。
+cout << now - stamp << '\n'; #> 這次使用相同的模擬時鐘，負值代表訊息好像來自未來。
+cout << check(now, stamp, 5, 4) << '\n'; #> 新序號通過第一關後，仍要檢查時間方向與可接受年齡。
+@@ CE56|12 要切成一個詞元還是兩個？|要掃描的算式|12+x,7+34+5,123|string cctype vector cstddef
+詞法分析把連續字元切成有意義的單位。遇到數字就往後掃到第一個非數字位置，整段形成一個整數詞元。先保留起點與結束點，就能準確指出出錯位置。這個最小掃描器只處理範例中的十進位整數、單字母名稱和加號。
+算式一共被切成幾個詞元？
+如果遇到未支援的字元只記錄錯誤，卻不前進或結束，會發生什麼？|下一輪會再次看到同一字元而無法前進。每一步都應消耗至少一個字元，或帶著位置明確結束，不能無聲地跳過錯誤。
+string s = "@x";
+vector<string> tokens;
+for (size_t i = 0; i < s.size();) {
+    auto begin = i;
+    if (isdigit(static_cast<unsigned char>(s[i]))) {
+        while (i < s.size() && isdigit(static_cast<unsigned char>(s[i])))
+            ++i;
+    } else {
+        ++i;
+    }
+    tokens.push_back(s.substr(begin, i-begin));
+}
+cout << s.size() << '\n'; #> 字元數包括整數中的每一位，尚未做分組。
+cout << tokens.front() << '\n'; #> 連續數字被一次讀完，形成完整的第一個整數。
+cout << tokens.size() << '\n'; #> 逐個相加的是語言單位數量，通常小於字元數。
+@@ CE57|為什麼乘法會先於加法執行？|算式|2+3*4,(2+3)*4,2*3+4|string_view stdexcept
+將文法拆成三層。expression 解析以加號連結的項，term 解析以乘號連結的因子，factor 讀單一數字或括號裡的新表達式。下層先完成就自然形成乘法優先。這版只支援單一數字且直接求值，建樹時可把每次運算替換成建立節點。
+依照這份文法，算式的值是多少？
+若把加法和乘法放進同一個由左往右的迴圈，2+3*4 會算成多少？|會先得到 5 再乘 4，算成 20。分開文法層後，第一個加號右邊的 term 會先吃完整個 3*4，得到正確結果 14。
+struct Parser {
+    string_view s;
+    bool take(char c) {
+        if (s.empty() || s.front() != c) return false;
+        s.remove_prefix(1);
+        return true;
+    }
+    int factor() {
+        if (take('(')) {
+            int v = expr();
+            if (!take(')')) throw runtime_error("missing )");
+            return v;
+        }
+        if (s.empty() || s.front() < '0' || s.front() > '9')
+            throw runtime_error("digit");
+        int n = s.front() - '0';
+        s.remove_prefix(1);
+        return n;
+    }
+    int term() {
+        int n = factor();
+        while (take('*')) n *= factor();
+        return n;
+    }
+    int expr() {
+        int n = term();
+        while (take('+')) n += term();
+        return n;
+    }
+};
+---
+Parser p{"@x"};
+cout << p.s << '\n'; #> 先看括號是否改變了語法樹的根運算。
+int value = p.expr();
+cout << p.s.empty() << '\n'; #> 完整解析必須消耗所有輸入，不能只看開頭剛好合法。
+cout << value << '\n'; #> 每一層先完成更高優先序的部分，再把結果交回上層。
+@@ CE58|一棵算式樹怎麼拆成兩條指令？|最後乘上的常數|4,0,7|array
+中介表示讓剖析器的結果能交給不同後端。把 (2+3)×k 拆成 t0 = 2+3 和 t1 = t0×k，每條指令只有一個運算與明確的來源和目的地。此處用固定大小的暫存格模擬三位址碼，先確認先定義後使用，再對照直接求值。
+第二條指令執行後，目的格裡的結果是多少？
+若把兩條指令直接交換，為什麼不能只看最後目的格就認為等價？|乘法會先讀到尚未由加法產生的值，破壞資料相依性。這個模型的暫存格恰好初始化為零，當 k 也是零時，錯誤順序甚至能碰巧得到同一個答案。
+struct Op { char kind; int dst, left, right; };
+---
+array<int, 5> reg{2, 3, @x, 0, 0};
+array<Op, 2> code{{{'+', 3, 0, 1}, {'*', 4, 3, 2}}};
+cout << code.size() << '\n'; #> 加法和乘法各有一條指令，常數已放在前三格。
+for (auto op : code) {
+    int a = reg[op.left], b = reg[op.right];
+    reg[op.dst] = op.kind == '+' ? a+b : a*b;
+}
+cout << reg[3] << '\n'; #> 第一條指令把中間結果寫到索引三，供後續使用。
+cout << reg[4] << '\n'; #> 第二條指令讀取剛產生的值和輸入常數，乘積存在最後一格。
+@@ CE59|宣告、定義與呼叫應該各算幾次？|加入的節點|declaration,definition,call|vector string_view algorithm
+函式名稱可能出現在前置宣告、含本體的定義、呼叫表達式或註解中。若任務是統計主檔案內的函式定義，Clang 比對條件要同時限制節點種類、是否為定義、來源位置。下例用已標註的節點列模擬篩選，沒有實際啟動 Clang。
+依這份規則，主檔案共有幾個函式定義？
+單靠文字搜尋函式名稱再數括號，為何容易高估？|註解、宣告和實際呼叫都可能含相同拼字，還可能混入標頭。用手標節點當參照，再對照 functionDecl、isDefinition 和主檔位置條件。
+struct Node { string_view kind; bool main_file; };
+---
+vector<Node> nodes{{"definition", true}, {"definition", false},
+                   {"call", true}, {"@x", true}};
+cout << nodes.size() << '\n'; #> 原始候選包含其他檔案裡的節點，也包含呼叫位置。
+auto defined = [](Node n) { return n.kind == "definition"; };
+cout << count_if(nodes.begin(), nodes.end(), defined) << '\n'; #> 先只按節點語意篩選，仍會算到外部檔案。
+auto local = [&](Node n) { return n.main_file && defined(n); };
+cout << count_if(nodes.begin(), nodes.end(), local) << '\n'; #> 再限制來源範圍，得到這次分析真正要求的數字。
+@@ CE60|呼叫腳本前後，堆疊高度怎麼核對？|要求的回傳值數|1,0,2|
+嵌入 Lua 時，先放入要呼叫的函式，再依序放入引數。成功的受保護呼叫會移除函式與引數，再依指定的結果數整理堆疊。下例只計算成功路徑的高度變化，假設底下原有兩個要保留的值。真實呼叫還要檢查狀態碼、型別和錯誤物件。
+呼叫成功，尚未取走結果前，堆疊總高度是多少？
+若 lua_pcall 失敗，還能按照成功時要求的回傳值數去讀嗎？|不行。失敗時要依狀態處理錯誤物件，再把堆疊恢復到呼叫前約定的基準，不能把錯誤當成分數使用。
+int base = 2, args = 2, results = @x;
+int height = base;
+cout << height << '\n'; #> 原本兩個值屬於呼叫端，這次操作不能破壞它們。
+height += 1 + args;
+cout << height << '\n'; #> 先把函式本身和兩個引數都放上去。
+height -= 1 + args;
+height += results;
+cout << height << '\n'; #> 成功路徑用要求的回傳值取代函式與引數，底下的值仍在。

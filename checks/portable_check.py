@@ -27,6 +27,10 @@ for name,d in tracks.items():
     valid.update(f'week/{n}' for n in range(1,len(d['weeks'])+1))
     valid.update(f'tree/{n}' for n in range(len(d['branches'])))
     valid.update(f'routes/{n}' for n in range(len(a['routes'])))
+    valid.add('map')
+    valid.update('map/land-'+str(i) for i in range(1,5))
+    valid.update('map/block-'+str(b['i']) for b in d['branches'])
+    valid.update('map/zone-'+g['id'] for g in a['groups'])
     for c in d['trails']['stations']:
         valid.update(('map/world/'+c,'map/pre-'+c+'/'+c))
     for r in d['trails']['routes']:

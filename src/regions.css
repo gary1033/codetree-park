@@ -1,0 +1,74 @@
+/* The ocean is a single surface. Signs, tracks and the original pixel art share coordinates. */
+.region-name,.region-foot,.region-foot>div,.region-foot a,.region-hud,.region-hud>span,.back-zone,.land-head,.land-link{display:flex;align-items:center}
+.region-name{gap:16px}
+.back-zone,.region-foot a{color:var(--main);font-size:14px;font-weight:730;gap:5px;white-space:nowrap}
+.region-name a{padding-right:16px;border-right:1px solid var(--t-line)}
+.region-shell .trail-title p{font-size:14px;color:var(--hint);margin:4px 0 0;line-height:1.5}
+.trail-tools .resume-journey{padding:0 16px;background:var(--main);color:white;border-color:var(--deep);box-shadow:0 2px 0 var(--deep)}
+.resume-journey em{font-style:normal;color:#ffecae;margin-left:7px;font-size:13px}
+.resume-journey:hover{background:var(--deep)}
+.region-route:hover{color:var(--main);background:var(--soft)}
+.land-sea{height:clamp(510px,calc(100svh - 238px),820px);position:relative;isolation:isolate;border:3px solid #213b50;border-radius:20px;box-shadow:0 4px 0 #243b5080;overflow:hidden;background:#89deea}
+.land-sea canvas,.region-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.land-sea canvas{image-rendering:pixelated}
+.region-hud{justify-content:space-between;inset:13px 14px auto;width:auto;height:auto;z-index:3}
+.region-hud>span{color:#fffde7;background:#193a4be8;font-weight:750;font-size:13px;border-radius:9px;padding:6px 12px;gap:7px}
+.region-hud button{pointer-events:auto}
+.land-link{position:absolute;translate:-50% 0;width:var(--land-width);justify-content:center;text-align:center;line-height:1.35;color:#19364b;border-radius:10px}
+.land-link::before{position:absolute;content:"";width:100%;height:var(--land-height);bottom:100%}
+.land-plaque{background:#fffbed;min-width:82%;max-width:100%;border:2px solid #243c4c;border-radius:11px;padding:9px 14px 8px;box-shadow:inset 0 -3px #e4dcbf,0 3px 0 #233e50,0 7px #16485926;transition:translate .15s}
+.suggested .land-plaque{background:#ffdc77;box-shadow:inset 0 -3px #eca440,0 3px 0 #233e50,0 7px #16485926}
+.land-link:is(:hover,:focus-visible){outline:none;z-index:1}
+.land-link:is(:hover,:focus-visible) .land-plaque{translate:0 -4px;background:#ffebaa;outline:3px solid #fffdf2;outline-offset:3px}
+.land-head{font-size:clamp(15px,1.36vw,21px);gap:6px;justify-content:center;text-wrap:balance;letter-spacing:-.025em}
+.land-head strong{font-weight:820}
+.land-head svg{flex:none}
+.land-sub{display:block;color:#4a5b60;font-size:clamp(12px,1vw,14px);font-weight:650;margin-top:3px}
+.suggested .land-sub{color:#644322}
+.land-meter{height:4px;display:block;background:#243c4c1f;border-radius:4px;margin-top:5px;overflow:hidden}
+.land-meter i{display:block;height:100%;background:var(--main)}
+.region-foot{gap:16px;justify-content:space-between;padding:19px 2px;color:var(--hint);font-size:14px}
+.region-foot>div{gap:7px}
+.region-foot svg{flex:none}
+.region-foot .region-extra{flex-wrap:wrap;gap:8px 16px}.region-extra a{min-height:28px}
+.region-foot a:hover,.back-zone:hover{text-decoration:underline}
+@media(max-width:1080px){
+  .resume-journey em{display:none}
+  .land-plaque{padding:7px 9px}
+  .region-shell .trail-title p{font-size:13px}
+}
+@media(max-width:805px){
+  .land-sea{height:clamp(640px,calc(100svh - 225px),805px)}
+  .land-sea.inside{height:clamp(465px,calc(83svh - 164px),650px)}
+  .region-foot{align-items:flex-start;flex-direction:column;gap:8px;padding-block:15px}
+  .region-shell .trail-title p{display:none}
+  .region-name{gap:10px}
+  .region-shell .trail-tools{gap:7px}
+  .region-shell .trail-tools>*{padding:0 10px;font-size:13px;gap:5px}
+  .region-shell .trail-find span{display:none}
+  .region-name a{padding-right:9px}
+}
+@media(max-width:620px){
+  .trail-shell .trail-toolbar{flex-wrap:wrap;gap:10px}
+  .trail-shell .trail-toolbar .to-regions{display:flex}
+  .trail-shell .trail-toolbar .trail-tools{gap:7px;max-width:100%;margin-left:auto}
+  .trail-shell .to-regions a{padding-inline:8px;font-size:13px}
+  .region-name h1{font-size:20px}
+  .region-shell .trail-toolbar .trail-tools{margin:0;justify-content:space-between;width:100%}
+  .region-shell .trail-tools .resume-journey{margin-left:auto}
+  .region-shell .trail-find span{display:inline}
+  .region-shell:has(.inside) .trail-tools{justify-content:flex-start;width:auto}
+  .land-sea{border-radius:15px}
+  .region-hud{inset:8px 9px auto}
+  .region-hud>span{padding:4px 8px;font-size:12px}
+  .land-plaque{width:100%;padding:7px 4px;border-radius:9px}
+  .land-head{font-size:clamp(13px,3.85vw,16px);gap:2px}
+  .land-head svg{width:13px}
+  .land-sub{font-size:12px}
+}
+@media(max-width:365px){
+  .region-shell .trail-find span{display:none}
+  .region-shell .trail-tools>*{padding:0 8px}
+  .trail-shell .to-regions a{padding-inline:5px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){.land-plaque{transition:none}}

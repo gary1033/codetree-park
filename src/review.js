@@ -1,7 +1,9 @@
 // Optional concept checks use their own answer set. They never award main or elective progress.
+const coreQuestions=Object.fromEntries(Object.entries(DATA.lessons).filter(([,s])=>s.prompt)
+  .map(([id,s])=>[id,{id,code:id,prompt:s.prompt,title:DATA.weeks[Number(id.slice(1))-1].title}]));
 function validReview(x){
   return x===undefined || !!x && typeof x==='object' && !Array.isArray(x)
-    && Object.entries(x).every(([id,n])=>topicsById.has(id)&&Number.isInteger(n)&&n>=0&&n<3)
+    && Object.entries(x).every(([id,n])=>(topicsById.has(id)||Object.hasOwn(coreQuestions,id))&&Number.isInteger(n)&&n>=0&&n<3)
 }
 const answered=t=>Object.hasOwn(state.review,t.id);
 const needsReview=t=>answered(t)&&state.review[t.id]!==t.prompt.correct;
@@ -30,7 +32,7 @@ function recallQuestion(t,retry=false){
 }
 function inWorksheet(t){
   return '<details class="recall-inline"><summary>一分鐘自測 <small>'+reviewStatus(t)+'</small></summary>'+
-    recallQuestion(t)+'<a class="text-action" href="'+reviewLink(t)+'">前往這個領域的 5 題 '+ic('arrow',16)+'</a></details>'
+    recallQuestion(t)+(topicsById.has(t.id)?'<a class="text-action" href="'+reviewLink(t)+'">前往這個領域的 5 題 '+ic('arrow',16)+'</a>':'')+'</details>'
 }
 function reviewPage(t){
   const g=groups[t.g],ix=g.ids.indexOf(t.id),k=topics.indexOf(t);
@@ -67,7 +69,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-guess],[data-recheck]');if(!b)return;
-  const root=b.closest('[data-recall]'),t=topic(root.dataset.recall);
+  const root=b.closest('[data-recall]'),t=topic(root.dataset.recall)||coreQuestions[root.dataset.recall];
   const retry=b.hasAttribute('data-recheck');
   if(!retry){state.review[t.id]=Number(b.dataset.guess);save()}
   root.outerHTML=recallQuestion(t,retry);

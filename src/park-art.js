@@ -779,8 +779,8 @@ const ParkArt=(()=>{
         dirt(a,[x+4,y,x-11,y+16,x-5,y+29],7,pal);
         const names=blue?['factory','crane','wheel','coaster','lab','castle']:['oak','mill','wheel','carousel','bot','castle'];
         const kind=discovery?(blue?
-          ['factory','castle','crane','wheel','mill','coaster','beacon','launch','carousel','oak','bot','lab']:
-          ['oak','beacon','castle','mill','crane','lab','bot','launch','carousel','factory','wheel','coaster'])[id]:names[id];
+          ['factory','castle','launch','oak','coaster','mill','beacon','crane','carousel','wheel','bot','lab']:
+          ['bot','beacon','castle','factory','crane','wheel','oak','carousel','launch','mill','lab','coaster'])[id]:names[id];
         const dx=id===5?0:id%2?-4:4;
         ride(kind,a,x+dx,y+4,pal,blue);
         if(id===2||id===4)H(-48,11,.71,!blue);
@@ -1362,5 +1362,5 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants};
+  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier};
 })();
