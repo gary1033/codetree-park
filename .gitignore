@@ -1,0 +1,27 @@
+# Local validation output
+.checks/
+__pycache__/
+*.py[cod]
+*.exe
+.venv/
+practice/*.local.tsv
+practice/small.tsv
+practice/medium.tsv
+practice/large.tsv
+.history/
+
+# Personal builds, course answers and optional vault configuration
+/.codetree.local.json
+/.local/
+/.local-*/
+/index.html
+/python.html
+/cpp.html
+/CodeTree-Park.zip
+/practice/CodeTree-*.zip
+**/.obsidian/
+**/CodeTree-*-progress.json
+.env
+.env.*
+*.local.json
+*.local.md

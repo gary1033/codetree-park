@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#68c9f4">
+<title>CodeTree · 程式冒險樂園</title>
+<style>/*CSS*/
+/*PARKCSS*/
+/*HOME*/</style>
+</head>
+<body class="portal">
+<header class="park-head">
+/*LOGO*/
+<div class="tools">
+<button class="toy" id="guide" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/></svg>快速選課</button>
+<a class="toy notebook" href="@@OBS@@" aria-label="開啟 Obsidian 筆記"><svg width="17" height="21" viewBox="0 0 18 21" aria-hidden="true"><path fill="#744bd2" d="M1 15 4 5l7-5 6 9-2 10-7 2Z"/><path fill="#a786fb" d="M4 5 11 0 9 8 1 15Z"/><path fill="#5939ad" d="M9 8 8 21 1 15Z"/><path fill="#9873ec" d="M9 8 17 9 15 19Z"/></svg><span>Obsidian</span></a>
+<button class="toy round" data-motion aria-label="暫停地圖動畫"></button>
+</div>
+</header>
+<main class="archipelago" aria-labelledby="parkTitle">
+<canvas class="sea" aria-hidden="true"></canvas>
+<div class="hero">
+<h1 id="parkTitle"><i aria-hidden="true"></i><span>程式</span><span>冒險樂園</span><i aria-hidden="true"></i></h1>
+<p>選擇一座島嶼，開始你的學習冒險</p>
+</div>
+<section class="cards" aria-label="課程入口">
+<article class="course python"><a class="primary ticket" href="python.html" aria-label="進入 Python 森林島學習地圖">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>Python</strong>森林島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go">/*ARROWPY*/</span>
+</a></article>
+<article class="course cpp"><a class="primary ticket" href="cpp.html" aria-label="進入 C++ 機械島學習地圖">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go">/*ARROWCPP*/</span>
+</a></article>
+</section>
+</main>
+<dialog id="timetable" aria-labelledby="timetable-title">
+<div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<p>先做起點測驗，或從 15 條作品路線挑一條。每門主線 120 小時，兩門各分配每週 5 小時，約 24 週。選修另計。</p>
+<div class="guides">/*CARDS*/</div>
+<p>兩門課的進度各自存在本機瀏覽器。可在「學習進度」匯出備份。</p>
+</dialog>
+<section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
+<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a> 的課程。</noscript>
+<script>
+'use strict';
+/*ART*/
+/*PARK*/
+const modal=document.querySelector('#timetable');
+document.querySelector('#guide').onclick=()=>modal.showModal();
+document.querySelector('#dismiss').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal){
+  const r=modal.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
+}});
+function refreshSigns(){
+  for(let id of ['python','cpp']){
+    const label=document.querySelector('.course.'+id+' .board-sub');
+    label.textContent='24 個主線單元 · 60 個選修';
+    try{
+      const s=JSON.parse(localStorage.getItem('codetree.learning.v2.'+id));
+      if(s?.track!==id||s?.v!==2||!Array.isArray(s.masks)||s.masks.length!==24)continue;
+      const n=s.masks.filter(v=>v===15).length;
+      if(s.masks.some(v=>v))label.textContent=n===24?'主線完成　★　24 / 24':'已完成 '+n+' / 24 個單元'
+    }catch{}
+  }
+}
+Park.attach(document.querySelector('.archipelago'),Park.landing);
+refreshSigns();
+window.addEventListener('pageshow',refreshSigns);
+window.addEventListener('storage',refreshSigns);
+try{
+  const old=localStorage.getItem('codetree.learning.v1');
+  if(old){
+    const s=JSON.parse(old);
+    if(s.masks?.some(Boolean)||s.answers?.length||s.saved?.length||s.last>1||s.hours!==10||s.order?.join('')!=='1234'){
+      document.getElementById('legacy').hidden=false;
+      document.getElementById('old').onclick=()=>{
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([old],{type:'application/json'}));
+        a.download='CodeTree-v1.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+      }
+    }
+  }
+}catch{}
+</script>
+</body></html>

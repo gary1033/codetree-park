@@ -1,0 +1,48 @@
+# -*- coding: utf-8 -*-
+"""Small, isolated snapshots for visual QA, always using disposable browser state."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+with sync_playwright() as driver:
+    chromium=driver.chromium.launch(headless=True)
+    ctx=chromium.new_context(viewport={'width':1366,'height':768},offline=True)
+    tab=ctx.new_page()
+    def go(name):
+        course,sep,frag=name.partition('#')
+        tab.goto((root/(course+'.html')).as_uri()+(sep+frag))
+        tab.wait_for_load_state('networkidle')
+    def shot(name):
+        tab.wait_for_timeout(400)
+        tab.screenshot(path=root/'.checks'/(name+'.png'))
+    go("index")
+    tab.locator("#guide").click()
+    shot("parkguide")
+    tab.keyboard.press("Escape")
+    go('python')
+    tab.locator('[data-park=locate]').click()
+    shot("locate")
+    tab.locator('[data-park=fit]').click()
+    tab.wait_for_timeout(375)
+    tab.locator('[data-action=expand]').click()
+    shot('expanded')
+    tab.locator('[data-isle="3"]').click()
+    shot('drawer')
+    tab.keyboard.press("Escape")
+    tab.keyboard.press("Escape")
+    tab.evaluate("state.masks=state.masks.map((v,i)=>i<6||i>=10&&i<14?15:i===6?7:0); save()")
+    go("python#tree/1")
+    shot('part')
+    go('python#progress')
+    shot('stamps')
+    go('python#week/6')
+    shot('learned')
+    tab.set_viewport_size(dict(width=375,height=812))
+    go('cpp')
+    tab.locator('[data-isle="0"]').click()
+    shot('sheet')
+    go('cpp#tree/4')
+    tab.locator('[data-park=locate]').click()
+    shot('touchlocate')
+    go('index')
+    shot('remember')
+    chromium.close()

@@ -1,0 +1,67 @@
+.portal{min-width:300px;background:#5bbcf0;font-family:var(--park-font)}
+.park-head{position:absolute;top:0;left:0;right:0;z-index:4;padding:clamp(15px,2.6vh,32px) clamp(18px,2.6vw,50px);justify-content:space-between;border:0;background:none;pointer-events:none}
+.park-head>*{pointer-events:auto}
+.park-head .logo{font:900 clamp(22px,1.95vw,35px)/1.2 "Segoe UI",sans-serif;letter-spacing:-.06em;color:var(--navy);text-shadow:0 2px #b4f3fc;gap:7px}
+.park-head .logo svg{width:clamp(33px,3.1vw,50px);height:auto;filter:drop-shadow(0 2px #c5f6ff)}
+.park-head .tools{gap:11px}
+.archipelago{width:100%;height:100vh;height:100svh;min-height:550px;position:relative;isolation:isolate;overflow:hidden;container-type:size}
+.sea{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.hero{position:absolute;top:8%;left:0;width:100%;text-align:center;color:#173654;pointer-events:none}
+.hero h1{gap:0;position:relative;white-space:nowrap;font:1000 min(5.65cqw,9.2cqh)/1.24 "Microsoft JhengHei","PingFang TC",var(--park-font);letter-spacing:.025em}
+.hero h1 span{color:#fffef3;-webkit-text-stroke:.125em #173552;paint-order:stroke fill;
+  text-shadow:0 .075em #173552,0 .12em #173552,0 .16em #17588850}
+.hero h1 span:last-of-type{color:#ffe875}
+.hero h1 i{width:.13em;height:.13em;background:#fff9b3;margin-inline:.7em;position:relative;
+  box-shadow:0 -.13em #ffe75c,0 .13em #fda22a,-.13em 0 #ffe04a,.13em 0 #ffe04a,0 -.26em #193952,0 .26em #193952,-.26em 0 #193952,.26em 0 #193952,-.13em -.13em #193952,.13em .13em #193952,.13em -.13em #193952,-.13em .13em #193952;animation:blink 3s ease-in-out infinite}
+.hero h1 i:first-child{animation-delay:-1.2s}
+.hero p{margin:clamp(10px,1.85cqh,26px) auto 0;color:#154563;font-weight:700;letter-spacing:.09em;font-size:clamp(14px,min(1.3vw,2.22cqh),23px);line-height:1.6;text-shadow:0 1px 0 #f6feffbf}
+@keyframes blink{0%,70%,100%{scale:1}80%{scale:.8}90%{scale:1.14}}
+.course{--accent:#12744b;--face:#1eab66;--shadow:#0f6843;--rim:#1b394a;position:absolute;translate:-50% -50%;z-index:2}
+.course.cpp{--accent:#1d55a3;--face:#387fea;--shadow:#254d98}
+.ticket,.cpp .ticket.primary{
+  position:relative;isolation:isolate;gap:.98em;text-align:center;font-size:clamp(16px,min(1.47cqw,2.6cqh),26px);
+  border-radius:.85em;padding:.58em .83em .59em 1.12em;background:#fffae5;color:var(--navy);border:.15em solid var(--rim);
+  box-shadow:0 .14em 0 var(--rim),0 .39em 0 #0d406353,inset 0 -.23em #f3d09a,inset 0 .14em white;
+  transition:background .14s,box-shadow .14s,translate .16s
+}
+.ticket::after,.ticket::before{content:"";position:absolute;top:50%;width:.24em;height:.24em;border-radius:50%;background:#cd8646;box-shadow:0 1px white,inset 0 1px #804a30;}
+.ticket::before{left:.38em}.ticket::after{right:.3em}
+.hit{position:absolute;bottom:52%;height:var(--hitH);width:var(--hitW);left:50%;transform:translateX(-50%);z-index:-1;clip-path:polygon(0 47%,15% 19%,33% 0,68% 0,84% 19%,100% 46%,100% 84%,86% 100%,13% 100%,0 84%)}
+.board-title{font-weight:900;letter-spacing:.03em;gap:.34em;line-height:1.24;white-space:nowrap;align-items:baseline;font-size:1.02em}
+.board-title strong{font:900 1.48em/1.05 "Segoe UI",sans-serif;letter-spacing:-.04em;color:var(--accent)}
+.board-sub{display:block;color:#485e68;font-weight:650;letter-spacing:.025em;font-size:max(12px,.70em);line-height:1.4;margin-top:.35em;white-space:nowrap}
+.go{width:2.3em;height:2.3em;background:var(--face);color:white;border:2px solid var(--rim);border-radius:50%;box-shadow:inset 0 -.18em var(--shadow),inset 0 .15em #ffffff38;transition:scale .16s}
+.go svg{width:58%;height:auto;filter:drop-shadow(0 2px var(--shadow))}
+.course .ticket:is(:hover,:focus-visible){translate:0 -5px;background:#fffdf3;box-shadow:0 .14em 0 var(--rim),0 .52em 0 #0d406363,inset 0 -.22em #ffdf88,0 0 0 4px #fff7b1}
+.ticket:is(:hover,:focus-visible) .go{scale:1.055}
+.course .ticket:active{translate:0 1px}
+.archipelago.portrait .hero{top:max(9%,67px)}
+.portrait .hero h1{font-size:min(10.2vw,5.7cqh)}
+.portrait .hero p{font-size:clamp(13px,min(3.6vw,2.05cqh),19px);letter-spacing:.06em;margin-top:11px}
+.portrait .course .ticket.primary{font-size:clamp(15px,min(4.7vw,2.2cqh),23px)}
+.portrait .board-sub{font-size:max(.70em,12px)}
+.portrait .hit{height:min(29cqh,var(--hitH))}
+#legacy{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#old{font-size:13px;background:#103b5c;color:white;padding:6px 15px;border-radius:20px}
+#timetable{width:min(710px,94%);max-height:90svh;border:2px solid var(--navy);background:#fffef6;color:var(--navy);padding:24px 28px;scrollbar-gutter:stable}
+#timetable p:last-child{margin-bottom:0}
+.guides{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.guides article{background:white;border:1px solid var(--line);padding:18px;border-radius:15px}
+.guides h3{margin-bottom:12px;font-size:22px;color:var(--deep)}
+.guides .route a{display:flex;align-items:center;gap:12px;background:var(--soft);margin-top:4px;padding:8px 10px;border-radius:7px;font-size:15px;font-weight:600}
+.guides .route a:hover{box-shadow:inset 0 0 0 1px var(--main)}
+.guides .route span{font:700 13px Consolas,monospace;color:var(--main)}
+.guides .route a svg{margin-left:auto}
+.guides .launch{display:flex;gap:10px;margin-top:15px;font-size:14px}
+.guides .launch a{flex:1;padding:8px;font-size:14px}
+.guides .button.light{color:var(--deep)}
+@media(max-width:710px){.park-head{padding:14px}.park-head .tools{gap:7px}.park-head .logo{font-size:21px;gap:4px}.park-head .logo svg{width:32px}.park-head .toy{min-width:37px;height:38px;padding:0 9px;font-size:13px;gap:5px}.park-head .round{width:37px}.notebook span{display:none}.guides{grid-template-columns:1fr}.guides article{padding:14px}#timetable{padding:18px}}
+@media(max-width:370px){.park-head{padding:14px 9px}.park-head .tools{gap:5px}.park-head .logo{font-size:19px}.park-head .logo svg{width:26px}.park-head #guide svg{display:none}}
+@media(min-aspect-ratio: 11/6) and (min-width:800px){.hero{top:6%}}
+@media(max-height:735px) and (min-width:660px){.archipelago:not(.portrait) .hero{top:10.9%}.park-head{padding:12px 19px}}
+@media(max-height:650px){.portrait .hero h1{font-size:clamp(30px,5.2vh,36px)}.portrait .hero p{margin-top:6px;font-size:12px}.archipelago.portrait .hero{top:65px}}
+@media(max-height:680px){.portrait .hero p{display:none}.archipelago:not(.portrait) .hero{top:13%}.archipelago:not(.portrait) .hero h1{font-size:min(5.65cqw,8.3cqh)}.archipelago:not(.portrait) .hero p{margin:7px auto 0;font-size:13px}}
+@media(min-width:660px) and (max-width:920px){.archipelago:not(.portrait) .hero{top:13.8%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
+@media(max-width:659px){.archipelago:not(.portrait) .hero{top:14%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
+.guides .express{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0 -5px;padding:10px 11px;border:1px solid #eec54c;border-radius:8px;font-size:15px;font-weight:750;color:#57420c;background:#fff4c8}
+.guides .express:hover{background:#ffe083}

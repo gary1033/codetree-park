@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""Capture the offline website in an isolated Chromium profile."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys
+root=Path(__file__).resolve().parents[1]
+dest=root/'preview'
+dest.mkdir(exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(headless=True)
+    size=dict(width=1366,height=768)
+    record={} if '--shots' in sys.argv else dict(record_video_dir=root/'.checks'/'film',record_video_size=size)
+    ctx=b.new_context(viewport=size,offline=True,**record)
+    page=ctx.new_page()
+    page.set_default_timeout(4500)
+    page.on('pageerror',lambda e:print('ERROR:',e,flush=True))
+    video=page.video
+    def go(name,frag=''):
+        page.goto((root/(name+'.html')).as_uri()+frag)
+    def pause(ms=950):
+        page.wait_for_timeout(ms)
+    def shoot(name):
+        page.screenshot(path=dest/(name+'.png'))
+    def tap(css):
+        node=page.locator(css).first
+        node.hover()
+        pause(220)
+        node.click()
+        pause(210)
+        page.mouse.move(1334,681)
+    go('index')
+    page.locator('.ticket').first.wait_for()
+    pause(2120)
+    shoot('CodeTree-Park')
+    tap('#guide')
+    pause(1000)
+    tap('.guides .python .express')
+    page.locator('.region-map').wait_for()
+    pause(1400)
+    tap('[data-region="7"]')
+    pause(1550)
+    shoot('CodeTree-Python')
+    tap('.warm-link')
+    pause(1050)
+    tap('.lab-card details:nth-of-type(1) summary')
+    pause(1650)
+    tap('#nav [href="#atlas"]')
+    pause(500)
+    tap('.x-nav a[href="#routes"]')
+    pause(1040)
+    tap('[data-project="1"]')
+    pause(750)
+    tap('#p-1 .row a')
+    pause(2100)
+    shoot('CodeTree-Plan')
+    tap('.backhome')
+    pause(590)
+    tap('.course.cpp .plaque')
+    pause(1400)
+    tap('#nav [href="#atlas"]')
+    pause(1000)
+    tap('[data-region="8"]')
+    pause(1430)
+    shoot('CodeTree-CPP')
+    tap('a[href="#elective/godot"]')
+    pause(1800)
+    tap('a[data-show-group]')
+    pause(800)
+    tap('.x-nav a[href="#branches"]')
+    pause(630)
+    page.locator('#x-field').select_option('GIT')
+    pause(1530)
+    shoot('CodeTree-Fields')
+    tap('.x-nav a[href^="#atlas"]')
+    pause(1680)
+    ctx.close()
+    b.close()
+    if video:print(video.path())

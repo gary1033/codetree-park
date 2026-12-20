@@ -1,0 +1,18 @@
+# CS2023 knowledge areas. Original readings and suggested entry points, not an official course mapping.
+AL|演算法基礎|兩個方法都能算對，輸入變大時該如何選？|routes dp orchestrate|connect knapsack segment flow strings
+AR|計算機組織與架構|記憶體層級、資料表示和運算硬體如何影響程式？|linalg parallel memory|cacheline simd gpu mapping
+AI|人工智慧|模型如何學習、做決策與解讀資料？表現如何驗證？|pipeline torch vision language rl search rag eval|inference image linear
+DM|資料管理|如何從原始紀錄建立可查詢、可追溯、可復原的資料？|sql sheet documents warehouse columnar eventflow|database storage replica mapping
+FPL|程式語言原理|語法如何變成行為？型別、作用域與執行期各負責什麼？|syntax descriptors protocols decorators iterators|lexer parser ir concepts forwarding constexpr lua
+GIT|圖學與互動技術|程式如何產生畫面、聲音與即時反應？|scene game vision sound|transform raytrace shader physics godot audio
+HCI|人機互動|使用者能否理解狀態、操作介面並從錯誤中恢復？|desktop dashboard browser|qt mobile wasm
+MSF|數學與統計基礎|數學假設、數值精度和抽樣誤差會怎麼改變結論？|symbolic linalg optimize bootstrap timeseries simulate spatial|linear transform pid audio
+NC|網路與通訊|資料被分段、重送或延遲時，應用如何回應？|client socket api robot|network rpc serial ros
+OS|作業系統|程式如何取得、共用與歸還系統資源？|context memory parallel docker|files mapping pipes paging rtos
+PDC|平行與分散式運算|多個工作如何協作，在衝突或失敗後仍得到可解釋的結果？|schedule parallel distributed cluster eventflow|ordering futures channel coroutines stress openmp gpu replica
+SEC|安全防護|要怎麼降低輸入錯誤、資料外洩或資源使用不當的風險？|privacy api documents|diagnostic borrowing errors network
+SEP|專業責任與倫理|哪些資料不應留存？公開評估結果時，應如何交代偏差與未驗證範圍？|privacy pipeline eval notebook|stress inference cacheline matrix
+SDF|軟體開發基礎|如何把問題拆成函式、資料結構和可重複驗證的步驟？|iterators command extracthtml fixtures properties|ownership ranges errors unit files
+SE|軟體工程|如何讓團隊安全地修改、測試、交付和維護作品？|delivery double django tracking telemetry|package matrix modules tooling abi strategy unit
+SPD|特定平台開發|瀏覽器、行動裝置、板端與機器人各有哪些限制？|browser desktop sensor robot inference|button rtos ros mobile wasm godot
+SF|系統基礎|資料、運算、儲存和效能限制如何共同決定系統的行為？|memory parallel cache telemetry|arena cacheline paging simd network

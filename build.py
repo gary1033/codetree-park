@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+"""Build local learning pages or a separate, fully public GitHub Pages distribution."""
+import sys, io, zipfile, base64, json
+from pathlib import Path
+from html import escape
+sys.dont_write_bytecode=True
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/'src'))
+from pathways import make_data,LANGUAGES,PORTAL,uri
+from labs import bundle
+from site_config import PUBLIC
+
+def load(name):return (ROOT/'src'/name).read_text('utf-8-sig')
+def render(template,**fields):
+    for k,v in fields.items():
+        mark='/*'+k+'*/'
+        assert template.count(mark)==1
+        template=template.replace(mark,v)
+    return template
+
+FILES={'python':['week01.py','generate.py'],'cpp':['week01.cpp','generate.cpp','points.tsv']}
+def pack(track):
+    buf=io.BytesIO()
+    sources=[ROOT/'practice'/track/name for name in ['README.md',*FILES[track]]]
+    sources.extend(ROOT/'practice'/'data'/f for f in ['events.tsv','dirty.tsv'])
+    with zipfile.ZipFile(buf,'w') as z:
+        for f in sources:
+            info=zipfile.ZipInfo(f.name,date_time=(2026,12,20,0,0,0))
+            z.writestr(info,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+    return buf.getvalue()
+
+def card(data):
+    lang,track=data["lang"],data["track"]
+    url=track+'.html'
+    arrow='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
+    links=''.join(f'<a href="{url}#tree/{b["i"]}"><span>{b["tag"][-1] if 1<=b["i"]<=4 else b["tag"]}</span>{escape(b["name"])}{arrow}</a>' for b in data["branches"])
+    return f"""<article class="{track}"><h3>{lang}</h3>
+    <div class="route" role="group" aria-label="{lang} 景點">{links}</div>
+    <a class="express" href="{url}#atlas" aria-label="{lang} 探索分支">探索 60 個選修方向{arrow}</a>
+    <div class="launch"><a class="button primary" href="{url}" aria-label="{lang} 學習地圖">學習地圖</a>
+    <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
+
+def build():
+    tracks={t:make_data(t) for t in LANGUAGES}
+    output={}
+    page=load('page.html')
+    common=dict(CSS=load('site.css'),PARKCSS=load('park.css'),ART=load('park-art.js'),PARK=load('park.js'))
+    for track,data in tracks.items():
+        blob=pack(track)
+        output[f'practice/CodeTree-{track}.zip']=blob
+        labpack=bundle(data)
+        output[f'practice/CodeTree-{track}-electives.zip']=labpack
+        payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+        html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
+                    EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
+                    REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
+                    ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
+        html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
+        output[track+'.html']=html.encode()
+        print(track, len(data['weeks']), 'units,',len(data['res']),'resources')
+    logo=page[page.index('<a class="logo"'):page.index('<nav id="nav"')]
+    arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg>'
+    landing=render(load('portal.html'),**common,HOME=load('home.css'),
+                   LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,CARDS=''.join(map(card,tracks.values())))
+    output['index.html']=landing.replace('@@OBS@@',uri(PORTAL)).encode()
+    if PUBLIC:
+        from public_site import make_public
+        make_public(tracks,output,load,logo)
+    # The three HTML files contain their own art, controls, data and exercises.
+    # Keep the navigation relative for moving the whole park to another device.
+    portable=io.BytesIO()
+    with zipfile.ZipFile(portable,'w') as z:
+        for name in ('index.html','python.html','cpp.html'):
+            info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
+            z.writestr(info,output[name],compress_type=zipfile.ZIP_DEFLATED)
+    output['CodeTree-Park.zip']=portable.getvalue()
+    target=ROOT/'docs' if PUBLIC else ROOT
+    for name,content in output.items():
+        path=target/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        if not path.is_file() or path.read_bytes()!=content:
+            path.write_bytes(content)
+    print('Public site in docs/' if PUBLIC else 'Local site ready')
+    return tracks
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--pages',action='store_true',help='Create docs/ without any personal settings or notes.')
+    modes.add_argument('--notes',action='store_true',help='Create local worksheets only if none already exist.')
+    args=parser.parse_args()
+    tracks=build()
+    if args.notes:
+        from notes import publish
+        publish(tracks)

@@ -1,0 +1,16 @@
+#notebooks{width:min(500px,94vw);max-height:90svh;overscroll-behavior:contain;background:white;color:var(--ink);text-align:left;line-height:1.6;overflow-wrap:anywhere}
+#notebooks h2{font-size:21px}
+#notebooks .row{gap:10px}
+#notebooks p{color:var(--muted);font-size:15px;margin:14px 0}
+#notebooks .book-target{display:grid;background:var(--soft);color:var(--deep);border-radius:12px;padding:12px 16px;margin:14px 0}
+#notebooks .button{white-space:normal;text-align:center}
+#notebooks .primary{background:var(--main);color:white;border-color:var(--deep)}
+#notebooks .primary:not([href]){opacity:.55}
+#notebooks details{margin-top:16px}
+#notebooks summary,#notebooks .book-more a{color:var(--main);font-weight:650;cursor:pointer}
+#notebooks label{font-weight:600;font-size:14px}
+#notebooks input{display:block;width:100%;border:1px solid var(--line);padding:8px 11px;border-radius:10px;margin:4px 0 12px;background:#fff;color:var(--ink);font-size:16px;font-weight:400}
+#notebooks .book-more{border-top:1px solid var(--line);margin-top:18px;padding-top:13px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:14px}
+#book-status{display:block;font-size:14px;color:var(--main)}
+#book-status:not(:empty){margin-top:12px}
+@media(max-width:480px){#notebooks{padding:17px}#notebooks h2{font-size:18px}#notebooks p{font-size:14px}}

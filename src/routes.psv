@@ -1,0 +1,31 @@
+# track|title|project|topic ids
+python|讓每天的報表自動完成|把自製工作簿、PDF 和網頁樣本整合成有來源欄位與錯誤清單的報表工具。|command sheet documents extracthtml fixtures
+python|從零搭一個借書服務|完成一個本機 API、借閱資料庫和重複借閱失敗案例，交付可重跑的測試。|client sql api double privacy
+python|做一個即時網站|讓兩位讀者看到同一份更新，驗證慢連線、瀏覽器操作及快取過期。|django socket browser cache telemetry
+python|讓套件更容易維護|用同一資料介面串接轉換與驗證，替套件留下文件和回歸測試。|iterators decorators descriptors context protocols delivery
+python|研究並行程式的正確性|交付可重播的交錯案例，將事件順序、輸出、量測和適用限制逐項分開。|fixtures properties schedule parallel memory notebook
+python|建一條資料管線|從查詢進到分區彙總和重試，證明資料重送或工作中斷都不會重複計數。|warehouse columnar distributed eventflow orchestrate
+python|讓實驗可以被重現|把推導、數值誤差、取樣假設與模擬結果放進同一份可從頭執行的報告。|symbolic linalg optimize bootstrap simulate notebook
+python|做時空資料分析|用虛構站點的每日讀值製作地圖和趨勢儀表板，再評估逐日預測。|warehouse spatial timeseries dashboard
+python|部署一個影像模型|交付合成影像的基準、分類器、實驗紀錄和 CPU 推論差異檢查。|pipeline torch vision tracking inference
+python|做有引用的筆記問答|建立小型文字檢索器，讓每一個回答能回到原文，找不到證據時能明確拒答。|language search rag eval api
+python|打造可觀測的服務|把小型服務包成容器，模擬副本更換，從追蹤資料找出錯誤與延遲。|api privacy docker telemetry cluster
+python|做一個音樂分析工具|產生測試音、找頻譜峰值，再用桌面介面顯示結果與無法判斷的片段。|linalg sound desktop delivery
+python|設計遊戲與決策實驗|用小型場景測試移動、尋路、學習策略和原創視覺素材。|game routes rl scene
+python|練演算法與程式分析|整理路徑、排程和語法樹三個解題範例，附上反例、效能資料與測試策略。|routes dp syntax properties memory
+python|串接虛擬感測器|從穩定讀取開始，經訊息傳輸到顯示，測試重送、延遲和過期。|sensor robot eventflow dashboard
+cpp|寫一套現代泛型工具|產出小型範圍處理函式庫，交付約束、型別推導、編譯期測試與支援版本。|concepts forwarding ranges constexpr modules
+cpp|設計可重用的原生元件|交付有所有權說明、失敗契約、可替換策略與跨函式庫介面的小工具。|ownership borrowing errors strategy abi
+cpp|讓別人能建置你的專案|測試核心、安裝套件，讓獨立使用端在不同組態下重跑同一批驗收。|unit diagnostic package matrix
+cpp|準備演算法競賽|每題先寫小型對照解，保留最小失敗輸入，再完成可量測的大型版本。|connect knapsack segment flow strings
+cpp|從作業系統到儲存引擎|從位元組解碼、頁面替換到分段合併，完成可重播的小型鍵值儲存。|files mapping paging arena storage
+cpp|驗證多執行緒工具|建立可關閉的有界工作佇列，交付可見性說明、測試紀錄和假共享實驗。|ordering futures channel stress cacheline
+cpp|串接本機網路服務|從本機管道到訊息串流與 RPC，再比較回呼與協程的取消流程。|pipes network coroutines rpc
+cpp|理解資料庫與分散式系統|對照檔案、查詢與複寫三種狀態，交付模擬事件紀錄和正確性限制。|mapping database storage replica
+cpp|量測 CPU 與 GPU 效能|以相同資料、誤差標準和計時邊界，量測純量、向量化與多核心版本，GPU 可選實機。|linear cacheline simd openmp gpu
+cpp|做原生影像分析|建立邊緣偵測與推論介面，保留參考輸出、錯誤上限和原生效能紀錄。|linear image simd inference
+cpp|寫自己的小型渲染器|產生相機與測試畫面，比較光線追蹤和光柵化對同一場景的處理。|linear transform raytrace shader
+cpp|替 Godot 寫原生擴充|將模擬核心封裝為可測試函式庫，再接成引擎能載入和調整的節點。|ownership transform physics package godot
+cpp|跨平台桌面與音訊|先合成離線訊號，建立桌面顯示工具，再把同一運算核心延伸到網頁與行動平台。|audio qt abi wasm mobile
+cpp|從感測器到機器人|用假時鐘與封包模擬建立資料流，測試排程、回授響應和虛擬節點。|button serial rtos pid ros
+cpp|寫直譯器與開發工具|從文字、語法樹到中介指令。再選擇做靜態報告或可替換的腳本規則。|lexer parser ir tooling lua

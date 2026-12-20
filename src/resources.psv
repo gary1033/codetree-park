@@ -1,0 +1,127 @@
+# id|類別|語言|來源|標題|使用提示|網址
+objects|教材|英文|Ned Batchelder|Facts and Myths about Python Names and Values|先畫名稱指向物件的箭頭，再看函式引數和原地修改的例子。|https://nedbatchelder.com/text/names.html
+pointers|影片|中文|臺大開放式課程|程式設計 08．Pointers|用紙筆追蹤位址與解參考。遇到指標時，先問所指物件是否還活著。|yt:Ok2Jz02hAuk
+files|影片|中文|臺大開放式課程|程式設計 13．C++ 字串、檔案與標頭檔|以讀一行文字為目標，先看字串與檔案輸入段，再整理宣告與定義的位置。|yt:0YytVHpTx0g
+raiiv|影片|英文|CppCon · Andre Kostur|Back to Basics: RAII in C++|追蹤正常離開和提早返回兩條路徑，記下哪個物件會負責釋放資源。|yt:Rfu06XAhx90
+gen|影片|中文|彭彭的課程|Python 生成器 Generator 基礎使用|在每次 yield 前加入輸出，觀察呼叫端什麼時候才要求下一筆。|yt:x6MNOSRY5EM
+deco|影片|中文|彭彭的課程|Python 裝飾器基本篇|先手動包一層計時函式，再改為 @ 語法，對照回傳值是否保留。|yt:qc8hsxAK270
+unit|影片|英文|Harvard CS50P|Week 5 · Unit Tests|看 assert 和 pytest 範例，刻意寫錯一次，確認測試能抓到錯誤。|https://cs50.harvard.edu/python/weeks/5/
+io|影片|英文|Harvard CS50P|Week 6 · File I/O|選讀 with 與 CSV 段。用含逗號的欄位比較手動切字串和 CSV 解析器。|https://cs50.harvard.edu/python/weeks/6/
+oop|影片|英文|Harvard CS50P|Week 8 · Object-Oriented Programming|從 class、物件到 property，找出哪些條件應該在建構時就保證。|https://cs50.harvard.edu/python/weeks/8/
+extras|影片|英文|Harvard CS50P|Week 9 · Et Cetera|挑 Type Hints、Argparse 與 Generators 三段，整理成可測試的小函式。|https://cs50.harvard.edu/python/weeks/9/
+dbg|影片|英文|MIT Missing Semester|Debugging and Profiling|先練重現、斷點和呼叫堆疊，再看量測程式耗時的例子。部分示範用 Unix 工具。|https://missing.csail.mit.edu/2020/debugging-profiling/
+git|影片|英文|MIT Missing Semester|Version Control (Git)|先理解提交形成的有向圖，再對照 branch 和 merge 的操作。|https://missing.csail.mit.edu/2020/version-control/
+meta|影片|英文|MIT Missing Semester|Metaprogramming|挑 Build Systems 和 Continuous Integration 段，想想何時需要重新建置。|https://missing.csail.mit.edu/2020/metaprogramming/
+array|影片|英文|MIT 6.006|Lecture 2 · Data Structures and Dynamic Arrays|畫出容量擴張的過程，區分一次最壞成本與多次操作的攤銷成本。|mit:2-data-structures-and-dynamic-arrays
+hash|影片|英文|MIT 6.006|Lecture 4 · Hashing|把兩個鍵放進同一個桶，說明發生碰撞時要額外做什麼。|mit:4-hashing
+heap|影片|英文|MIT 6.006|Lecture 8 · Binary Heaps|手算一次插入與移除，觀察堆頂元素能提供哪些資訊。|mit:8-binary-heaps
+bfs|影片|英文|MIT 6.006|Lecture 9 · Breadth-First Search|按層記錄佇列與前驅節點，推導無權圖的最短步數。|mit:9-breadth-first-search
+dp|影片|英文|MIT 6.006|Lecture 15 · Dynamic Programming I|先讀 SRTBOT 的設計步驟，再照做一題爬樓梯，特別標出基底條件。|mit:15-dynamic-programming-part-1-srtbot-fib-dags-bowling
+threadv|影片|英文|Corey Schafer|Python Threading Tutorial|先看 join，再看 ThreadPoolExecutor。等待的示例不能直接推論 CPU 密集型工作。|yt:IEEhzQoKtQU
+processv|影片|英文|Corey Schafer|Python Multiprocessing Tutorial|比較逐筆和批次提交。Windows 練習要把入口放進 __main__ 保護區。|yt:fKl2JW_qrso
+ccv|影片|英文|CppCon · David Olsen|Back to Basics: C++ Concurrency|整理執行緒何時開始、何時結束，標出哪幾次存取需要同步。|yt:8rEGu20Uw4g
+pdv|影片|中文|彭彭的課程|Pandas 資料分析．DataFrame 雙維度資料|辨認列索引、欄名和欄位型別，再用自己的實驗紀錄建立表格。|yt:Krj-50BNo9E
+filterv|影片|中文|彭彭的課程|Pandas 資料分析．篩選資料|用兩個條件篩出成功但執行過慢的測試，檢查遮罩中的缺值。|yt:w-V7zvsBlZw
+mlv|影片|中文|臺大 · 李宏毅|機器學習 2021．機器學習任務攻略|對照訓練表現與未見資料的表現，區分模型擬合不足和過擬合。|yt:WeHM2xpYQpw
+mlnt|影片|中文|臺大 · 李宏毅|Machine Learning 2021 Spring 課程與投影片|選 Introduction 中文影片與 HW1 回歸說明，先寫出輸入、預測目標及損失。|https://speech.ee.ntu.edu.tw/~hylee/ml/2021-spring.php
+obj|文件|繁體中文|Python 3.13|類別、名稱與物件|讀 9.1、9.2，再讀迭代器與產生器。畫出兩個名稱共用一個物件的情形。|py:tutorial/classes
+copy|文件|繁體中文|Python 3.13|copy．淺層與深層複製|用巢狀串列區分指派、複製外層、遞迴複製。別只比較最外層的身分。|py:library/copy
+ctrl|文件|繁體中文|Python 3.13|函式引數與控制流程|跳到預設引數、關鍵字引數、lambda。試著讓同一函式連續被呼叫兩次。|py:tutorial/controlflow
+collect|文件|繁體中文|Python 3.13|collections．Counter、deque 與 defaultdict|對照計數、分組與兩端進出的需求選容器，注意鍵不存在時的行為。|py:library/collections
+pio|文件|繁體中文|Python 3.13|讀寫檔案與輸出格式|看 7.2 的 with、逐行處理和編碼指定。用含中文的檔名與內容測一次。|py:tutorial/inputoutput
+sort|文件|繁體中文|Python 3.13|排序技法|用 key 實作多欄位排序，觀察同鍵時原始次序如何保留。|py:howto/sorting
+err|文件|繁體中文|Python 3.13|錯誤與例外|練習只攔截可處理的錯誤，分開記錄格式錯誤與檔案開啟失敗。|py:tutorial/errors
+test|文件|繁體中文|Python 3.13|unittest．單元測試框架|從基本範例開始，使用 assertEqual 與 assertRaises 檢查結果及失敗方式。|py:library/unittest
+thread|文件|繁體中文|Python 3.13|threading．Lock、Event 與 Thread|找出 Lock 保護的資料與 Event 傳達的條件。留意 GIL 和自由執行緒版本的差異。|py:library/threading
+queue|文件|繁體中文|Python 3.13|queue．同步佇列|對照 get、task_done、join 和 3.13 的 shutdown，列出每件工作何時算完成。|py:library/queue
+future|文件|繁體中文|Python 3.13|concurrent.futures．平行任務|看兩種 Executor、Future.result 和死結範例。確認例外在何處被觀察。|py:library/concurrent.futures
+async|文件|英文|Python 3.13|Coroutines and Tasks|對照直接 await 和 TaskGroup，分別試一次逾時與取消。|py:library/asyncio-task
+heapq|文件|繁體中文|Python 3.13|heapq．堆積佇列|使用 3.13 的最小堆實作固定大小的前 k 名，比較 nlargest。|py:library/heapq
+sub|文件|繁體中文|Python 3.13|subprocess．子行程管理|先看 run、capture_output、timeout、check。用引數清單傳入執行檔路徑。|py:library/subprocess
+timing|文件|繁體中文|Python 3.13|timeit．量測短程式|拆開準備和執行時間，保留每次量測數列並交代回收機制的影響。|py:library/timeit
+arg|文件|繁體中文|Python 3.13|argparse．命令列參數|完成必要檔名、整數選項與說明文字，故意送入不合法值。|py:library/argparse
+data|文件|繁體中文|Python 3.13|dataclasses．資料類別|比較 frozen、default_factory 與一般建構函式。思考巢狀可變欄位的影響。|py:library/dataclasses
+dis|文件|繁體中文|Python 3.13|dis．Python 位元組碼|用 dis.dis 觀察一個迴圈。只比較自己的 CPython 版本，指令並非跨版本契約。|py:library/dis
+prof|文件|繁體中文|Python 3.13|cProfile 與 pstats|先依累積時間排序，再檢查函式自身耗時，逐一排除瓶頸。|py:library/profile
+csv|文件|繁體中文|Python 3.13|csv．表格資料讀寫|看 DictReader 與 newline 參數，對缺欄、引號、空字串各造一筆資料。|py:library/csv
+venv|文件|繁體中文|Python 3.13|虛擬環境與套件|為資料分析分支建立獨立環境，記錄直譯器和套件版本。|py:tutorial/venv
+types|文件|繁體中文|Python 3.13|typing．靜態型別提示|讀 Protocol 與 Callable。用兩個符合相同介面的實作代換測試。|py:library/typing
+pytest|文件|英文|pytest|Parametrizing Tests|讓一份測試套用多組輸入和期望值，以容易辨認的名稱標示邊界案例。|https://docs.pytest.org/en/stable/how-to/parametrize.html
+starttest|文件|英文|pytest|Get Started|從第一個會失敗的 assert 開始，讀完失敗訊息再修正。需要另裝 pytest。|https://docs.pytest.org/en/stable/getting-started.html
+ref|教材|英文|LearnCpp|Lvalue references|比較值複製和參考別名，畫出被參考物件和參考本身的生命週期。|lc:lvalue-references
+const|教材|英文|LearnCpp|Pass by const lvalue reference|以大容器和小整數比較傳值與唯讀借用，思考誰有權修改資料。|lc:pass-by-const-lvalue-reference
+move|教材|英文|LearnCpp|Smart pointers and move semantics|追蹤擁有權轉移，說明為什麼兩個物件同時負責刪除同一資源會出錯。|lc:introduction-to-smart-pointers-move-semantics
+des|教材|英文|LearnCpp|Destructors|在解構時輸出訊息，確認區域物件在何時被銷毀。|lc:destructors
+iter|教材|英文|LearnCpp|Introduction to Iterators|從 begin 到 end 手動走訪，找出新增元素可能使迭代器失效的時機。|lc:introduction-to-iterators
+lambda|教材|英文|LearnCpp|Introduction to Lambdas|用 lambda 寫排序比較器，測試兩個元素等值時的結果。|lc:introduction-to-lambdas-anonymous-functions
+tmpl|教材|英文|LearnCpp|Function templates|把兩個僅差型別的統計函式改成模板，列出型別必須支援的操作。|lc:function-templates
+guide|文件|英文|C++ Core Guidelines|資源管理與並行準則|用頁內搜尋找 R.1、F.16、CP.20、CP.42。每次只挑一條審查目前程式。|https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines
+umap|文件|英文|cppreference|std::unordered_map|檢查 find、contains 和 operator[] 的差異，注意查詢可能意外新增鍵。|cpp:container/unordered_map
+csort|文件|英文|cppreference|std::ranges::sort|看 projection 與比較器範例，再寫一個含同分判定的排序。|cpp:algorithm/ranges/sort
+parse|文件|英文|cppreference|std::from_chars|同時檢查 ec 和 ptr，區分超出範圍、完全無法解析與只轉換前綴。|cpp:utility/from_chars
+pq|文件|英文|cppreference|std::priority_queue|先觀察預設堆頂，再換比較器。把相同優先權的先後順序寫入鍵。|cpp:container/priority_queue
+wait|文件|英文|cppreference|std::condition_variable::wait|讀有謂詞的多載，畫出釋放鎖、等待、重新取得鎖和再次檢查條件的順序。|cpp:thread/condition_variable/wait
+jthread|文件|英文|cppreference|std::jthread|閱讀解構與 request_stop 的語意，確認被喚醒的工作者何時觀察停止請求。|cpp:thread/jthread
+lock|文件|英文|cppreference|std::lock_guard|確定 RAII 鎖的作用域涵蓋整段讀取與修改，避免建立無名稱的暫時物件。|cpp:thread/lock_guard
+clock|文件|英文|cppreference|std::chrono::steady_clock|用單調時鐘計算時間差，記錄單位，避免把輸出與配置混入核心計時。|cpp:chrono/steady_clock
+mingw|文件|英文|VS Code|GCC on Windows with MinGW|先檢查現有 g++ 與 GDB，再參考編譯和中斷點設定。已有工具鏈就不必重裝。|https://code.visualstudio.com/docs/cpp/config-mingw
+pdebug|文件|英文|VS Code|Python Debugging|選正確的直譯器，練習條件中斷點、監看變數與逐步執行。|https://code.visualstudio.com/docs/python/debugging
+cdebug|文件|英文|VS Code|Debug C++|以含除錯資訊的執行檔練習查看呼叫堆疊與區域變數。|https://code.visualstudio.com/docs/cpp/cpp-debug
+cmake|文件|英文|CMake|3.29.2 · Adding a Library|讀官方原始教材的 Step 2，把可重用程式碼抽成 library，在執行目標上宣告連結。|https://github.com/Kitware/CMake/blob/v3.29.2/Help/guide/tutorial/Adding%20a%20Library.rst
+gtest|文件|英文|GoogleTest|GoogleTest Primer|讀 TEST 與 assertions，分辨 EXPECT 和 ASSERT 對後續檢查的影響。|https://google.github.io/googletest/primer.html
+ci|文件|簡體中文|GitHub Docs|使用 GitHub Actions 建置與測試 Python|讀範例並畫出 checkout、環境與測試的依賴。練習只需本機草稿，不必發布。|https://docs.github.com/zh/actions/tutorials/build-and-test-code/python
+extract|教材|英文|Martin Fowler|Extract Function|挑選一段同時處理輸入與統計的程式，抽出可以只給資料就測試的函式。|https://refactoring.com/catalog/extractFunction.html
+list|教材|繁體中文|Hello 演算法|4.3 串列|選擇目前學習語言的範例，對照隨機存取、擴張與中間插入。|ha:chapter_array_and_linkedlist/list
+map|教材|繁體中文|Hello 演算法|6.1 雜湊表|從鍵值對和桶索引開始，列出碰撞情境，對照平均與最壞成本。|ha:chapter_hashing/hash_map
+topk|教材|繁體中文|Hello 演算法|8.3 Top-k 問題|比較全排序、部分選取與維護大小為 k 的堆。先定義相同分數如何排序。|ha:chapter_heap/top_k
+walk|教材|繁體中文|Hello 演算法|9.3 圖的走訪|手畫有環圖，逐步標示 BFS 與 DFS 的已造訪集合。|ha:chapter_graph/graph_traversal
+dpt|教材|繁體中文|Hello 演算法|14.1 初探動態規劃|先列出遞迴樹上的重複子問題，再轉成記憶化與由下而上的解法。|ha:chapter_dynamic_programming/intro_to_dynamic_programming
+table|文件|英文|pandas|Read and write tabular data|用 read_csv 讀取資料，檢查 shape、dtypes、空值和寫出後的索引。|https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html
+agg|文件|英文|pandas|Calculate summary statistics|找 groupby 和 agg 範例，先手算一個小分組再核對整張表。|https://pandas.pydata.org/docs/getting_started/intro_tutorials/06_calculate_statistics.html
+numpy|文件|英文|NumPy|Broadcasting|在執行前寫出陣列形狀，逐軸比較維度，特別注意結果過大的情況。|https://numpy.org/doc/stable/user/basics.broadcasting.html
+pitfall|文件|英文|scikit-learn|Common pitfalls and recommended practices|重點讀資料洩漏和 Pipeline。檢查前處理器到底在哪些資料上 fit。|https://scikit-learn.org/stable/common_pitfalls.html
+cv|文件|英文|scikit-learn|Cross-validation|依樣本是否同群、是否依時間排列選擇驗證方式。保留最後的測試集。|https://scikit-learn.org/stable/modules/cross_validation.html
+dummy|文件|英文|scikit-learn|DummyClassifier|先建立忽略特徵、總猜多數類別的比較基準，檢查分數是否真的改善。|https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html
+iris|文件|英文|scikit-learn|load_iris|直接載入內建鳶尾花資料。看清特徵數量和類別名稱，再切分資料。|https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_iris.html
+plt|文件|英文|Matplotlib|Quick start guide|參考 fig 與 ax 範例，標清楚座標單位，保留畫圖用的原始表格。|https://matplotlib.org/stable/users/explain/quick_start.html
+bind|文件|英文|pybind11|First steps|先弄懂 PYBIND11_MODULE 和第一個函式。原生擴充需要相容的建置工具鏈。|https://pybind11.readthedocs.io/en/stable/basics.html
+stl|文件|英文|pybind11|STL containers|留意 Python 容器與 STL 互轉的複製成本，先量測端到端時間。|https://pybind11.readthedocs.io/en/stable/advanced/cast/stl.html
+bench|文件|英文|Google Benchmark|User Guide|挑看迭代次數、重複量測與防止編譯器消去結果。架設框架列為延伸。|https://github.com/google/benchmark/blob/main/docs/user_guide.md
+tutor|互動|英文|Python Tutor|逐步觀察變數與物件|貼上自己寫的十行以內範例，逐步核對物件箭頭。線上工具只放可公開的練習碼。|https://pythontutor.com/
+godbolt|互動|英文|Compiler Explorer|C++ 原始碼與組合語言對照|選同一個編譯器比較 -O0、-O2，檢查迴圈和函式呼叫。僅用公開練習碼。|https://godbolt.org/
+gitlab|互動|繁體中文|Learn Git Branching|Git 分支互動練習|完成基礎篇的提交、分支和合併，再說明 HEAD 指向哪裡。|https://learngitbranching.js.org/?locale=zh_TW
+visual|互動|簡體中文|VisuAlgo|二元堆積視覺化|用五個數字建立堆積，逐步檢查陣列與樹節點位置。|https://visualgo.net/zh/heap
+sum|習題|英文|LeetCode 1|Two Sum|先寫雙迴圈，再改成一次掃描。用兩個相同值測試有沒有重用同一個索引。|leet:two-sum
+kfreq|習題|英文|LeetCode 347|Top K Frequent Elements|對照先統計再排序和使用堆積兩種做法，區分總資料量與相異鍵數。|leet:top-k-frequent-elements
+islands|習題|英文|LeetCode 200|Number of Islands|把格子視為節點，確認四方向相連與對角線的差別。|leet:number-of-islands
+stairs|習題|英文|LeetCode 70|Climbing Stairs|從畫遞迴樹開始，再以兩個滾動變數保存狀態。|leet:climbing-stairs
+progit|書籍|繁體中文|Scott Chacon、Ben Straub|Pro Git 第二版|線上全文。從第 2 章檢查變更與第 3 章分支開始，其他章節按需查閱。|https://git-scm.com/book/zh-tw/v2
+fluent|書籍|英文|Luciano Ramalho|Fluent Python, 2nd ed.|作者網站提供補充材料。書中優先讀第 6 章物件參考、第 17 章迭代器與生成器。|https://www.fluentpython.com/
+ep|書籍|英文|Brett Slatkin|Effective Python, 3rd ed.|依作者列的主題挑函式、迭代與測試，每次只拿一項建議套用到自己的程式。|https://effectivepython.com/
+tour|書籍|英文|Bjarne Stroustrup|A Tour of C++, 3rd ed.|以 C++20 為主，先看物件生命週期與資源管理，再看容器與演算法。|https://www.stroustrup.com/tour3.html
+emc|書籍|英文|Scott Meyers|Effective Modern C++|聚焦 C++11、14 的型別推導、智慧指標、移動語意。新語法另查 C++20 文件。|https://www.aristeia.com/EMC++.html
+ccbook|書籍|英文|Anthony Williams|C++ Concurrency in Action, 2nd ed.|先看第 2 到 4 章的執行緒、共享資料與同步，再讀第 5 章記憶體模型。|https://www.manning.com/books/c-plus-plus-concurrency-in-action-second-edition
+cmake1|文件|英文|CMake|3.29.2 · A Basic Starting Point|從 Step 1 的 add_executable 和指定語言標準開始。比較建置目錄與原始碼目錄。|https://github.com/Kitware/CMake/blob/v3.29.2/Help/guide/tutorial/A%20Basic%20Starting%20Point.rst
+knn|文件|英文|scikit-learn|KNeighborsClassifier|看 n_neighbors 和 predict。畫一個三點的例子，解釋特徵尺度為何影響鄰居。|https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html
+conf|文件|英文|scikit-learn|confusion_matrix|確認列是真實類別、欄是預測類別，再核對總和與答對筆數。|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html
+split|文件|英文|scikit-learn|train_test_split|測試固定 random_state 與 stratify，檢查切分後的索引和類別比例。|https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
+defaults|影片|英文|Corey Schafer|Mutable Default Arguments|先預測連續兩次省略參數時清單如何改變，再看預設值建立時機。|yt:_JGmemuINww
+asyncv|影片|英文|Socratica|AsyncIO, await, and async|追蹤一個任務交還控制權的時刻。影片用來建立直覺，實作時以目前的 TaskGroup 文件為準。|yt:K56nNuBEd0c
+moving|影片|英文|CppCon · Nicolai Josuttis|Back to Basics: Move Semantics|先看值類別與移動建構。暫停在 std::move 的範例，找出真正取得資源的物件。|yt:Bt3zcJZIalk
+templates|影片|英文|CppCon · Dan Saks|Back to Basics: Function and Class Templates|先看函式模板推導，再試著從一個型別不相容的呼叫讀懂錯誤訊息。|yt:LMP_sxOaz6g
+layout|影片|英文|CppCon · Vittorio Romeo|Practical Data-Oriented Design in C++|先列出迴圈實際讀取哪些欄位，設計兩種記憶體布局。用自己的量測檢驗推論。|yt:SzjJfKHygaQ
+vec|教材|英文|LearnCpp|Introduction to std::vector|先用大括號建容器，再比較傳值與參考時元素是否共用。|lc:introduction-to-stdvector-and-list-constructors
+resize|教材|英文|LearnCpp|Vector resizing and capacity|把 size、capacity 和保留空間畫成三欄。思考擴張何時使原本的參考失效。|lc:stdvector-resizing-and-capacity
+unique|教材|英文|LearnCpp|std::unique_ptr|觀察移交擁有權前後的指標，辨別借用、回傳和轉移。|lc:stdunique_ptr
+strview|教材|英文|LearnCpp|Introduction to std::string_view|找出字元實際放在哪個字串，判斷可安全借用到哪裡。|lc:introduction-to-stdstring_view
+vector|文件|英文|cppreference|std::vector|查看 Iterator invalidation 表與 reserve，找出哪幾種操作會使元素位址失效。|cpp:container/vector
+span|文件|英文|cppreference|std::span|借用一段連續資料時一併傳入長度，確認底層容器仍存活且沒有重新配置。|cpp:container/span
+mref|文件|英文|cppreference|std::move|看回傳型別及範例，區分轉型與真正的移動操作。|cpp:utility/move
+nth|文件|英文|cppreference|std::nth_element|找出切分點兩邊滿足的條件。若最後需要穩定的名次，對入選元素再排序。|cpp:algorithm/nth_element
+atomic|文件|英文|cppreference|std::atomic::fetch_add|觀察回傳的是更新前的值。檢查多個共享欄位的關係是否也能由單次加法保護。|cpp:atomic/atomic/fetch_add
+reduce|文件|英文|cppreference|std::reduce|讀運算重新分組的規則，考慮浮點捨入誤差如何改變結果。|cpp:algorithm/reduce
+pkg|教材|英文|Python Packaging Authority|Packaging Python Projects|只實作目錄、pyproject.toml 和本機建置，檢查成品內容即可，無須上傳。|https://packaging.python.org/en/latest/tutorials/packaging-projects/
+path|文件|繁體中文|Python 3.13|pathlib．檔案路徑|用 Path 組合路徑、尋找輸入檔，再測試含中文和空格的目錄。|py:library/pathlib
+log|文件|繁體中文|Python 3.13|logging．日誌記錄|將診斷訊息與工具正式輸出分開，先選擇適當的紀錄等級。|py:library/logging
+json|文件|繁體中文|Python 3.13|json．編碼與解碼|讀 dump、load 和 ensure_ascii，用繁體中文報表測試寫出後再讀回。|py:library/json
+aq|文件|繁體中文|Python 3.13|asyncio 佇列|練習使用 maxsize、join 與 task_done，釐清從佇列取出工作和工作完成的差異。|py:library/asyncio-queue

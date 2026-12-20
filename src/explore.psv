@@ -1,0 +1,220 @@
+# key|kind|language|publisher|title|reading tip|url
+# 先找講者的例題，再把輸入換成自己的測資。
+webdj|影片|英文|Harvard CS50W|Django|追蹤一個網址經路由、檢視函式到範本的過程，改用自己的欄位重做。|https://cs50.harvard.edu/web/weeks/3/
+websql|影片|英文|Harvard CS50W|SQL, Models, and Migrations|先畫兩張表的關係，再比較查詢語句與模型操作。|https://cs50.harvard.edu/web/weeks/4/
+webtest|影片|英文|Harvard CS50W|Testing, CI/CD|聚焦測試隔離與自動化工作流程。先在本機重跑相同檢查。|https://cs50.harvard.edu/web/weeks/7/
+webscale|影片|英文|Harvard CS50W|Scalability and Security|從負載分配、快取與資料保護選一節，提出一個能量測的取捨。|https://cs50.harvard.edu/web/weeks/8/
+regv|影片|英文|Harvard CS50P|Regular Expressions|對照搜尋、完整比對和分組，試著處理含非 ASCII 字元的文字。|https://cs50.harvard.edu/python/weeks/7/
+sqrel|影片|英文|Harvard CS50 SQL|Relating|先猜內連接和左連接各留下幾列，再執行查詢。|https://cs50.harvard.edu/sql/weeks/1/
+sqopt|影片|英文|Harvard CS50 SQL|Optimizing|比較有無索引的查詢計畫，也記下寫入成本。|https://cs50.harvard.edu/sql/weeks/5/
+aisearch|影片|英文|Harvard CS50 AI|Search|對同一小迷宮手算 BFS、成本搜尋與 A* 第一次分歧。|https://cs50.harvard.edu/ai/weeks/0/
+aiunc|影片|英文|Harvard CS50 AI|Uncertainty|先畫事件和條件，再看條件機率與取樣的段落。|https://cs50.harvard.edu/ai/weeks/2/
+aiopt|影片|英文|Harvard CS50 AI|Optimization|比較區域最小值和全域最小值，再讓初始解刻意不同。|https://cs50.harvard.edu/ai/weeks/3/
+ailearn|影片|英文|Harvard CS50 AI|Learning|找出監督式學習與強化學習各自拿到的回饋。|https://cs50.harvard.edu/ai/weeks/4/
+ainn|影片|英文|Harvard CS50 AI|Neural Networks|用紙筆標每層張量形狀及反向傳播方向，留意訓練與推論差異。|https://cs50.harvard.edu/ai/weeks/5/
+aitext|影片|英文|Harvard CS50 AI|Language|從詞表示進到注意力，試比較改動一句話的前文如何影響後文。|https://cs50.harvard.edu/ai/weeks/6/
+genv|影片|中文|臺大 · 李宏毅|生成式人工智慧導論 2024|先看生成模型如何生成內容、模型評估與檢索的課程，再用一組小問題找出失敗原因。|https://speech.ee.ntu.edu.tw/~hylee/genai/2024-spring.php
+linalg|影片|英文|MIT 18.06 · Gilbert Strang|Linear Algebra · Video Lectures|矩陣乘法先看第 3 講，最小平方法看第 16 講。畫出輸入與輸出的維度。|https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/video_galleries/video-lectures/
+dbv|影片|英文|CMU 15-445|Relational Model & Algebra|試著用選取、投影和連接三個動作描述一條 SQL 查詢。|yt:APqWIjtzNGE
+ostep|教材|英文|University of Wisconsin–Madison|Operating Systems · Three Easy Pieces|按問題跳讀虛擬化、並行及持久化章節，配合課後小型模擬。|https://pages.cs.wisc.edu/~remzi/OSTEP/
+perfvid|影片|英文|MIT 6.172|Performance Engineering of Software Systems|優先看 Bentley rules、向量化與快取。講解使用 C，可移植量測方法。|https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/video_galleries/lecture-videos/
+gamesv|影片|簡體中文|GAMES101 · 閆令琪|現代電腦圖學入門|用課程頁的錄影與投影片，先學向量、變換、光柵化，再選光線追蹤。|https://games-cn.org/intro-graphics/
+memv|影片|英文|Harvard CS50x|Memory|跟著 C 範例畫出位址、儲存空間和檔案位元組。寫現代程式時另考慮所有權。|https://cs50.harvard.edu/x/weeks/4/
+graphv|影片|英文|MIT 6.006|Introduction to Algorithms · Lecture Videos|優先看第 9 至 14 講的圖與路徑，或第 15 至 18 講的動態規劃。|https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/video_galleries/lecture-videos/
+dsv|影片|中文|陽明交大開放式課程 · 彭文志|資料結構|對照同一組數列在樹和堆積中的變化，記下時間與空間代價。|https://ocw.nycu.edu.tw/?p=83453&post_type=course_page
+osv|影片|中文|陽明交大開放式課程 · 曹孝櫟|作業系統設計與實作|先挑行程或記憶體主題。只做使用者空間的模擬，不需修改核心。|https://ocw.nycu.edu.tw/?p=84078&post_type=course_page
+conceptv|影片|英文|CppCon · Nicolai Josuttis|Back to Basics · Concepts in C++|先對不滿足約束的呼叫猜錯誤訊息，再加上 requires 重編。|yt:jzwqTi7n-rg
+cmakev|影片|英文|CppCon · Bret Brown|CMake Doesn't Have to Be Painful|試把全域的設定改成各個目標自己的依賴和旗標。|yt:NDfTwOvWIao
+errorv|影片|英文|CppCon · Phil Nash|Modern C++ Error Handling|從呼叫端比較錯誤傳遞。用到 expected 時先確認 C++23 標準庫支援。|yt:n1sJtsjbkKo
+gamev|影片|英文|CppCon · Michael Price|A Game Developer Tutorial|先看畫面更新、輸入與資源的分工，縮成一個可測試操作。|yt:TIXf24aUmA0
+corov|影片|英文|CppCon · Andreas Fertig|C++20’s Coroutines for Beginners|停在第一次暫停的位置，標記函式區域資料還由誰持有。|yt:8sEe-4tig_A
+asmv|影片|英文|CppCon · Matt Godbolt|What Has My Compiler Done for Me Lately?|把一個小例子貼到 Compiler Explorer，比較相同目標下的最佳化等級。|yt:bSkpMdDe4g4
+executv|影片|英文|CppCon · Eric Niebler|A Tour of C++ Executors · Part 1|分辨排程、完成與錯誤傳遞。這場談的是設計概念，介面以手邊函式庫為準。|yt:xLboNIf7BTg
+scrapev|影片|中文|彭彭的課程|Python 網路爬蟲基本教學|專看 HTML 結構和擷取欄位的做法，改用自存範例頁練習。|yt:9Z9xKWfNo7k
+flaskv|影片|中文|彭彭的課程|Flask 網站基礎架構與快速開始|畫出瀏覽器送出請求到伺服器送回內容的流程，再對照自己的路由。|yt:UdRxvHVXTxA
+mysqlv|影片|中文|彭彭的課程|Python 建立連線與新增資料|認識連線與交易的責任，練習可以改在本機 SQLite。兩者的參數語法不同。|yt:C5Jcj9uLL2A
+pygamev|影片|英文|Clear Code|The Ultimate Introduction to Pygame|挑遊戲迴圈、精靈與碰撞段落。用色塊和原創關卡即可練習。|yt:AY9MnQ4x3zk
+tkv|影片|中文|Proladon|Python GUI · Tkinter 建立基本視窗|把畫面更新、回呼和程式進入事件迴圈的順序記下來。|yt:_wXmXBpCAfc
+hypv|影片|英文|Zac Hatfield-Dodds|Introduction to Property Based Testing|比較手填案例與自動縮小反例，先寫出應該一直成立的性質。|yt:6Hdn8hBw_Gs
+rosv|影片|英文|Aleksandar Haber|ROS 2 Jazzy · Turtlesim Simulation|先看模擬器和節點如何通訊，再換成自己的虛擬輸入。|yt:k3NHSOq64xc
+pyiter|文件|繁體中文|Python 文件|疊代工具 itertools|以 islice 截取有限資料，再檢查 groupby 只合併相鄰資料的行為。|py:library/itertools
+pydesc|文件|中文|Python HOWTO|Descriptor 使用指南|先看 Managed attributes，再追蹤實例和類別分別讀屬性時的呼叫。|py:howto/descriptor
+pyfun|文件|繁體中文|Python 文件|functools · wraps 與快取|先讀 wraps，接著測試 lru_cache 的鍵和生命週期。|py:library/functools
+pyctx|文件|繁體中文|Python 文件|contextlib · 情境管理器|讀 contextmanager 和 ExitStack，追蹤例外離開時的清理順序。|py:library/contextlib
+mypy|文件|英文|mypy|Protocols and structural subtyping|比較顯式繼承與只滿足所需方法的物件，實測型別檢查結果。|https://mypy.readthedocs.io/en/stable/protocols.html
+fix|文件|英文|pytest|How to use fixtures|先用 tmp_path，再讀 fixture 的範圍和清理時機。|https://docs.pytest.org/en/stable/how-to/fixtures.html
+hyp|文件|英文|Hypothesis|Quickstart|從 given 與策略開始，刻意寫一個錯誤假設觀察縮小後的反例。|https://hypothesis.readthedocs.io/en/latest/quickstart.html
+pymock|文件|繁體中文|Python 文件|unittest.mock · 測試替身|看 side_effect 及 where to patch，確認被測模組在哪裡尋找名稱。|py:library/unittest.mock
+ruff|文件|英文|Astral|Ruff Tutorial|將規則放入專案設定，只查看檢查結果，逐條了解後再改寫。|https://docs.astral.sh/ruff/tutorial/
+sphinx|文件|英文|Sphinx|Getting started|替一個公開函式寫用途、失敗條件和能重跑的例子，先在本機產生文件。|https://www.sphinx-doc.org/en/master/usage/quickstart.html
+httpx|文件|英文|HTTPX|QuickStart|辨識查詢參數、回應狀態、逾時與例外的分工。|https://www.python-httpx.org/quickstart/
+transport|文件|英文|HTTPX|Transports · Mock transports|先找 MockTransport，在記憶體裡向測試用處理函式送出請求。|https://www.python-httpx.org/advanced/transports/
+fast|文件|簡體中文|FastAPI|使用指南|按順序看第一步、路徑參數和請求本體。先讓最小的端點跑起來。|https://fastapi.tiangolo.com/zh/tutorial/
+fasttest|文件|英文|FastAPI|Testing|照 TestClient 範例驗證狀態碼和回應內容，不必啟動遠端服務。|https://fastapi.tiangolo.com/tutorial/testing/
+dj|文件|簡體中文|Django|撰寫第一個 Django 程式 · 第 1 部分|從 URLconf 到 view，再依下一節建立資料模型。假資料留在本機。|https://docs.djangoproject.com/zh-hans/5.2/intro/tutorial01/
+sqlpy|文件|繁體中文|Python 文件|sqlite3 · SQL 資料庫介面|看參數代入、交易控制與記憶體資料庫的做法，明確決定提交時機。|py:library/sqlite3
+orm|文件|英文|SQLAlchemy|Unified Tutorial|先看 engine、transaction 和 session，再選 Core 或 ORM 改寫一個查詢。|https://docs.sqlalchemy.org/en/20/tutorial/
+ws|文件|英文|FastAPI|WebSockets|找連線生命週期及斷線處理，先用單一行程的本機範例。|https://fastapi.tiangolo.com/advanced/websockets/
+openxl|文件|英文|openpyxl|Tutorial|先讀工作表、儲存格與儲存的範例。只寫新的測試檔案。|https://openpyxl.readthedocs.io/en/stable/tutorial.html
+bs|文件|英文|Beautiful Soup|Beautiful Soup Documentation|用自備 HTML 比較 find_all 與 CSS 選擇器，觀察缺欄時的回傳。|https://beautiful-soup-4.readthedocs.io/en/latest/
+pw|文件|英文|Playwright|Locators|優先用角色和可見名稱尋找元件，觀察重複名稱如何造成歧義。|https://playwright.dev/python/docs/locators
+pdfpy|文件|英文|pypdf|Extract Text from a PDF|先看抽取限制，辨識純圖片頁、文字層與閱讀順序的差異。|https://pypdf.readthedocs.io/en/stable/user/extract-text.html
+autobook|教材|英文|Al Sweigart|Automate the Boring Stuff with Python|讀線上免費章節，從檔案、表格或 PDF 挑一個與當前任務相符的例子。|https://automatetheboringstuff.com/
+typer|文件|英文|Typer|Tutorial|從參數、選項與測試開始，替常用腳本補上指令列說明。|https://typer.tiangolo.com/tutorial/
+pytmp|文件|繁體中文|Python 文件|tempfile · 暫存檔案|在 TemporaryDirectory 建立可丟棄的測試資料，避免操作個人檔案。|py:library/tempfile
+pars|文件|英文|DuckDB|Python API overview|從記憶體連線開始，用 SQL 查詢本機 CSV 及資料框，最後才取回結果。|https://duckdb.org/docs/2.0/clients/python/overview.html
+pol|文件|英文|Polars|Using the lazy API|比較 scan、explain 和 collect 三個階段，檢查欄位裁剪和過濾下推。|https://docs.pola.rs/user-guide/lazy/using/
+arrow|文件|英文|Apache Arrow|Reading and Writing Parquet|試著只讀一個欄位並檢視 schema，觀察空值與資料型別。|https://arrow.apache.org/docs/python/parquet/
+spark|文件|英文|Apache Spark|Quickstart · DataFrame|先在本機認識 transformation 和 action。依版本確認 Java 與環境需求。|https://spark.apache.org/docs/latest/api/python/getting_started/quickstart_df.html
+redisstream|文件|英文|Redis|Redis Streams|挑 XADD、讀取位置和消費者群組段落。練習先以本機清單模擬。|https://redis.io/docs/latest/develop/data-types/streams/
+airflow|文件|英文|Apache Airflow|Core Concepts · Dags|畫出工作、相依關係與重試，先用小型有向圖模擬排程。|https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html
+graphlib|文件|繁體中文|Python 文件|graphlib · 拓撲排序|查看 TopologicalSorter 接受的前置工作格式，測試有環和無環的圖。|py:library/graphlib
+lstsq|文件|英文|NumPy|linalg.lstsq|看形狀、秩和殘差的回傳條件，用兩條同方向的欄向量測試。|https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html
+boot|文件|英文|SciPy|stats.bootstrap|先釐清重抽樣單位、區間算法、成對資料與亂數種子。|https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html
+opt|文件|英文|SciPy|Optimization and root finding|選最小化、有界限制或求根其一，核對成功狀態及殘差。|https://docs.scipy.org/doc/scipy/tutorial/optimize.html
+ts|文件|英文|statsmodels|Forecasting in statsmodels|只讀一階預測和模擬逐步回測，保持時間順序。|https://www.statsmodels.org/stable/examples/notebooks/generated/statespace_forecasting.html
+geo|文件|英文|GeoPandas|Managing projections|先比較 set_crs 和 to_crs 的意義，驗證座標單位後再算距離。|https://geopandas.org/en/stable/docs/user_guide/projections.html
+pipeline|文件|英文|scikit-learn|Pipelines and composite estimators|把轉換與估計器綁在同一個驗證流程，練習指定步驟的參數。|https://scikit-learn.org/stable/modules/compose.html
+fair|文件|英文|Fairlearn|Assessment|用虛構資料比較整體與分群表現，檢查樣本數及指標限制。|https://fairlearn.org/main/user_guide/assessment/index.html
+torch|教材|英文|PyTorch Tutorials|Learn the Basics|從張量、資料載入、訓練迴圈讀到儲存與載入模型，先用 CPU。|https://docs.pytorch.org/tutorials/beginner/basics/intro.html
+vision|教材|英文|PyTorch Tutorials|Transfer Learning for Computer Vision|比較凍結和微調的差異。可先用合成圖形測試轉換，不必下載權重。|https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html
+cvpy|教材|英文|OpenCV|Image Processing in OpenCV|從色彩空間、閾值到輪廓挑一項，先為簡單幾何圖形寫驗收。|https://docs.opencv.org/4.x/d2/d96/tutorial_py_table_of_contents_imgproc.html
+nlp|教材|簡體中文|Hugging Face|LLM 課程 · Transformer 模型|先試 tokenizer，觀察同一段中英文的 tokens、遮罩與長度上限。|https://huggingface.co/learn/llm-course/zh-CN/chapter1/1
+rl|教材|英文|Farama Foundation|Gymnasium · Solving FrozenLake|先理解回合、狀態與動作，再對照 Q 表與隨機策略。|https://gymnasium.farama.org/tutorials/training_agents/frozenlake_q_learning/
+embed|文件|英文|Sentence Transformers|Semantic Search|區分查詢和文件的向量表示，先手算小向量，再觀察相似度排名。|https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html
+tfidf|文件|英文|scikit-learn|Feature extraction · Text|用字元 n-gram 與 TF-IDF 建立不依賴外部模型的檢索基準。|https://scikit-learn.org/stable/modules/feature_extraction.html
+rag|教材|英文|Hugging Face Cookbook|Simple RAG for GitHub issues|拆開分段、檢索、組合提示與生成。只取架構，練習使用自編文本與本機輸出。|https://huggingface.co/learn/cookbook/en/rag_zephyr_langchain
+metrics|文件|英文|scikit-learn|Metrics and scoring|按任務選分類、排序或回歸指標，確認方向、平均方式與分母。|https://scikit-learn.org/stable/modules/model_evaluation.html
+mlflow|文件|英文|MLflow|Tracking|在本機對照 run、參數、指標與產物，僅記錄模擬資料。|https://mlflow.org/docs/latest/ml/tracking/
+onnx|文件|英文|ONNX Runtime|Get started with Python|讀 inference session 和輸入輸出範例，保留前處理及版本資訊。|https://onnxruntime.ai/docs/get-started/with-python.html
+onnxsk|教材|英文|sklearn-onnx|Convert your first model|先做一個小型轉換與差異檢查，驗證輸入型別和類別順序。|https://onnx.ai/sklearn-onnx/auto_tutorial/plot_abegin_convert_pipeline.html
+st|文件|英文|Streamlit|Get started · Fundamentals|觀察控制元件改變時何時重新執行、哪些狀態需要保留。|https://docs.streamlit.io/get-started/fundamentals/main-concepts
+tk|文件|繁體中文|Python 文件|tkinter · 視窗工具組|先讀最小視窗與事件迴圈，將耗時工作切成可被中斷的小步。|py:library/tkinter
+a11y|文件|繁體中文|MDN|HTML 無障礙的良好基礎|從鍵盤操作、標籤和語意學習可及性，用文字表達選取狀態。|https://developer.mozilla.org/zh-TW/docs/Learn_web_development/Core/Accessibility/HTML
+pg|教材|英文|pygame|Quick start|先做固定場景，再把每幀時間引入速度計算。|https://www.pygame.org/docs/
+audio|文件|英文|librosa|Getting started|先看載入、取樣率與時頻表示，改用合成音訊避免來源差異。|https://librosa.org/doc/0.11.0/tutorial.html
+fftp|文件|英文|NumPy|Discrete Fourier Transform|比較 rfft 和 rfftfreq 回傳的陣列，標記取樣率與頻率格寬。|https://numpy.org/doc/stable/reference/routines.fft.html
+blend|教材|英文|Blender|Python API Quickstart|辨識資料區塊與場景物件，在空白測試場景裡操作。|https://docs.blender.org/api/current/info_quickstart.html
+dock|教材|英文|Docker Docs|Write your first Dockerfile|區分建置與執行的指令，替自己的小型工具寫出 Dockerfile。|https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/
+kube|教材|簡體中文|Kubernetes|學習 Kubernetes 基礎|先讀部署、服務與更新流程，僅在紙上或本機練習。|https://kubernetes.io/zh-cn/docs/tutorials/kubernetes-basics/
+otel|文件|英文|OpenTelemetry|Instrumentation · Python|對一個函式建立 span 並輸出至終端機，觀察父子關係。|https://opentelemetry.io/docs/languages/python/instrumentation/
+cache|文件|英文|Redis|Redis as a cache|從 cache-aside 找出命中、未命中與失效時的資料來源。|https://redis.io/docs/latest/develop/use-cases/cache-aside/
+safelog|文件|英文|OWASP Cheat Sheet Series|Logging Cheat Sheet|讀哪些資料應排除及日誌驗證章節。只用虛構欄位練習最小化紀錄。|https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+astpy|文件|繁體中文|Python 文件|ast · 抽象語法樹|讀 parse、walk 與 NodeVisitor。只分析自己建立的短程式文字，不執行輸入。|py:library/ast
+shmem|文件|繁體中文|Python 文件|multiprocessing.shared_memory|比較生命週期、close 與 unlink 的責任，注意 Windows 平台差異。|py:library/multiprocessing.shared_memory
+tracem|文件|繁體中文|Python 文件|tracemalloc · 追蹤記憶體配置|學會比較兩個快照，區分配置位置、峰值與行程總用量。|py:library/tracemalloc
+networkx|文件|英文|NetworkX|Shortest paths|從無權圖到加權圖，對照問題是一對點還是單一起點。|https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html
+cachefun|文件|繁體中文|Python 文件|bisect · 陣列二分搜尋|先看左右插入點的差異，測試重複值和空串列。|py:library/bisect
+noteb|文件|英文|Jupyter|Executing notebooks with nbconvert|使用全新核心執行另存副本，檢查隱藏狀態與相對路徑。|https://nbconvert.readthedocs.io/en/latest/execute_api.html
+simpy|教材|英文|SimPy|SimPy in 10 Minutes|先分清模擬時間與電腦實際耗時，再讀資源佇列。|https://simpy.readthedocs.io/en/latest/simpy_intro/basic_concepts.html
+mpy|文件|英文|MicroPython|MicroPython on the RP2xxx|選 GPIO 或計時器的例子，把硬體介面包在可替換函式後。|https://docs.micropython.org/en/latest/rp2/quickref.html
+rospy|教材|英文|ROS 2 · Jazzy|Writing a simple publisher and subscriber|先畫出 topic、節點與訊息方向。用本機模擬，不接真實機台。|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Py-Publisher-And-Subscriber.rst
+sympy|教材|英文|SymPy|Introductory Tutorial|從符號、精確分數和微分開始，再代入浮點數對照。|https://docs.sympy.org/latest/tutorials/intro-tutorial/index.html
+descriptorv|影片|英文|Real Python|Creating a Class and a Descriptor|只跟著一個屬性走完設定與讀取，畫出描述器在類別內的位置。|yt:xWHeK2pTD14
+ctxv|影片|英文|Corey Schafer|Context Managers|對照類別寫法與生成器寫法，加入一次故意的例外測試。|yt:-aKFBoZpiqA
+npv|影片|中文|彭彭的課程|NumPy 多維陣列基礎運算|選一個二維陣列，先預測沿不同軸加總後的形狀。|yt:0XPHsxhJs9o
+pltv|影片|中文|彭彭的課程|Matplotlib 快速開始|先畫一條能說明問題的線，再補標籤與單位。|yt:MceOR4Kvv9I
+blendv|影片|英文|Darkfall|Blender Python · An Introduction to Scripting|從一個全新場景操作單一物件，依安裝版本核對 API。|yt:cyt0O7saU4Q
+audiov|影片|英文|Valerio Velardo|Spectral Centroid and Bandwidth with Librosa|區分頻譜重心、頻寬與基頻。比較純音和帶泛音的訊號。|yt:j6NTatoi928
+ardv|影片|英文|freeCodeCamp|Arduino Course for Beginners|先學 setup 與 loop 如何分工。用模擬時鐘和按鍵資料即可練習。|yt:zJ-LqeX_fLU
+allocv|影片|英文|CppCon · Pablo Halpern|Allocators · The Good Parts|先畫出容器、配置器與記憶體來源的關係，再想哪個物件必須活最久。|yt:v3dz-AKOVL8
+rvaluev|影片|英文|CppCon · Amir Kirsh|Rvalues and Move Semantics in C++|觀察具名右值參考在運算式中是什麼值類別。|yt:i_Z_o9T2fNE
+archv|影片|英文|CppCon · Klaus Iglberger|C++ Software Design · Interview|記下設計取捨，用自己的一個介面說明如何降低修改成本。|yt:En0cyALlVN0
+orderv|影片|英文|CppCon · Christopher Fretz|Beyond Sequential Consistency|先讀預設順序，再挑一個放寬順序的例子，寫出必要的可見性關係。|yt:6AnHbZbLr2o
+testv|影片|英文|CppCon · Amir Kirsh|Back to Basics · C++ Testing|挑一個依賴外部狀態的類別，試著改成可獨立測試。|yt:SAM4rWaIvUQ
+caudiov|影片|英文|CppCon · Timur Doumler|C++ in the Audio Industry|留意聲音處理回呼的時間限制和避免配置的理由。|yt:boPEO2auJj4
+qtv|影片|英文|CppCon · Jens Weller|Writing applications in modern C++ and Qt|先學信號與槽的分工。實作範例請對照 Qt 6 文件更新語法。|yt:_Unp6vhJIYA
+netv|影片|英文|CppCon|Different OS and Library Implementations for Networking|將平台、網路函式庫與上層協定分開，特別注意跨平台差異。|yt:wDyssd8V_6w
+cvv|影片|英文|freeCodeCamp|OpenCV Course with Python|先用基本影像轉換和輪廓找形狀，再看不同參數對結果的影響。|yt:oXlwWbU8l2o
+airv|影片|英文|Dataquest|Build an Airflow Data Pipeline|觀察任務相依和重跑方式，改成讀取本機假資料，語法對照現行文件。|yt:s-r2gEr7YW4
+kubev|影片|英文|TechWorld with Nana|Kubernetes Simply Explained|畫出服務、Pod 與節點的關係，預測替換一個副本時什麼會改變。|yt:Xv9dnKHO8tg
+statv|影片|英文|StatQuest|Cross Validation|用十筆資料手排訓練及驗證的輪次，另外留一份測試集。|yt:fSytzGwwBVw
+sciv|影片|英文|SciPy 2022 · Gabler 與 Mensinger|Practical Numerical Optimization|先看目標函式與初始值，換兩次起點再比較解。|yt:ftlw0rARrtI
+geov|影片|英文|Geospatial School|GeoPandas · Convert Coordinate Reference System|比較轉換前後的座標單位，先確定原始資料參考系。|yt:KII8J0SSrUs
+ompv|影片|英文|MIT OpenCourseWare|Multicore Programming|從工作切分與多核心擴展性入門，再對照 OpenMP 文件中的指令。|yt:dx98pqJvZVk
+constr|文件|英文|cppreference|Constraints and concepts|讀 requires clause 和常用概念，試著讓兩個多載分別處理不同能力。|cpp:language/constraints
+forward|文件|英文|cppreference|std::forward|追蹤推導出的 T 和參數型別，特別留意具名變數的值類別。|cpp:utility/forward
+fold|文件|英文|cppreference|Fold expressions|先將三個參數的摺疊運算手動加上括號，再處理空參數包。|cpp:language/fold
+ranges|文件|英文|cppreference|Ranges library|從 filter、transform、take 和檢視的生命週期開始。|cpp:ranges
+ce|文件|英文|cppreference|constexpr specifier|分辨函式可以常數求值和實際需要常數求值的語境。|cpp:language/constexpr
+modules|文件|繁體中文|Microsoft Learn|C++ 中的具名模組教學課程|比較介面、實作與匯入。先查所用工具鏈和建置系統支援情況。|https://learn.microsoft.com/zh-tw/cpp/cpp/tutorial-named-modules-cpp?view=msvc-170
+zero|文件|英文|cppreference|Rule of three, five and zero|從只含標準容器的類別開始，說明什麼情況可以省掉特殊成員。|cpp:language/rule_of_three
+optional|文件|英文|cppreference|std::optional|看 has_value 和 value_or，決定缺值和合法零值如何區分。|cpp:utility/optional
+variant|文件|英文|cppreference|std::variant|比較按型別存取與 std::visit，練習處理互斥的結果型別。|cpp:utility/variant
+expected|文件|英文|cppreference|std::expected · C++23|確認工具鏈支援。比較有值和帶錯誤資訊兩種狀態。|cpp:utility/expected
+pmr|文件|英文|cppreference|monotonic_buffer_resource|先讀配置與整批釋放限制，再畫出容器和資源的解構次序。|cpp:memory/monotonic_buffer_resource
+virt|文件|英文|cppreference|Virtual functions|追蹤基底參考呼叫衍生實作的時間點，另查解構時的規則。|cpp:language/virtual
+design|教材|英文|Robert Nystrom|Game Programming Patterns|線上讀 Component、Update Method 和 Data Locality，先識別要解決的問題。|https://gameprogrammingpatterns.com/contents.html
+installcm|教材|英文|CMake|Importing and Exporting Guide|從 install 與 export 的差異開始，再建立小型消費端驗證依賴。|https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html
+vcpkg|文件|繁體中文|Microsoft Learn|在 CMake 專案中安裝與使用套件|查看 manifest 和工具鏈的關係，保留建置環境資訊。|https://learn.microsoft.com/zh-tw/vcpkg/get_started/get-started
+mockc|文件|英文|GoogleTest|gMock for Dummies|用小型替代介面為測試提供固定結果，觀察呼叫預期及驗證方式。|https://google.github.io/googletest/gmock_for_dummies.html
+tidy|文件|英文|LLVM Clang|Clang-Tidy|先產生編譯資料庫，選一條可讀性規則，檢視報告後再自行修改。|https://clang.llvm.org/extra/clang-tidy/
+asan|文件|英文|LLVM Clang|AddressSanitizer|只對自己的練習程式做執行期記憶體診斷，了解編譯與連結都要帶入設定。|https://clang.llvm.org/docs/AddressSanitizer.html
+presets|文件|英文|CMake|cmake-presets|分辨共用和個人設定，依序閱讀 configure、build 和 test 預設。|https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html
+ciopts|文件|簡體中文|GitHub Docs|使用矩陣執行作業的變化版本|畫出編譯器和建置類型組合。練習先用本機指令清單，無須發布工作流程。|https://docs.github.com/zh/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+extern|文件|英文|cppreference|Language linkage|看 extern C 的範例，留意語言連結和資料布局是不同層面的問題。|cpp:language/language_linkage
+mst|教材|英文|CP-Algorithms|Kruskal with Disjoint Set Union|逐邊追蹤連通分量，遇到同權重時比較不同可行樹的總成本。|https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html
+dsu|教材|英文|CP-Algorithms|Disjoint Set Union|比較路徑壓縮前後的父節點與依大小合併的方向。|https://cp-algorithms.com/data_structures/disjoint_set_union.html
+bag|教材|英文|CP-Algorithms|Knapsack Problem|先列二維狀態，理解壓成一列時為何更新方向會改變答案。|https://cp-algorithms.com/dynamic_programming/knapsack.html
+seg|教材|英文|CP-Algorithms|Segment Tree|先實作區間加總與單點更新，記清楚教材使用的是哪種區間。|https://cp-algorithms.com/data_structures/segment_tree.html
+flow|教材|英文|CP-Algorithms|Maximum flow · Edmonds–Karp|先畫殘餘邊，追蹤一次增廣後反向容量的變化。|https://cp-algorithms.com/graph/edmonds_karp.html
+kmp|教材|英文|CP-Algorithms|Prefix function · Knuth–Morris–Pratt|手算 ababa 的前綴值，再找兩個重疊的比對結果。|https://cp-algorithms.com/string/prefix-function.html
+cses|習題|英文|CSES|Problem Set|選一題動態規劃、區間查詢或字串題。可在本機解題，線上提交需帳號。|https://cses.fi/problemset/
+fs|文件|英文|cppreference|Filesystem library|查 path、file_size、directory_iterator 與 error_code 多載，從唯讀目錄清單開始。|cpp:filesystem
+endian|文件|英文|cppreference|std::endian|讀取 native 的意義，為跨平台格式另行指定欄位寬度和位元組順序。|cpp:types/endian
+align|文件|英文|cppreference|std::hardware_destructive_interference_size|先對照潛在假共享的範例。工具鏈不支援該常數時，記錄所採用的替代假設。|cpp:thread/hardware_destructive_interference_size
+order|文件|英文|cppreference|std::memory_order|找出同步關係建立的條件，先用預設順序完成證明，再比較 acquire 和 release。|cpp:atomic/memory_order
+futc|文件|英文|cppreference|std::future|比較 wait、get 和例外的傳遞。標出取得結果後的有效狀態。|cpp:thread/future
+stopc|文件|英文|cppreference|std::stop_token|理解協作式取消，決定任務在哪些檢查點可以釋放資源並結束。|cpp:thread/stop_token
+sema|文件|英文|cppreference|std::counting_semaphore|追蹤容量許可如何取得與歸還，注意它本身不保護容器內容。|cpp:thread/counting_semaphore
+coro|文件|英文|cppreference|Coroutines · C++20|先看暫停、恢復和狀態保存。不要讓借用的區域物件早於協程失效。|cpp:language/coroutines
+tsan|文件|英文|LLVM Clang|ThreadSanitizer|先確認平台支援，對自己的小型程式讀取執行期報告與限制。|https://clang.llvm.org/docs/ThreadSanitizer.html
+barrier|文件|英文|cppreference|std::barrier|畫出各參與者到達與進入下一階段的條件，再檢查提早退出時的處理。|cpp:thread/barrier
+asanwin|文件|繁體中文|Microsoft Learn|AddressSanitizer · MSVC|先確認 Visual Studio 的安裝選項和旗標相容性。只用自己的練習程式。|https://learn.microsoft.com/zh-tw/cpp/sanitizers/asan
+winmap|文件|繁體中文|Microsoft Learn|建立檔案檢視|追蹤映射物件、檔案檢視與原始檔案的獨立生命週期，先唯讀操作。|https://learn.microsoft.com/zh-tw/windows/win32/memory/creating-a-file-view
+pipe|文件|英文|Microsoft Learn|Creating a Child Process with Redirected Input and Output|先畫管道的兩端和各自擁有者，討論哪些控制代碼需要在何時關閉。|https://learn.microsoft.com/en-us/windows/win32/procthread/creating-a-child-process-with-redirected-input-and-output
+dll|文件|繁體中文|Microsoft Learn|dllexport 與 dllimport|比較匯出函式和匯入宣告，配合一個小型本機函式庫。|https://learn.microsoft.com/zh-tw/cpp/cpp/dllexport-dllimport
+asio|教材|英文|Boost.Asio|Tutorial|先實作計時器和非同步完成通知，再讀 TCP 用戶端範例。|https://www.boost.org/doc/libs/latest/doc/html/boost_asio/tutorial.html
+proto|教材|英文|Protocol Buffers|Protobuf Basics · C++|讀取一個訊息的欄位編號、產生程式和序列化步驟。|https://protobuf.dev/getting-started/cpptutorial/
+grpc|教材|英文|gRPC|Quick start · C++|從最小問候服務追蹤請求、回覆與產生的介面。第一輪只在本機執行。|https://grpc.io/docs/languages/cpp/quickstart/
+sqlite|文件|英文|SQLite|An Introduction to the SQLite C/C++ Interface|沿 open、prepare、bind、step、finalize、close 標出資源釋放時機。|https://www.sqlite.org/cintro.html
+sqlplan|文件|英文|SQLite|EXPLAIN QUERY PLAN|辨識全表掃描、索引搜尋及暫存排序，避免硬編碼特定版本的說明文字。|https://www.sqlite.org/eqp.html
+level|文件|英文|Google LevelDB|Implementation notes|先看 log、memtable 和有序檔案，思考舊值何時可以被合併掉。|https://github.com/google/leveldb/blob/main/doc/impl.md
+raft|互動|英文|The Secret Lives of Data|Raft|逐步推進選舉和日誌複寫動畫，先手算多數門檻再看下一格。|https://thesecretlivesofdata.com/raft/
+raftpaper|教材|英文|Ongaro 與 Ousterhout|Raft Consensus Algorithm|從圖解與論文第 5 節讀起，分清任期、領導者與日誌提交。|https://raft.github.io/
+eigen|教材|英文|Eigen|Matrix and vector arithmetic|比較矩陣與逐元素運算，試著說明 transpose 與 aliasing 的關係。|https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialMatrixArithmetic.html
+omp|教材|英文|LLNL|OpenMP Tutorial|先做 parallel for 和 reduction，思考哪個變數需要成為私有資料。|https://hpc-tutorials.llnl.gov/openmp/
+cuda|文件|英文|NVIDIA|Writing SIMT Kernels|從 grid、block、thread 推算全域索引，尤其確認最後一組超界時的處理。|https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html
+simd|文件|英文|LLVM|Auto-Vectorization|先看 loop vectorizer、成本模型和錯過向量化的原因，再檢查編譯報告。|https://llvm.org/docs/Vectorizers.html
+onnxc|文件|英文|ONNX Runtime|Get started with C++|先查 C++ API 的 session 與張量生命週期，再做本機 CPU 推論。|https://onnxruntime.ai/docs/get-started/with-cpp.html
+ogl|教材|英文|LearnOpenGL|Coordinate Systems|看 local 到 clip space 的順序，拿三個點手算一次投影。|https://learnopengl.com/Getting-Started/Coordinate-Systems
+ray|教材|英文|Ray Tracing in One Weekend|Ray Tracing in One Weekend|先完成總是命中背景和一顆球兩個里程碑，記錄光線參數的單位。|https://raytracing.github.io/books/RayTracingInOneWeekend.html
+vk|教材|英文|Khronos|Vulkan Tutorial · Graphics Pipeline Basics|先畫頂點、裁剪、光柵化與片段著色，對照哪些階段可寫著色器。|https://docs.vulkan.org/tutorial/latest/03_Drawing_a_triangle/02_Graphics_pipeline_basics/00_Introduction.html
+shader|教材|英文|LearnOpenGL|Shaders|觀察 attribute、uniform 及插值的角色，先做單一三角形。|https://learnopengl.com/Getting-started/Shaders
+box|文件|英文|Box2D|Simulation|找時間步長、子步和碰撞事件的說明。確認手邊的主版本採用哪一組 API。|https://box2d.org/documentation/md_simulation.html
+godot|教材|繁體中文|Godot Engine|GDExtension C++ 範例|對照 Godot 與 godot-cpp 版本，從註冊類別、編譯到讓編輯器載入。|https://docs.godotengine.org/zh-tw/4.4/tutorials/scripting/gdextension/gdextension_cpp_example.html
+qt|教材|英文|Qt 6.8|Model/View Tutorial|用一份資料接兩個檢視，找到 dataChanged 和更新範圍的關係。|https://doc.qt.io/qt-6.8/modelview.html
+qtsig|文件|英文|Qt 6.8|Signals and Slots|先接一個按鈕和計數器，追蹤訊號送出後哪個物件接手處理。|https://doc.qt.io/qt-6.8/signalsandslots.html
+juce|教材|英文|JUCE|Build a sine wave synthesiser|挑振盪器相位與緩衝區的做法，先輸出記憶體樣本，不必連接音訊裝置。|https://juce.com/tutorials/tutorial_sine_synth/
+sobel|教材|英文|OpenCV|Sobel Derivatives|先看水平與垂直導數的方向，再檢查輸出深度如何保留負數。|https://docs.opencv.org/4.x/d2/d2c/tutorial_sobel_derivatives.html
+wasm|教材|英文|Emscripten|Emscripten Tutorial|從最小程式到匯出函式，記下瀏覽器和原生程式的執行環境差異。|https://emscripten.org/docs/getting_started/Tutorial.html
+jni|文件|繁體中文|Android Developers|JNI 提示|先看 JNIEnv、執行緒與本機參照的規則，再比較逐項呼叫與批次傳輸。|https://developer.android.com/ndk/guides/jni-tips?hl=zh-tw
+board|教材|英文|Arduino|Blink Without Delay|用經過時間決定是否更新，再讓另一項工作同時執行。|https://github.com/arduino/docs-content/blob/main/content/built-in-examples/02.digital/BlinkWithoutDelay/BlinkWithoutDelay.md
+debounce|教材|英文|Arduino|Debounce on a Pushbutton|先畫出接點彈跳輸入和穩定狀態，對照時間門檻。|https://github.com/arduino/docs-content/blob/main/content/built-in-examples/02.digital/Debounce/Debounce.md
+rtos|文件|英文|FreeRTOS|Queues|先看佇列傳值、阻塞與喚醒的規則。模擬時記錄滿載處理。|https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/02-Queues-mutexes-and-semaphores/01-Queues
+roscpp|教材|英文|ROS 2 · Jazzy|Simple C++ publisher and subscriber|對照 rclcpp 範例，找出節點、計時器、回呼與訊息佇列。|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Cpp-Publisher-And-Subscriber.rst
+pid|教材|英文|WPILib|PID Control in WPILib|了解更新週期、目標容差及積分限制，再自行寫離散時間練習。|https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/pidcontroller.html
+serial|文件|英文|Arduino|Serial.read|留意無資料的回傳值與每次只讀取一個位元組的行為。|https://github.com/arduino/reference-en/blob/master/Language/Functions/Communication/Serial/read.adoc
+lex|教材|英文|LLVM|Kaleidoscope · Tutorial Introduction and the Lexer|分辨字元與 token，先處理數字、識別字和單字元運算子。|https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl01.html
+parsec|教材|英文|LLVM|Kaleidoscope · Parser and AST|看遞迴下降與二元運算子優先序，畫出一棵小型樹狀結構。|https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl02.html
+irc|教材|英文|LLVM|Kaleidoscope · Code Generation to LLVM IR|追蹤節點如何產生指令，從單一算式開始，再讀函式生成與驗證。|https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl03.html
+clang|教材|英文|Clang|Matching the Clang AST|只在自製測試專案上，先找函式宣告，再限定來源位置與名稱。|https://clang.llvm.org/docs/LibASTMatchersTutorial.html
+lua|文件|英文|Lua.org|Lua 5.4 Reference Manual · The C API|讀第 4 節的虛擬堆疊和錯誤處理，先手算每次操作前後的高度。|https://www.lua.org/manual/5.4/manual.html
+internetv|影片|英文|Harvard CS50|Understanding Technology · Internet|分清端點、連線和應用層格式。實作用自己建立的本機資料即可。|yt:n_KghQP86Sw
+clangv|影片|英文|LLVM Developers’ Meeting|An Overview of Clang|找出詞法、語法與語意檢查各自產生的資料。|yt:5kkMpJpIGYU
+llvmv|影片|英文|C++ on Sea · Andrzej Warzynski|How Compilers Work · Introduction to LLVM Passes|追蹤最佳化前後的中介表示，說明每個轉換保留什麼行為。|yt:mfTYfzKqi5s
+boardv|影片|英文|DigiKey|Introduction to RTOS · Queue|觀察工作間如何經由有容量上限的佇列傳送值。|yt:pHJ3lxOoWeI
+pidv|影片|英文|Brian Douglas|PID Control · A Brief Introduction|先分辨回授、目標與誤差。練習限於軟體模擬。|yt:UR0hOmjaHp0
+godotv|影片|英文|GodotCon · David Snopek|C++ for Godot with GDExtension|留意編輯器如何發現擴充、註冊類別及使用屬性。|yt:4R0uoBJ5XSk
+qtex|教材|英文|Qt 6.8 · GitHub|唯讀表格模型範例原始碼|若文件網頁無法開啟，從這份 Qt 官方範例看 rowCount、columnCount 與 data 如何配合。|https://github.com/qt/qtbase/blob/6.8/examples/widgets/tutorials/modelview/1_readonly/mymodel.cpp
+qtsrc|教材|英文|Qt 6.8 · GitHub|Signals and Slots · 文件原稿|Qt 文件的官方原稿可直接讀取，用頁內搜尋找 connect 與 slot。|https://github.com/qt/qtbase/blob/6.8/src/corelib/doc/src/objectmodel/signalsandslots.qdoc

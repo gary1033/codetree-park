@@ -1,0 +1,15 @@
+/* Controls shared by the park entrance and the two course maps. */
+:root{--navy:#173852;--paper:#fffbea;--edge:#244054;--park-font:"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif}
+html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
+.toy,.ticket,.hero h1,.board-title,.park-head,.park-head .tools,.go{display:flex;align-items:center;justify-content:center}
+.toy{
+  color:var(--navy);font:700 14px/1.2 var(--park-font);padding:0 15px;height:41px;
+  gap:8px;border-radius:13px;background:var(--paper);border:2px solid var(--edge);white-space:nowrap;
+  box-shadow:inset 0 -3px 0 #e9d8af,0 3px 0 #1639514f;transition:translate .14s,background .14s,box-shadow .14s
+}
+.toy.round{width:41px;padding:0}
+.toy:focus-visible,.toy:hover:not(:disabled){translate:0 -1px;background:white;box-shadow:inset 0 -3px 0 #f6dd92,0 4px 0 #1639514f}
+.toy:active:not(:disabled){translate:0 2px;box-shadow:inset 0 2px 0 #e9d8af,0 1px 0 #1639514f}
+.park-paused :is(.archipelago,.world,.hero,.in-park,.detail) *{animation-play-state:paused!important}
+.portal :focus-visible,.in-park .world :focus-visible{outline:3px solid #142d49;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.park-head *,.archipelago *,.in-park .world *{animation:none!important;transition:none!important}}

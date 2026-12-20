@@ -1,0 +1,162 @@
+# -*- coding: utf-8 -*-
+"""Verify Pages at the project subpath or against the actual public origin.
+Only fresh browser contexts and synthetic answers are used. No external study sites are opened.
+"""
+import io,json,re,sys,threading,zipfile
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote,urlsplit,parse_qs
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+PUBLIC=ROOT/'docs'
+sys.path.insert(0,str(ROOT/'src'))
+from site_config import SITE,COURSE
+prefix=urlsplit(SITE).path
+resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
+assert (PUBLIC/'.nojekyll').is_file()
+expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
+expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
+assert set(resources)==expected,sorted(set(resources)^expected)
+
+def audit(name,data):
+    if name.endswith('.zip'):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            assert z.testzip() is None
+            for item in z.namelist():
+                assert not Path(item).is_absolute() and '..' not in Path(item).parts
+                audit(item,z.read(item))
+    elif not name.endswith('.png'):
+        txt=data.decode('utf8')
+        assert not re.search(r'([a-zA-Z]:[\\/]Users[\\/]|file:///|/home/[^ ]+/|\.local\.json|## 相關筆記|BEGIN [A-Z ]*PRIVATE KEY)',txt),name
+for k,b in resources.items():audit(k,b)
+with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
+    assert set(z.namelist())=={'index.html','python.html','cpp.html'}
+    assert all(z.read(k)==resources[k] for k in z.namelist())
+with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
+    worksheets=set(z.namelist())
+    assert sum(k.endswith('.md') for k in worksheets)==217
+    assert sum(k.endswith('.canvas') for k in worksheets)==4
+    assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
+    allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
+    assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
+    assert allnotes.count(SITE)>400
+    for href in re.findall(r'\]\((https://[^)]+)\)',allnotes):
+        if href.startswith(SITE):assert href[len(SITE):].split('#')[0] in resources,href
+for name in ['README.md','practice/README.md']:
+    for href in re.findall(r'\]\(([^)]+)\)',(ROOT/name).read_text(encoding='utf-8')):
+        if href.startswith(SITE):assert (href[len(SITE):].split('#')[0] or 'index.html') in resources,href
+        elif not href.startswith('http'):assert ((ROOT/name).parent/href.split('#')[0]).is_file(),href
+print('OK: public artifacts, download contents, README and public note links.')
+
+class SiteHandler(SimpleHTTPRequestHandler):
+    def log_message(self,fmt,*args):pass
+    def do_GET(self):
+        path=urlsplit(self.path).path
+        if not path.startswith(prefix):
+            self.send_error(404);return
+        self.path='/'+path[len(prefix):]
+        super().do_GET()
+@contextmanager
+def server():
+    if '--live' in sys.argv:
+        yield SITE
+        return
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(SiteHandler,directory=str(PUBLIC))) as s:
+        thread=threading.Thread(target=s.serve_forever,daemon=True)
+        thread.start()
+        try:yield 'http://127.0.0.1:'+str(s.server_port)+prefix
+        finally:s.shutdown();thread.join()
+
+def test(base):
+    browser=pw.chromium.launch(headless=True)
+    ctx=browser.new_context(accept_downloads=True,reduced_motion='reduce',viewport={'width':1366,'height':820})
+    p=ctx.new_page()
+    p.set_default_timeout(5500)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('request',lambda r:errors.append(r.url) if r.url.startswith('http') and not r.url.startswith(base) else None)
+    L=p.locator
+    def click(s):L(s).first.click()
+    def download(s):
+        with p.expect_download(timeout=25000) as d:click(s)
+        assert not d.value.failure()
+        return d.value.path().read_bytes()
+    def note_link():
+        target=urlsplit(L('#book-open').get_attribute('href'))
+        assert target.scheme=='obsidian' and target.netloc=='open'
+        return parse_qs(target.query)
+    for k,body in sorted(resources.items()):
+        res=ctx.request.get(base+k,timeout=25000)
+        assert res.status==200 and res.body()==body,(k,res.status,len(body),len(res.body()))
+    print('OK:',base,len(resources),'published files match the build byte for byte.')
+    p.goto(base)
+    assert p.title()=='CodeTree · 程式冒險樂園'
+    click('.notebook')
+    for name in ['CodeTree-Park.zip','CodeTree-Obsidian.zip']:
+        assert download('[data-archive="'+name+'"]')==resources[name]
+    q=note_link()
+    assert q['vault']==['CodeTree'] and 'CodeTree/'+q['file'][0]+'.md' in worksheets
+    click('#notebooks summary')
+    L('#book-vault').fill('Workshop')
+    L('#book-folder').fill('../private')
+    assert not L('#book-open').get_attribute('href')
+    L('#book-folder').fill('編程課/筆記')
+    click('#book-save')
+    assert note_link()['file'][0].startswith('編程課/筆記/')
+    p.keyboard.press('Escape')
+    assert not L('#notebooks').is_visible()
+    for lang in ('python','cpp'):
+        p.set_viewport_size(dict(width=1280,height=820))
+        local=ROOT/(lang+'.html')
+        if not local.is_file():local=PUBLIC/(lang+'.html')
+        p.goto(local.as_uri()+'#week/1')
+        L('[data-bit="0"]').first.check()
+        p.goto(local.as_uri()+'#atlas')
+        click('.warm-link')
+        click('.prep [data-pick]')
+        L('[data-step="0"]').check()
+        p.goto(local.as_uri()+'#progress')
+        backup=download('[data-action="export"]')
+        saved=json.loads(backup)
+        assert saved['masks'][0]==1 and len(saved['ex']['list'])==1
+        p.goto(base)
+        click('#guide')
+        click('.guides .'+lang+' .express')
+        url=base+lang+'.html'
+        p.wait_for_url(url+'#atlas')
+        assert L('.region-key').count()==12
+        assert p.evaluate('state.ex.list.length===0 && state.masks.every(n=>n===0)')
+        assert download('.lab-download')==resources['practice/CodeTree-'+lang+'-electives.zip']
+        click('.warm-link')
+        click('.prep .obs-link')
+        q=note_link()
+        assert q['vault']==['Workshop'] and q['file'][0].startswith('編程課/筆記/')
+        assert 'CodeTree/'+COURSE+'/'+q['file'][0].split('/',2)[2]+'.md' in worksheets
+        click('#book-close')
+        p.goto(url+'#progress')
+        L('#file').set_input_files(dict(name='progress.json',mimeType='application/json',buffer=backup))
+        p.wait_for_function('state.masks[0]===1 && state.ex.list.length===1')
+        p.reload()
+        assert p.evaluate('state.ex')==saved['ex']
+        assert download('#pack')==resources['practice/CodeTree-'+lang+'.zip']
+        p.goto(url+'#review/'+('schedule' if lang=='python' else 'physics'))
+        click('[data-guess]')
+        L('.recall-answer').wait_for()
+        p.set_viewport_size(dict(width=390,height=844))
+        p.goto(url+'#routes/11')
+        L('#p-11[aria-current="location"]').wait_for()
+        p.goto(url+'#atlas')
+        click('#obs')
+        L('#notebooks').wait_for()
+        assert L('#notebooks').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        click('#book-close')
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        print('OK:',lang,'map, downloads, Obsidian target, local JSON import and persistence, self-check and mobile routes.')
+    assert not errors,errors
+    browser.close()
+
+with sync_playwright() as pw, server() as url:
+    test(url)

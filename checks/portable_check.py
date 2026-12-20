@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""Verify local links and open a freshly unpacked site without a web server.
+Use --vault to read the installed course notes, otherwise check the generated copy.
+"""
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+from urllib.request import url2pathname
+from zipfile import ZipFile
+from playwright.sync_api import sync_playwright
+import re,sys,hashlib
+
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'src'))
+from pathways import make_data, DEST
+from notes import artifacts, verify
+
+tracks={name:make_data(name) for name in ('python','cpp')}
+docs=artifacts(tracks)
+if '--vault' in sys.argv:
+    docs={name:(DEST/name).read_text(encoding='utf-8-sig') for name in docs}
+    verify(docs,tracks)
+
+fragments={}
+for name,d in tracks.items():
+    a=d['atlas']
+    valid={'','tree','list','atlas','quiz','progress','library','journey','branches','routes','review'}
+    valid.update(f'week/{n}' for n in range(1,len(d['weeks'])+1))
+    valid.update(f'tree/{n}' for n in range(len(d['branches'])))
+    valid.update(f'routes/{n}' for n in range(len(a['routes'])))
+    for page,key in [('atlas','groups'),('elective','topics'),('review','topics'),('branches','fields')]:
+        valid.update(page+'/'+item['id'] for item in a[key])
+    fragments[name]=valid
+    assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
+def validate(href):
+    link=urlsplit(href)
+    assert link.scheme in ('','file') and not link.netloc,href
+    path=(Path(url2pathname(link.path)) if link.scheme else root/unquote(link.path)).resolve()
+    assert path.is_relative_to(root) and path.is_file(),path
+    if link.fragment:
+        assert path.suffix=='.html' and link.fragment in fragments[path.stem],href
+readme=(root/'README.md').read_text(encoding='utf-8-sig')
+manual=[url for url in re.findall(r'\]\(([^)]+)\)',readme) if not url.startswith('http')]
+links=[url for doc in docs.values() for url in re.findall(r'\]\((file:///[^)]+)\)',doc)]
+for url in set(manual+links):validate(url)
+print(f'OK: {len(manual)} README links, {len(links)} local note links, all fragments match the relevant track.')
+
+archive=root/'CodeTree-Park.zip'
+cache=root/'.checks'/('extract-'+hashlib.sha256(archive.read_bytes()).hexdigest()[:12])/'離線 樂園'
+cache.mkdir(exist_ok=True,parents=True)
+with ZipFile(archive) as z:
+    assert sorted(z.namelist())==['cpp.html','index.html','python.html']
+    for file in z.namelist():
+        expected=z.read(file)
+        assert expected==(root/file).read_bytes()
+        if not (cache/file).exists():
+            with (cache/file).open('xb') as h:h.write(expected)
+        assert (cache/file).read_bytes()==expected
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True)
+    profile=browser.new_context(offline=True,accept_downloads=True,reduced_motion='reduce')
+    page=profile.new_page()
+    page.set_default_timeout(4700)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('request',lambda r:errors.append(r.url) if r.url.startswith('http') else None)
+    L=page.locator
+    def download(css,zipname):
+        with page.expect_download() as task:L(css).first.click()
+        dl=task.value
+        assert dl.suggested_filename==zipname and dl.path().read_bytes()==(root/'practice'/zipname).read_bytes()
+    for name,d in tracks.items():
+        a=d['atlas']
+        page.goto((cache/'index.html').as_uri())
+        L('#guide').click()
+        L('.guides .'+name+' .express').click()
+        url=(cache/(name+'.html')).as_uri()
+        page.wait_for_url(url+'#atlas')
+        download('#pack','CodeTree-'+name+'.zip')
+        download('.lab-download','CodeTree-'+name+'-electives.zip')
+        L('.warm-link').click()
+        L('.prep [data-pick]').click()
+        L('[data-step="0"]').check()
+        page.reload()
+        assert L('.prep [data-pick]').get_attribute('aria-pressed')=='true'
+        assert L('[data-step="0"]').is_checked()
+        for i,project in enumerate(a['routes']):
+            page.set_viewport_size(dict(width=390,height=844) if i%2 else dict(width=1366,height=768))
+            if i in (4,11,14):page.goto('about:blank')  # cold starts from a note, not just hash changes
+            page.goto(url+'#routes/'+str(i))
+            sel=f'#p-{i}[aria-current="location"]'
+            L(sel).wait_for()
+            assert L(sel+' h2').inner_text()==project['title']
+            assert L(sel).evaluate("el=>document.activeElement===el&&el.getBoundingClientRect().top<innerHeight&&el.getBoundingClientRect().bottom>0")
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            L(sel+' .topic-link').first.click()
+            L('.tasksbox').wait_for()
+            assert L('.crumb a').first.get_attribute('href')=='#routes/'+str(i)
+            L('.crumb a').first.click()
+            L(sel).wait_for()
+        page.goto(url+'#routes')
+        page.wait_for_function("document.querySelectorAll('.project').length===15&&!document.querySelector('.project[aria-current]')")
+        L('#p-12 .topic-link').last.click()
+        L('.tasksbox').wait_for()
+        L('.crumb a').first.click()
+        L('#p-12[aria-current="location"]').wait_for()
+        print('OK:',name,'offline downloads, saved state, 15 deep links and returns on narrow and wide screens.')
+    assert not errors,errors
+    browser.close()
