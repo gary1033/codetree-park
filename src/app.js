@@ -36,8 +36,9 @@ const paths={...parkPaths,
 function ic(name,size=18,fill='none'){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'}
 const gem='<svg width="18" height="21" viewBox="0 0 18 21" aria-hidden="true"><path fill="#744bd2" d="M1 15 4 5l7-5 6 9-2 10-7 2Z"/><path fill="#a786fb" d="M4 5 11 0 9 8 1 15Z"/><path fill="#5939ad" d="M9 8 8 21 1 15Z"/><path fill="#9873ec" d="M9 8 17 9 15 19Z"/></svg>';
 const {track,lang,prefix,steps}=DATA; const key='codetree.learning.v2.'+track;
-const empty=()=>({v:2,track,ex:emptyExplore(),review:{},hours:5,masks:Array(24).fill(0),saved:[],answers:[],last:1,order:[1,2,3,4]});
+const empty=()=>({v:2,track,ex:emptyExplore(),review:{},familiar:[],hours:5,masks:Array(24).fill(0),saved:[],answers:[],last:1,order:[1,2,3,4]});
 function valid(s){
+  if(!Trails.validFamiliar(s?.familiar))return false;
   const arr=(a,n,p)=>Array.isArray(a)&&a.length===n&&a.every(p);
   const num=(min,max)=>n=>Number.isInteger(n)&&n>=min&&n<=max;
   return s&&s.v===2&&s.track===track&&goodExplore(s.ex)&&validReview(s.review)&&[3,5,6,10].includes(s.hours)&&arr(s.masks,24,num(0,15))&&Array.isArray(s.saved)&&s.saved.every(k=>typeof k==='string'&&Object.hasOwn(R,k))&&new Set(s.saved).size===s.saved.length&&Array.isArray(s.answers)&&s.answers.length<=Q.length&&s.answers.every(num(0,2))&&num(1,24)(s.last)&&arr(s.order,4,num(1,4))&&new Set(s.order).size===4
@@ -46,6 +47,7 @@ let state=empty(),persistent=true,blocked=false;
 try{const raw=localStorage.getItem(key);if(raw){const s=JSON.parse(raw);if(valid(s))state=s;else blocked=true}}catch(e){blocked=true}
 state.ex??=emptyExplore();
 state.review??={};
+state.familiar??=[];
 function save(){
   try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));persistent=true}catch{persistent=false}
   document.body.classList.toggle('volatile-storage',!persistent);
@@ -132,7 +134,7 @@ function week(n){
   let flex=after&&B[W[after-1].b].i!==b.i;
   let checklist=weekTasks(w).map(([title,desc],i)=>'<label class="task"><input type="checkbox" data-bit="'+i+'" data-week="'+n+'" '+((state.masks[n-1]>>i)&1?'checked':'')+'><span><b>'+title+'</b><span>'+esc(desc)+'</span></span></label>').join('');
 
-  return '<div class="crumb"><a href="#'+view+'/'+b.i+'">'+ic('back',16)+b.name+'</a><span>/</span> 第 '+n+' 單元</div>'+
+  return trailCrumb(tag(n),'#'+view+'/'+b.i,b.name)+
     '<div class="weekhead"><span class="pill t'+w.b+'">'+tag(n)+' · '+b.tag+'</span><h1 class="zh">'+w.title+'</h1><p>'+w.q+'</p></div>'+
     '<div class="lesson"><div><section class="panel block tasksbox"><div class="row"><h2>本單元任務</h2><span id="taskstatus" role="status">'+pg(n)+' / 4 完成</span></div>'+
     (n===1?'<div class="starter"><div class="row"><strong>第一個練習</strong>'+zipLink()+'</div>'+packTips+'</div>':'')+checklist+'<div id="receipt" aria-live="polite">'+souvenir(n)+'</div>'+
@@ -169,8 +171,11 @@ function render(scroll=true) {
   if(dialog.open)dialog.close();
   clearTimeout(timer);$('#message').hidden=true;
   let [page,arg]=location.hash.slice(1).split('/'),i=Number(arg);
+  if(!page)page='map';
+  if(current==='map'&&['week','elective'].includes(page))trailReturn=Trails.recalled();
+  else if(!['week','elective'].includes(page))trailReturn='';
   if(page==='elective'&&!topicsById.has(arg))page='atlas';
-  if(!['tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
+  if(!['map','tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
   if(page==='tree'||page==='list'){view=page;if(Number.isInteger(i)&&B[i])selected=i}
   if(page!=='tree')expanded=false;
   if(page==='week'){selected=W[i-1].b;state.last=i;save()}
@@ -178,13 +183,15 @@ function render(scroll=true) {
     arg=(topics.find(v=>!answered(v))||topics.find(needsReview)||topics[0]).id;
     history.replaceState(null,'','#review/'+arg)
   }
-  const section=page==='review'?'quiz':explorePages.includes(page)?'atlas':page==='week'||page==='list'?'tree':page;
-  $('#nav').innerHTML=pages.map(([p,icon,title])=>'<a href="#'+(p==='tree'?'tree/'+selected:p)+'" '+(section===p?'aria-current="page"':'')+'>'+ic(icon,18)+title+'</a>').join('');
+  const section=page==='review'?'quiz':explorePages.includes(page)?'atlas':['map','week','list'].includes(page)?'tree':page;
+  $('#nav').innerHTML=pages.map(([p,icon,title])=>'<a href="#'+(p==='tree'?'map':p)+'" '+(section===p?'aria-current="page"':'')+'>'+ic(icon,18)+title+'</a>').join('');
   document.title=(page==='review'?lang+' 選修自測 · '+topic(arg).title:page==='elective'?lang+' '+topic(arg).title:page==='week'?lang+' '+tag(i)+' '+W[i-1].title:page==='tree'?lang+' '+parkName+' 學習地圖':lang+' · '+pages.find(e=>e[0]===section)[2])+' · CodeTree';
   if(section!=='atlas')lastExplorer=page==='review'?'review':'atlas';
   current=page;
   document.body.classList.toggle('in-park',page==='tree');
-  $('#main').innerHTML=section==='atlas'?explorerPage(arg):({tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
+  document.body.classList.toggle('on-trails',page==='map');
+  $('#main').innerHTML=section==='atlas'?explorerPage(arg):({map:TrailUI.page,tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
+  if(page==='map')TrailUI.mount();
   if(page==='tree')mountPark();
   if(page==='atlas'||page==='branches')showExploreResults();else drawBadges();
   draw();
@@ -221,6 +228,7 @@ function exportMD(){
   md.push(...exploreMD(),'## 選修自測','',reviewCounts(),'');
   for(const t of topics.filter(answered))md.push('- [['+t.note.split('/').at(-1)+']]　'+reviewStatus(t)+' · 選了 '+('ABC'[state.review[t.id]]));
   md.push('');
+  if(state.familiar.length)md.push('## 自評熟悉（不計入任務）','',...state.familiar.map(c=>'- '+c+' '+Trails.title(c)),'');
   md.push('## 我的收藏','',...state.saved.map(k=>'- ['+R[k].title+']('+R[k].url+')'),'','## 本次心得','','- 下次先完成什麼？','');
   download(md.join('\n'),'CodeTree-'+track+'-'+now+'.md','text/markdown;charset=utf-8')
 }
@@ -234,6 +242,7 @@ async function loadFile(file){
     state.masks=state.masks.map((m,i)=>m|s.masks[i]);
     state.saved=[...new Set([...state.saved,...s.saved])];
     mergeExplore(s.ex);
+    state.familiar=[...new Set([...state.familiar,...s.familiar||[]])];
     state.review={...s.review,...state.review};
     if(s.answers.length>state.answers.length)state.answers.push(...s.answers.slice(state.answers.length));
     quizAt=state.answers.length;

@@ -42,6 +42,7 @@ body:not(.portal) .top nav a{gap:7px}
 #region-detail p,.project p,.x-info p,.journey-list>p,.weeks-x>p,.prep>p,.x-prereq p{font-size:15px;margin:5px 0 12px;line-height:1.7;color:var(--muted)}
 .region-title{color:var(--main);font-weight:750;font-size:14px}
 .region-title a{background:white;width:31px;height:31px}
+.region-title a.text-action{width:auto;margin:0 8px 0 auto;border-radius:8px;font-size:13px;padding:0 9px}
 .x-lines{padding:2px 0}
 #region-detail .x-lines{display:flex;flex-direction:column;flex:1;margin:4px 0 10px;border-block:1px solid var(--line)}
 .topic-row{min-height:56px;gap:4px;flex:1}

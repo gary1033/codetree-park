@@ -81,7 +81,7 @@ function setIsle(i,open=true,keyboard=false){
   const prior=selected;
   selected=i;
   history.replaceState(null,'','#tree/'+i);
-  $('#nav a').href='#tree/'+i;
+  $('#nav a').href='#map';
   document.querySelectorAll('.isle').forEach((node,j)=>node.setAttribute('aria-pressed',String(i===j)));
   $('#detail').outerHTML=detail();
   $('.mini-detail').outerHTML=preview();

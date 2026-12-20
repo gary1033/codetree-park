@@ -25,7 +25,7 @@ def make_public(tracks, output, load, logo):
     icon='data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()
     tools=load('public_tools.html').replace('@@REPO@@',REPO).replace('@@SITE@@',SITE).replace('@@COURSE@@',COURSE)
     for page,subtitle,desc in [
-        ('index.html','程式冒險樂園','從動態島嶼探索 Python 與 C++，依每週可用時間安排進度。內含繁中教材導讀、自測、實作、作品路線與 Obsidian 學習單。'),
+        ('index.html','程式冒險樂園','沿橫向地圖探索 Python 與 C++，每門有 84 個站點與 39 條路線，可追溯先備、安排進度，並透過繁中教材、自測和作品練習。'),
         ('python.html','Python 森林島','用 24 個主線單元和 60 個選修方向，探索網站服務、自動化、資料工程、機器學習、生成式 AI 與並行測試。'),
         ('cpp.html','C++ 機械島','用 24 個主線單元和 60 個選修方向，探索現代 C++、作業系統、效能工程、圖學、遊戲與嵌入式開發。')
     ]:

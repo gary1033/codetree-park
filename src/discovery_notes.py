@@ -28,6 +28,7 @@ def write_atlas(d):
     lang, pre, a = d['lang'], d['prefix'], d['atlas']
     ts, groups, routes = a['topics'], a['groups'], a['routes']
     by_id={t['id']:t for t in ts}
+    by_code={t['code']:t for t in ts}
     def link(k,code=True):
         t=by_id[k]
         return wiki(t['note'],(t['code']+' ' if code else '')+t['title'])
@@ -93,7 +94,10 @@ def write_atlas(d):
 """+'\n\n'.join('### '+link(k)+'\n\n'+by_id[k]['lab']+'\n\n先備可看 '+'、'.join(unit(v) for v in by_id[k]['needs'])+f"。預估 {by_id[k]['h']} 小時。" for k in g['ids'])+'\n\n## 延伸到其他領域\n\n'+goals+'\n'
         for k in g['ids']:
             t=by_id[k]
-            prep='\n'.join('- '+unit(i) for i in t['needs'])
+            node=d['trails']['stations'][t['code']]
+            prereqs=[unit(i) for i in t['needs']]+[link(by_code[k]['id']) for k in node['needs'] if k in by_code]
+            prep=node['ability']+'\n\n'+'\n'.join('- '+target for target in prereqs)
+            prep+='\n\n'+web(d,'追溯所有先備','map/pre-'+t['code']+'/'+t['code'])
             rr=[d['res'][key] for key in t['refs']]
             pair=[next(r for r in rr if r['kind']!='影片'),next(r for r in rr if r['kind']=='影片')]
             materials='\n'.join(resource(r) for r in pair)

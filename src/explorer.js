@@ -70,7 +70,7 @@ function exTop(active){
 function xSearch(){
   return '<div class="x-tools"><label class="search">'+ic('search',19)+'<input id="x-query" type="search" autocomplete="off" aria-label="搜尋全部選修" placeholder="搜尋 60 個方向，如 '+(track==='python'?'AI、音樂':'遊戲、GPU')+'…" value="'+esc(searchX.q)+'"></label>'+
     '<select id="x-hours" aria-label="依選修時數篩選">'+options({all:'不限時數',s5:'5 小時',s10:'10 小時',s15:'15 小時'},searchX.hours)+'</select>'+
-    '<select id="x-status" aria-label="依選修狀態篩選">'+options({all:'全部狀態',new:'未開始',doing:'進行中',done:'已完成',ready:'先備已完成',added:'已排入',lab:'有起步題',mistake:'自測待複習',untested:'自測未作答'},searchX.status)+'</select>'+
+    '<select id="x-status" aria-label="依選修狀態篩選">'+options({all:'全部狀態',new:'未開始',doing:'進行中',done:'已完成',ready:'已具備先備',added:'已排入',lab:'有起步題',mistake:'自測待複習',untested:'自測未作答'},searchX.status)+'</select>'+
     '<button class="text-action" data-x="reset">清除篩選</button></div>'
 }
 const labObject=URL.createObjectURL(new Blob([Uint8Array.from(atob(labArchive),c=>c.charCodeAt(0))],{type:'application/zip'}));
@@ -85,7 +85,7 @@ function firstExercise(t){
     '<details><summary>看一個提示</summary><p>'+esc(w.hint)+'</p></details></div>'
 }
 function regionPanel(g){
-  return '<div class="region-title"><span>領域 '+two(g.i+1)+' / 12</span><a class="iconbtn" href="'+g.uri+'" title="領域筆記" aria-label="開啟'+g.name+'領域筆記">'+ic('note',19)+'</a></div>'+
+  return '<div class="region-title"><span>領域 '+two(g.i+1)+' / 12</span><a class="text-action" href="#map/area-'+g.id+'">'+ic('route',15)+'沿地圖走</a><a class="iconbtn" href="'+g.uri+'" title="領域筆記" aria-label="開啟'+g.name+'領域筆記">'+ic('note',19)+'</a></div>'+
     '<h2>'+esc(g.name)+'</h2><p>'+esc(g.desc)+'</p><div class="x-lines">'+g.ids.map(id=>topicRow(topic(id))).join('')+'</div>'+
     '<a class="warm-link" href="#elective/'+g.warmup+'">'+ic('code',17)+'<span>起步題 · '+topic(g.warmup).warmup.name+'</span>'+ic('right',16)+'</a><div class="x-panel-bottom"><button class="text-action to-region" data-x="to-map">'+ic('up',16)+'回到小島</button><small>點名稱看任務，按 ＋ 排入路線。</small><a href="#journey">我的路線 '+ic('right',15)+'</a></div>'
 }
@@ -110,7 +110,7 @@ function searchTopics(){
   const subject=fieldByKey(fieldX);
   const query=normalizeSearch(searchX.q.trim()).split(/\s+/).filter(Boolean),s=searchX.status;
   return topics.filter((t,n)=>(!subject||subject.ids.includes(t.id))&&(searchX.hours==='all'||'s'+t.h===searchX.hours)&&
-    (s==='all'||s==='ready'&&t.needs.every(done)||s==='new'&&!bits(t.id)||s==='doing'&&bits(t.id)&&!isComplete(t.id)||s==='done'&&isComplete(t.id)||s==='added'&&isPlanned(t.id)||s==='lab'&&t.warmup||s==='mistake'&&needsReview(t)||s==='untested'&&!answered(t))&&query.every(q=>topicIndex[n].includes(q)))
+    (s==='all'||s==='ready'&&Trails.direct(t.code).every(Trails.known)||s==='new'&&!bits(t.id)||s==='doing'&&bits(t.id)&&!isComplete(t.id)||s==='done'&&isComplete(t.id)||s==='added'&&isPlanned(t.id)||s==='lab'&&t.warmup||s==='mistake'&&needsReview(t)||s==='untested'&&!answered(t))&&query.every(q=>topicIndex[n].includes(q)))
 }
 const hasXFilter=()=>!!(fieldX||searchX.q.trim()||searchX.hours!=='all'||searchX.status!=='all');
 function clearTopicSearch(){fieldX='';searchX={q:'',hours:'all',status:'all'}}
@@ -204,6 +204,12 @@ function connections(t){
     chain.map(p=>'<a href="#routes/'+goals.indexOf(p)+'">'+ic('flag',16)+esc(p.title)+ic('right',16)+'</a>').join('')+'</div>'+
     (nextIds.length?'<div class="x-lines">'+nextIds.map(id=>topicRow(topic(id))).join('')+'</div>':'<a class="text-action" href="#week/23">整理成主線專題 '+ic('arrow',16)+'</a>')+'</section>'
 }
+function electiveNeeds(codes){
+  return codes.map(c=>'<a class="extra-need" href="'+Trails.href(c)+'"><b>'+c+'</b><span>'+esc(Trails.title(c))+'</span>'+(Trails.known(c)?ic('check',16):'')+ic('right',16)+'</a>').join('')
+}
+function prerequisiteNotes(t){
+  return Trails.direct(t.code).map(c=>'[['+(Trails.records[c]||W[Trails.num(c)-1]).note.split('/').at(-1)+']]')
+}
 function elective(t){
   const g=groups[t.g];region=g.i;
   const back=lastExplorer==='review'?reviewLink(t):lastExplorer==='routes'&&goals[projectOrigin]?'#routes/'+projectOrigin:
@@ -213,13 +219,14 @@ function elective(t){
   const video=refs.find(k=>R[k].kind==='影片'),text=refs.find(k=>R[k].kind!=='影片');
   const rest=refs.filter(k=>k!==video&&k!==text);
   const tasks=parts(t).map(([name,desc,h],i)=>'<label class="task"><input type="checkbox" data-skill="'+t.id+'" data-step="'+i+'" '+(bits(t.id)&(1<<i)?'checked':'')+'><span><b>'+name+' · '+h+' 小時</b><span>'+esc(desc)+'</span></span></label>').join('');
-  return '<div class="crumb"><a href="'+back+'">'+ic('back',16)+label+'</a><span>/</span><a href="'+domainLink(g)+'" data-show-group>探索地圖</a><span>/</span>'+t.code+'</div>'+
+  return trailCrumb(t.code,back,label)+
     '<div class="weekhead x-head"><span class="pill t0">'+esc(g.name)+' · 選修 '+t.h+' 小時</span><h1 class="zh">'+esc(t.title)+'</h1><p>'+esc(t.why)+'</p></div>'+
     '<div class="lesson"><div><section class="panel block tasksbox"><div class="row"><h2>實作任務</h2><span id="skill-status" role="status">'+nChecked(t.id)+' / 3 完成</span></div>'+inWorksheet(t)+firstExercise(t)+tasks+
     '<div class="xp-alert"><strong>'+ic('info',17)+'容易忽略的地方</strong><p>'+esc(t.trap)+'</p></div>'+
     '<div id="x-receipt">'+nextSteps(t)+'</div></section>'+
     (rest.length?'<section class="panel block more"><h2>延伸資源</h2>'+rest.map(k=>resCard(k,true)).join('')+'</section>':'')+connections(t)+'</div>'+
-    '<div class="side"><section class="panel block prep"><h2>建議先備</h2><p>熟悉這些觀念就可以直接試做。</p>'+t.needs.map(n=>wRow(n)).join('')+
+    '<div class="side"><section class="panel block prep"><h2>建議先備</h2><p>'+esc(Trails.stations[t.code].ability)+'</p>'+t.needs.map(n=>wRow(n)).join('')+
+    electiveNeeds(Trails.direct(t.code).filter(c=>Trails.records[c]))+'<a class="view-route" href="#map/pre-'+t.code+'/'+t.code+'">'+ic('tree',16)+'追溯所有先備 '+ic('right',16)+'</a>'+
     '<div class="x-choices">'+planToggle(t,true)+'<a class="text-action" href="#journey">我的路線 '+ic('arrow',16)+'</a></div><div class="links">'+rootNote(t.uri,'選修筆記')+'<button class="text-action" data-sheet="'+t.id+'">'+ic('download',16)+'下載學習單</button></div></section>'+
     '<section class="panel block reading"><h2>先看這兩份</h2>'+[text,video].map(k=>resCard(k,true)).join('')+'</section></div></div>'
 }
@@ -235,7 +242,7 @@ function projectList(){
       const rest=p.ids.filter(id=>!isPlanned(id)),h=remainingFor(p.ids);
       const selected=i===projectOrigin;
       return '<article class="panel project" id="p-'+i+'"'+(selected?' aria-current="location" tabindex="-1"':'')+'><div class="project-top">'+groupIcon(groups[topic(p.ids[0]).g])+'<div><small>'+(selected?'目前路線 ':'路線 ')+two(i+1)+'　·　'+p.h+' 小時</small><h2>'+esc(p.title)+'</h2></div></div><p>'+esc(p.goal)+'</p><ol>'+p.ids.map(id=>'<li class="'+(isComplete(id)?'x-finished':'')+'">'+topicLink(topic(id))+'<small>'+topic(id).h+' h</small></li>').join('')+'</ol><div class="row"><small>還需約 '+Math.ceil(h/state.hours)+' 週</small>'+
-      (rest.length?'<button class="button light" data-project="'+i+'">'+ic('add',16)+'加入路線</button>':'<a class="text-action" href="#journey">已排入 '+ic('right',16)+'</a>')+'</div></article>'
+      (rest.length?'<button class="button light" data-project="'+i+'">'+ic('add',16)+'加入路線</button>':'<a class="text-action" href="#journey">已排入 '+ic('right',16)+'</a>')+'</div><a class="view-route" href="#map/project-'+(i+1)+'">'+ic('route',16)+'沿地圖走這條路線 '+ic('right',15)+'</a></article>'
     }).join('')+'</div><div class="x-hint">'+rootNote(atlas.routesUri,'作品路線筆記')+'</div>'
 }
 
@@ -265,28 +272,27 @@ function journey(){
   const list=state.ex.list;
   const totalH=list.reduce((n,id)=>n+topic(id).h,0),left=remainingFor(list),nextId=list.find(id=>!isComplete(id));
   const active=topics.filter(t=>bits(t.id)&&!isPlanned(t.id));
-  const need=[...new Set(list.filter(id=>!isComplete(id)).flatMap(id=>topic(id).needs))].sort((a,b)=>a-b);
+  const need=[...new Set(list.filter(id=>!Trails.known(topic(id).code)).flatMap(id=>Trails.direct(topic(id).code)))].sort();
   const plan=itinerary();
   const intro='<div class="x-info"><div><h2>'+(list.length?list.length+' 個選修 · 共 '+totalH+' 小時':'先選一個想做的作品')+'</h2><p>'+(list.length?'已完成 '+list.filter(isComplete).length+' 個，剩餘約 '+left+' 小時。以每週 '+state.hours+' 小時專攻選修，預估還需 '+plan.length+' 週。':'從作品路線整組加入，或在地圖按 ＋ 自選。這裡的進度與 24 個主線單元分開。')+'</p></div>'+hoursButton()+'</div>';
   const unplanned=active.length?'<section class="panel block more"><h2>未排入的學習紀錄</h2><p>移出路線仍會保留勾選，隨時可再加入。</p>'+active.map(topicRow).join('')+'</section>':'';
   const buttons='<div class="x-choices"><a class="button light" href="#routes">'+ic('flag',17)+'選作品路線</a><a class="text-action" data-show-group href="#atlas">探索地圖 '+ic('arrow',16)+'</a></div>';
   if(!list.length)return intro+'<section class="panel blank journey-empty">'+groupIcon(groups[region])+'<h2>排出第一週</h2><p>從一個 5 小時的小作品開始，加入後就會看到每週任務。</p>'+buttons+'</section>'+unplanned;
-  return intro+'<div class="journey-grid"><div><section class="panel block journey-list"><div class="row"><h2>學習順序</h2><a class="text-action" href="#routes">再加一條 '+ic('add',16)+'</a></div><p>上下箭頭調整排程。移出只改變清單，保留已完成的任務。</p>'+
+  return intro+'<div class="journey-grid"><div><section class="panel block journey-list"><div class="row"><h2>學習順序</h2><a class="text-action" href="#routes">再加一條 '+ic('add',16)+'</a></div><p>上下箭頭調整排程。移出只改變清單，保留已完成的任務。</p><a class="view-route" href="#map/mine">'+ic('route',16)+'沿地圖走我的路線 '+ic('right',15)+'</a>'+
     list.map((id,i)=>{
       const t=topic(id);
       const button=(a,title,icon,disabled=false)=>'<button class="iconbtn" data-move="'+a+'" data-key="'+id+'" aria-label="'+title+' '+t.title+'" title="'+title+'" '+(disabled?'disabled':'')+'>'+ic(icon,16)+'</button>';
       return '<div class="plan-item"><span class="x-code">'+(isComplete(id)?ic('check',16):two(i+1))+'</span><div>'+topicLink(t)+'<small>'+exStatus(id)+' · '+nChecked(id)+'/3　剩 '+remaining(t)+' 小時</small></div><div class="plan-buttons">'+button('up','上移','up',!i)+button('down','下移','down',i===list.length-1)+button('remove','移出','close')+'</div></div>'
     }).join('')+buttons+'</section>'+unplanned+'</div><div class="side"><section class="panel block"><h2>'+(nextId?'下一站 '+topic(nextId).code:'路線已完成')+'</h2><p>'+(nextId?topic(nextId).title+' · '+parts(topic(nextId)).find((p,j)=>!(bits(nextId)&(1<<j)))[0]:'整理成專題，附上驗收紀錄與限制。')+'</p><a class="button primary start" href="'+(nextId?'#elective/'+nextId:'#week/23')+'">'+(nextId?'繼續學習':'整理專題')+ic('arrow')+'</a>'+
     '<div class="links"><button class="text-action" data-action="markdown">'+ic('download',17)+'下載週計畫</button><a href="#progress">備份進度</a></div></section>'+
-    (need.length?'<details class="panel block x-prereq"><summary>建議先備 · '+need.filter(done).length+' / '+need.length+'</summary><p>未勾選的主線單元可按需要補讀，這些時數未計入選修。</p>'+need.map(wRowBare).join('')+'</details>':'')+
+    (need.length?'<details class="panel block x-prereq"><summary>直接先備 · '+need.filter(Trails.known).length+' / '+need.length+'</summary><p>完成或自評熟悉都算已具備。未排入清單的先備不計入週計畫。</p>'+electiveNeeds(need)+'<a class="view-route" href="#map/plan-mine">'+ic('route',16)+'按先備順序走 '+ic('arrow',15)+'</a></details>':'')+
     (plan.length?'<section class="panel block weeks-x"><h2>接下來的 '+plan.length+' 週</h2><p>只排尚未完成的任務。勾選、移動或改變每週時數後會重新排程。</p>'+plan.map((w,n)=>'<details '+(!n?'open':'')+'><summary>第 '+(n+1)+' 週 · '+w.h+' 小時</summary>'+w.items.map(it=>'<a href="#elective/'+it.t.id+'">'+it.t.code+' '+it.t.title+'<small>'+it.name+'　'+it.h+' 小時</small></a>').join('')+'</details>').join('')+'</section>':'')+'</div></div>'
 }
-const wRowBare=n=>wRow(n);
 function mdTasks(t){
   return parts(t).map(([a,b,h],i)=>'- ['+(bits(t.id)&(1<<i)?'x':' ')+'] **'+a+' · '+h+' 小時**　'+b)
 }
 function topicMD(t){
-  const rows=['# '+lang+' · '+t.code+' '+t.title,'',t.why,'','## 建議先備','',...t.needs.map(n=>'- [['+W[n-1].note.split('/').at(-1)+']]'),'','## 實作任務','',...mdTasks(t),'','> [!warning] 容易忽略的地方','> '+t.trap,'','## 教材','',...t.refs.map(k=>'- ['+R[k].title+']('+R[k].url+') · '+R[k].author+'　'+R[k].note),'','## 實作紀錄','','- 原先的預測與理由','- 輸入、指令與環境','- 預期、實際結果和反例','- 我能證明什麼，哪些尚未驗證',''];
+  const rows=['# '+lang+' · '+t.code+' '+t.title,'',t.why,'','## 建議先備','',Trails.stations[t.code].ability,'',...prerequisiteNotes(t).map(v=>'- '+v),'','## 實作任務','',...mdTasks(t),'','> [!warning] 容易忽略的地方','> '+t.trap,'','## 教材','',...t.refs.map(k=>'- ['+R[k].title+']('+R[k].url+') · '+R[k].author+'　'+R[k].note),'','## 實作紀錄','','- 原先的預測與理由','- 輸入、指令與環境','- 預期、實際結果和反例','- 我能證明什麼，哪些尚未驗證',''];
   rows.splice(4,0,...reviewMD(t));
   if(t.warmup)rows.splice(4,0,'## 起步題 · '+t.warmup.name,'',t.warmup.task,'','在選修練習包解壓後的資料夾執行下列指令。','','```powershell',t.warmup.commands,'```','');
   download(rows.join('\n'),'CodeTree-'+track+'-'+t.code+'.md','text/markdown;charset=utf-8')
@@ -297,7 +303,7 @@ function exploreMD(){
   if(list.length)lines.push('### 選修週計畫','','每週 '+state.hours+' 小時，剩餘 '+remainingFor(list)+' 小時，預估 '+plan.length+' 週。只排未完成的選修任務，未含先備複習。','');
   plan.forEach((w,i)=>lines.push('**第 '+(i+1)+' 週 · '+w.h+' 小時**','',...w.items.map(it=>'- [['+it.t.note.split('/').at(-1)+']]　'+it.name+' '+it.h+' 小時'),''));
   function add(t){
-    lines.push('### [['+t.note.split('/').at(-1)+']]','','可複習 '+t.needs.map(n=>'[['+W[n-1].note.split('/').at(-1)+']]').join('、'),'',...mdTasks(t),'')
+    lines.push('### [['+t.note.split('/').at(-1)+']]','','可複習 '+prerequisiteNotes(t).join('、'),'',...mdTasks(t),'')
   }
   list.forEach(id=>add(topic(id)));
   if(others.length){lines.push('## 路線外的學習紀錄','');others.forEach(add)}

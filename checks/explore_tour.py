@@ -64,7 +64,7 @@ with sync_playwright() as p:
     shoot('CodeTree-CPP')
     tap('a[href="#elective/godot"]')
     pause(1800)
-    tap('a[data-show-group]')
+    tap('#nav a[href="#atlas"]')
     pause(800)
     tap('.x-nav a[href="#branches"]')
     pause(630)

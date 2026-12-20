@@ -30,7 +30,7 @@ if __name__=='__main__':
         browser=p.chromium.launch(headless=True)
         page=browser.new_page(offline=True,reduced_motion='reduce')
         for name in ('python','cpp'):
-            page.goto((root/(name+".html")).as_uri())
+            page.goto((root/(name+".html")).as_uri()+'#tree/0')
             for w,h in cases:
                 page.set_viewport_size(dict(width=w,height=h))
                 issues=page.evaluate(test)

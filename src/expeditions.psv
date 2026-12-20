@@ -1,0 +1,17 @@
+# track|key|title|brief|milestone|elective ids in travel order
+python|race|並行錯誤重播器|把偶發的失敗變成能按步重播的實驗，分辨輸出錯誤和觀察到的順序。|交出相同輸入的兩份事件紀錄、鎖定前後的輸出與一個會逾時的失敗測試。|fixtures schedule properties telemetry notebook
+python|paper|論文證據搜尋器|替自己的公開論文樣本做段落檢索和問答，回答時標出資料來源。|準備十題，包含至少兩題文件沒寫的問題。分開報告取回率、引用支持度與拒答結果。|documents search rag eval dashboard
+python|music|吉他音高練習室|從合成單音建立音高估計器，再做能顯示誤差和練習趨勢的介面。|測試三個已知頻率與一段靜音。靜音不能顯示虛構的音高，另列出音高偏差。|linalg sound bootstrap desktop dashboard
+python|arcade|遊戲關卡規劃器|用相同迷宮測試人工設定、圖搜尋與學習策略三種走法。|展示兩個可通關地圖和一個無解地圖。保留步數、代價及固定種子重播結果。|game routes simulate rl tracking
+python|city|智慧城市資料站|從虛擬感測器收集資料，清理重送事件並把不同地點的趨勢畫到地圖。|把一批事件打亂再重送，確認每個站只算一次，並標出漏報的時段。|sensor sql eventflow spatial timeseries dashboard
+python|shop|訂單與庫存系統|做可重試的本機訂購流程，把資料交易、請求追蹤與過期快取串起來。|測試重送、庫存不足和寫入失敗。每筆成功訂單恰好扣一次，失敗交易不留下半份結果。|client sql api eventflow cache telemetry
+python|science|可重現的數值實驗|比較解析解、數值最佳化和抽樣法，把公式、程式與圖表收在同一份研究紀錄。|以已知解的測試函式檢查誤差，保留參數和種子，在全新環境執行一次。|symbolic linalg optimize bootstrap notebook docker
+python|ops|模型上線與追蹤|讓小型影像模型從訓練、匯出到服務都能查回同一份設定。|挑五筆固定測資，比對訓練端和服務端的結果與誤差，再記錄延遲及模型版本。|pipeline torch vision tracking inference api telemetry
+cpp|render|遊戲引擎實驗室|從矩陣、光柵和物理開始，最後讓一個原生節點接受遊戲引擎的參數。|將同一組座標和步長餵給核心與引擎，確認兩者數值相符，並列出版本與誤差。|linear transform shader physics package godot
+cpp|race|併行佇列檢驗器|把工作、取消、容量與停止訊號變成可以反覆測試的佇列契約。|交出三種停止時機的紀錄，核對遺漏和重複數，並分開說明測試斷言與工具報告。|unit ordering futures channel stress
+cpp|signal|即時聲音視覺化|將聲音核心接到桌面畫面，檢查音訊工作和繪圖工作能否各自維持節奏。|用固定音檔與合成訊號驗證輸出，列出每批時間和佇列滿載時的行為。|audio channel simd qt
+cpp|robotics|機器人模擬控制台|用虛擬感測資料和排程模擬控制迴路，觀察封包遲到對動作的影響。|用相同訊號比較正常與延遲兩條軌跡，記錄超調量與錯過的期限。|serial channel rtos pid ros
+cpp|analytics|小型資料庫實驗室|從二進位檔的位元組布局，走到快取、索引和查詢計畫。|用相同的查詢對照簡單掃描和索引結果。分開列出建索引成本與查詢時間。|files mapping paging storage database cacheline
+cpp|compiler|自製語言與檢查工具|定義小型運算式語言，讓語法錯誤能回到原文，並比對直譯與中介運算。|用含括號、優先序和錯誤字元的案例測試兩種運算結果及錯誤位置。|strings lexer parser ir tooling unit
+cpp|portable|跨平台影像引擎|讓桌面與網頁共用同一份原生像素處理核心，實驗跨平台成本。|用同一張合成圖驗證原生與瀏覽器輸出，分別記錄運算和資料搬移時間。|image simd package abi wasm
+cpp|server|支援安全關閉的服務|做一個能處理分段輸入、逾時、取消與工作排空的本機服務。|測試兩個訊息合併、半包中斷及等待時關閉，確保已接受的工作都有明確結局。|errors network channel futures coroutines stress

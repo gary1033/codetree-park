@@ -54,6 +54,8 @@ def build():
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
+                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui')),
+                    TRAILCSS=load('trail.css'),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()
@@ -89,8 +91,12 @@ if __name__=='__main__':
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--pages',action='store_true',help='Create docs/ without any personal settings or notes.')
     modes.add_argument('--notes',action='store_true',help='Create local worksheets only if none already exist.')
+    modes.add_argument('--add-maps',action='store_true',help='Only add the new maps to an existing Obsidian course.')
     args=parser.parse_args()
     tracks=build()
     if args.notes:
         from notes import publish
         publish(tracks)
+    if args.add_maps:
+        from trail_notes import install_addenda
+        install_addenda(tracks)

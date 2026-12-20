@@ -75,4 +75,5 @@ def attach(d, catalog, uri):
     attach_labs(d)
     d['res']={k:r for k,r in catalog.items() if k in active}
     assert '/' not in ''.join(t['title'] for t in topics)
-    return d
+    from trails import attach_trails
+    return attach_trails(d)

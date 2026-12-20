@@ -37,8 +37,8 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
     assert all(z.read(k)==resources[k] for k in z.namelist())
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
-    assert sum(k.endswith('.md') for k in worksheets)==217
-    assert sum(k.endswith('.canvas') for k in worksheets)==4
+    assert sum(k.endswith('.md') for k in worksheets)==222
+    assert sum(k.endswith('.canvas') for k in worksheets)==6
     assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122

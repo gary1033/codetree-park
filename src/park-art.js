@@ -42,6 +42,10 @@ const ParkArt=(()=>{
       ctx.fillStyle=color;ctx.fillRect(round(x),round(y),round(a),round(b));dirty=true
     }
     function dot(x,y,c){rect(x,y,1,1,c)}
+    function raster(paint){
+      const image=ctx.createImageData(w,h);
+      paint(new Uint32Array(image.data.buffer));ctx.putImageData(image,0,0);dirty=true
+    }
     function box(x,y,a,b,c,line=ink){rect(x,y,a,b,line);rect(x+1,y+1,a-2,b-2,c)}
     function oval(x,y,a,b,c){
       x=round(x);y=round(y);a=round(a);b=round(b);
@@ -119,7 +123,7 @@ const ParkArt=(()=>{
       target.restore();live=false;ctx=null
     }
     sheet();
-    compose({w,h,rnd,rect,dot,bar,oval,ball,box,poly,line,ring,grad,sprite,motion,place});
+    compose({w,h,rnd,raster,rect,dot,bar,oval,ball,box,poly,line,ring,grad,sprite,motion,place});
     seal();ctx=null;surface=null;
     return {w,h,draw}
   }
@@ -1358,5 +1362,5 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition};
+  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants};
 })();

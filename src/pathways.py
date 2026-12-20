@@ -55,6 +55,8 @@ def make_data(track):
     lang=LANGUAGES[track]
     prefix=lang[0]
     titles={k:lang+'/'+v for k,v in dict(home=f'00 {lang} 技能樹',packNote=f'01 {lang} 開始練習',resNote=f'02 {lang} 教材索引',planNote=f'03 {lang} 學習紀錄',canvas=f'04 {lang} 分支圖.canvas').items()}
+    folder=lang+'/08 橫向地圖/'
+    titles.update(trailGuide=folder+'00 '+lang+' 路線指南',trailCanvas=folder+'01 '+lang+' 全站地圖.canvas',trailIndex=folder+'02 '+lang+' 先備索引')
     weeks,branches,used=[],[],set()
     raw=list(rows(track+'.psv'))
     all_res=catalog()

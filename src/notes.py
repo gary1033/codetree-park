@@ -132,6 +132,8 @@ def pages(d):
 
 {web(d,'互動技能樹')}　·　{canvas}　·　{pack}　·　{res}　·　{plan}
 
+**橫向探索**　{wiki(N['trailGuide'],'39 條路線')}　·　{wiki(N['trailCanvas'],'84 站地圖')}　·　{wiki(N['trailIndex'],'先備索引')}　·　{web(d,'從第一站出發','map/world/'+d['prefix']+'01')}
+
 **自由選修**　{exploration}
 
 已有想完成的作品時，可以直接從{web(d,'15 條作品路線','routes')}出發。12 個領域共 60 個選修，時數和進度與主線分開計算。
@@ -257,6 +259,8 @@ def portal(data):
 
 [開啟選課首頁]({site_path('index.html')})
 
+{wiki('01 橫向學習地圖','從橫向學習地圖出發，查看各站先備與跨域作品')}
+
 每門課都有自己的進度、教材、測驗、練習包和專題。從任一門開始即可。
 
 - **分開專攻**　每週 10 小時專心學一門，約 12 週修完。再接續另一門，兩門合計約 24 週。
@@ -281,19 +285,22 @@ def portal(data):
 
 def artifacts(tracks):
     from discovery_notes import write_atlas
+    from trail_notes import addenda
     files={PORTAL+'.md':portal(tracks).rstrip()+'\n'}
     for d in tracks.values():
         files.update({k+'.md':v.rstrip()+'\n' for k,v in pages(d).items()})
         files[d['names']['canvas']]=json.dumps(graph(d),ensure_ascii=False,indent=2)+'\n'
         files.update(write_atlas(d))
+    files.update(addenda(tracks))
     verify(files,tracks)
     return files
 
 def verify(files,tracks):
-    assert len(files)==221
+    from trail_notes import DIRECTORY
+    assert len(files)==228
     for D in tracks.values():
       assert all(r['url'] in files[D['names']['resNote']+'.md'] for r in D['res'].values())
-      for CANVAS in [D['names']['canvas'],D['atlas']['canvas']]:
+      for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas']]:
         canvas=json.loads(files[CANVAS])
         nodes=canvas['nodes']
         ids={x['id'] for x in nodes}
@@ -304,6 +311,11 @@ def verify(files,tracks):
             for b in nodes[i+1:]:
                 assert (a['x']+a['width']<=b['x'] or b['x']+b['width']<=a['x'] or a['y']+a['height']<=b['y'] or b['y']+b['height']<=a['y'])
         content=D['weeks'] if CANVAS==D['names']['canvas'] else D['atlas']['topics']
+        if CANVAS==D['names']['trailCanvas']:
+            content=D['weeks']+D['atlas']['topics']
+            assert len(nodes)==85
+            coords={n['id']:n['x'] for n in nodes}
+            assert all(coords[e['fromNode']]<coords[e['toNode']] for e in canvas['edges'])
         assert all(wiki(w['note']) in files[CANVAS] for w in content)
     planned={(DEST/k).resolve() for k in files}
     refs=0
@@ -318,12 +330,12 @@ def verify(files,tracks):
             if p.is_relative_to(DEST.resolve()):
                 assert p in planned,(name,key)
                 if heading:assert ('## '+heading+'\n') in files[p.relative_to(DEST.resolve()).as_posix()],heading
-                if name!=PORTAL+'.md' and p.name!=PORTAL+'.md':
+                if name not in (PORTAL+'.md',DIRECTORY+'.md') and p.name!=PORTAL+'.md':
                     assert p.relative_to(DEST.resolve()).parts[0]==name.split('/')[0],(name,key)
             else:
                 assert not PUBLIC and p.is_relative_to(CS.resolve()) and p.is_file(), (name,key)
             refs+=1
-    print(f"{len(files)} files, {refs} internal links and 4 Canvas graphs verified.")
+    print(f"{len(files)} files, {refs} internal links and 6 Canvas graphs verified.")
 
 def publish(data):
     files=artifacts(data)

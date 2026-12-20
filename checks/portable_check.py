@@ -27,6 +27,10 @@ for name,d in tracks.items():
     valid.update(f'week/{n}' for n in range(1,len(d['weeks'])+1))
     valid.update(f'tree/{n}' for n in range(len(d['branches'])))
     valid.update(f'routes/{n}' for n in range(len(a['routes'])))
+    for c in d['trails']['stations']:
+        valid.update(('map/world/'+c,'map/pre-'+c+'/'+c))
+    for r in d['trails']['routes']:
+        valid.update(('map/'+r['id'],'map/plan-'+r['id']))
     for page,key in [('atlas','groups'),('elective','topics'),('review','topics'),('branches','fields')]:
         valid.update(page+'/'+item['id'] for item in a[key])
     fragments[name]=valid

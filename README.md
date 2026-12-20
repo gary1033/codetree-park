@@ -1,14 +1,34 @@
 # CodeTree 程式冒險樂園
 
-**[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#atlas)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#atlas)**
+**[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 橫向地圖](https://gary1033.github.io/codetree-park/python.html#map/world/P01)　·　[C++ 橫向地圖](https://gary1033.github.io/codetree-park/cpp.html#map/world/C01)**
 
-從一座島、一道題或一個想做的作品開始。兩門課各有 24 個主線單元、12 個探索領域、60 個選修和 15 條作品路線。學習者可自行組合課程，依每週時數安排實作進度。
+Python 和 C++ 各有一張可以往右走的地圖。每張有 **84 個獨立站點**，包括 24 個主線單元和 60 個選修。點地標就能看到本站問題、先備能力和實作任務。第 6 站分岔後，選一個方向繼續，或直接從想做的作品回查先備。
 
-[![CodeTree 動態學習地圖](preview/CodeTree-Python.png)](https://gary1033.github.io/codetree-park/python.html#atlas)
+[![Python 地圖在第六站分為四條主線](preview/CodeTree-Trails.png)](https://gary1033.github.io/codetree-park/python.html#map/world/P06)
 
-[探索地圖影片](preview/CodeTree-Atlas.mp4)　·　[主線操作影片](preview/CodeTree-Park.mp4)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
+[看橫向地圖操作影片](preview/CodeTree-Trails.mp4)　·　[查看 84 站全景](preview/CodeTree-Survey.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
 
 地圖、測驗、學習單、進度和練習包可以離線使用。外部影片、文件與工具下載需要網路。主線與選修分開計時。
+
+## 從一個目標開始
+
+每門可從 4 條主線、8 條跨域挑戰、15 條作品路線和 12 條領域路線中選擇。每個領域從一項常用的主線能力出發，再接上五個選修。39 條建議走法會重用站點，已經做完的任務會跟著你。
+
+| 想試做的作品 | 看路線 | 看先備 |
+|---|---|---|
+| Python · 用事件紀錄重播並行錯誤 | [並行錯誤重播器](https://gary1033.github.io/codetree-park/python.html#map/extra-race) | [並行測試](https://gary1033.github.io/codetree-park/python.html#map/pre-PE09/PE09) |
+| Python · 用公開論文做可查證的問答 | [論文證據搜尋器](https://gary1033.github.io/codetree-park/python.html#map/extra-paper) | [向量搜尋與檢索問答](https://gary1033.github.io/codetree-park/python.html#map/pre-PE37/PE37) |
+| Python · 分析吉他單音的頻率偏差 | [吉他音高練習室](https://gary1033.github.io/codetree-park/python.html#map/extra-music) | [音訊分析](https://gary1033.github.io/codetree-park/python.html#map/pre-PE44/PE44) |
+| C++ · 讓原生模組與 Godot 共享物理狀態 | [遊戲引擎實驗室](https://gary1033.github.io/codetree-park/cpp.html#map/extra-render) | [Godot 原生擴充](https://gary1033.github.io/codetree-park/cpp.html#map/pre-CE45/CE45) |
+| C++ · 測試工作佇列的停止條件 | [併行佇列檢驗器](https://gary1033.github.io/codetree-park/cpp.html#map/extra-race) | [並行測試](https://gary1033.github.io/codetree-park/cpp.html#map/pre-CE30/CE30) |
+| C++ · 製作小型語言的分析工具 | [自製語言與檢查工具](https://gary1033.github.io/codetree-park/cpp.html#map/extra-compiler) | [中介表示](https://gary1033.github.io/codetree-park/cpp.html#map/pre-CE58/CE58) |
+
+1. **看方向**　拖曳地圖或下方的小地圖。點左上角「全景」看完整路網，按「找站點」搜尋名稱或編號。← → 沿路換站，↑ ↓ 切換平行道路，Enter 開啟學習單。滾輪、雙指或 ＋ − 縮放，0 定位目前站點。
+2. **找先備**　道路代表建議走法。「追溯先備」會把基礎放在左邊，目標放在右邊。圖上會省略已能透過其他站連到的捷徑，站點說明保留所有直接先備。第 23 站需要一份分支作品，四條分支擇一即可。
+3. **補足缺口**　按「選路線」後查看「路線目標與先備」。選「連同先備一起走」可把缺少的能力按順序排入，重複的站只會出現一次。「我已熟悉本站」會略過補課，任務完成率維持原值。估時以完整的未熟悉站點為單位。
+4. **接下一條路**　按「學完這站能往哪裡走？」可從目前位置加入其他路線，或查看哪些站需要這項能力。手機和展開模式可以按「本站」，也可以再點一次目前的地標。網址可直接分享，進度只留在自己的瀏覽器。
+
+[先備地圖範例](preview/CodeTree-Prerequisites.png)　·　[C++ 遊戲引擎路線預覽](preview/CodeTree-Engine.png)
 
 ## 先做一題，再決定要不要深入
 
@@ -51,9 +71,11 @@ Obsidian 和下載的 Markdown 學習單也有同一道題及可展開的答案�
 
 教材按需求編入各門課，共用 27 份，去重後有 342 份。包括 93 個影音入口、165 份文件、68 份教學材料、6 本書、5 個互動網站和 5 個習題入口。閱讀免費標示指教材入口，不含硬體、書籍、雲端或額外服務。部分 LeetCode 題目可能要求瀏覽器驗證，Qt 官方文件若無法載入，該方向另附 Qt 的 GitHub 範例與文件原稿。每個單元的「先看這兩份」提供指定段落和觀看提示，延伸資源依實作需要查找。教材庫可搜尋單元編號、分支名稱或關鍵字，也能依媒體類型、語言、費用及收藏篩選。
 
-## 地圖操作
+## 分區圖操作
 
-從首頁選一座島，或用右上方「快速選課」直接前往景點。每座主線島有六個景點，主幹與專題之間有四條分支，地圖上的軌道供導覽，學習順序可以自選。
+橫向地圖保留「分區圖」和「清單」入口，手機可從問號開啟。也可從首頁「快速選課」直接前往景點。[主線操作影片](preview/CodeTree-Park.mp4) 和 [探索地圖影片](preview/CodeTree-Atlas.mp4) 示範原有的分區和群島模式。
+
+每座主線島有六個景點，主幹與專題之間有四條分支，地圖上的軌道供導覽，學習順序可以自選。
 
 | 想做的事 | 操作 |
 |---|---|
@@ -94,12 +116,12 @@ Obsidian 和下載的 Markdown 學習單也有同一道題及可展開的答案�
 
 - 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把三份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
 - 網頁的任務、測驗、收藏、偏好都按課程存在本機瀏覽器中。更換瀏覽器、移動頁面或清除資料前，請在各門課的「學習進度」分別匯出 JSON。私密瀏覽或瀏覽器儲存限制可能影響保存。
-- 匯入同一門課的備份會合併主線與選修的勾選、已排入方向、收藏及未填的答案，保留現有答案和設定。既有 v2 備份沒有選修紀錄時也能匯入。跨課程的備份會被拒絕。網頁也可匯出 Markdown，留作進度快照。
+- 匯入同一門課的備份會合併主線與選修的勾選、自評熟悉標記、已排入方向、收藏及未填的答案，保留現有答案和設定。既有 v2 備份沒有選修紀錄時也能匯入。跨課程的備份會被拒絕。網頁也可匯出 Markdown，留作進度快照。
 
 ### 使用 Obsidian 筆記包
 
 1. 下載 [CodeTree-Obsidian.zip](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)，解壓縮到新位置，在 Obsidian 中將 `CodeTree` 資料夾開成筆記庫。
-2. 打開 `Python 與 C++ 精進之路/00 Python 與 C++ 技能樹` 選課。兩門課合計 217 份 Markdown 筆記與 4 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
+2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有路線指南、全站 Canvas 和先備索引。整包共 222 份 Markdown 筆記與 6 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
 3. 在網頁點「Obsidian」，確認目前選擇後按「在 Obsidian 開啟這份筆記」。已經有這套筆記時，展開「連到自己的筆記庫」，填入筆記庫名稱和課程資料夾相對位置。若使用完整筆記包，請保留資料夾結構以維持筆記內連結。
 4. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出兩門課的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
 
@@ -115,6 +137,10 @@ python -X utf8 -B build.py
 
 本機建置只寫入專案根目錄的網頁、網站壓縮檔和 `practice/` 練習包。以瀏覽器開啟 `index.html` 即可。首次產生本機筆記時可使用 `python -X utf8 -B build.py --notes`，預設輸出到 `.local/CodeTree`，遇到同名筆記就會停止。個人設定 `.codetree.local.json` 與本機產物由 Git 忽略。
 
+已經有前一版課程時，可執行 `python -X utf8 -B build.py --add-maps` 補入橫向地圖入口與兩門的指南、先備索引和 Canvas。這個模式只會新增檔案，遇到內容不同的同名筆記會保留原檔並停止。
+
+[Python 站點](src/stations-python.psv) 與 [C++ 站點](src/stations-cpp.psv) 記錄各站短名、增補先備與能力說明，[跨域路線](src/expeditions.psv) 收錄驗收條件。[資料檢查](src/trails.py) 會拒絕循環依賴和不存在的站點。[先備計算與道路](src/trail-graph.js)、[地形](src/trail-art.js)、[鏡頭](src/trail-camera.js)、[站點資訊](src/trail-ui.js) 與 [Obsidian 地圖](src/trail_notes.py) 共用同一份站點資料。
+
 ### 更新 GitHub Pages
 
 GitHub Pages 從 `main` 的 `/docs` 發布。更動教材、畫面或練習後，先建置公開版本並在本機驗證，再將原始碼和 `docs/` 一起提交。推送到 `main` 後，Pages 會更新靜態網站。
@@ -122,6 +148,7 @@ GitHub Pages 從 `main` 的 `/docs` 發布。更動教材、畫面或練習後�
 ```powershell
 python -X utf8 -B build.py --pages
 python -X utf8 -B checks/pages_check.py
+python -X utf8 -B checks/trails_check.py --pages
 ```
 
 公開建置不載入個人設定，從教材原稿重新產生筆記包。網站使用相對連結，分享網址與筆記內的站外連結使用 [網站設定](src/site_config.py) 的 `SITE` 和 `REPO`。若另行部署，請修改這兩個值後重新建置。
