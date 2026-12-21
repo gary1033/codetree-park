@@ -5,6 +5,7 @@ All user input is synthetic. No remote compiler or third-party media is used.
 """
 import argparse
 import json
+import re
 import sys
 import threading
 from contextlib import contextmanager
@@ -89,6 +90,29 @@ def fresh(browser, base):
 
     ctx.on("request", record)
     return page, errors, requests
+
+
+@contextmanager
+def block_network(ctx):
+    # Playwright WebKit's offline switch can reject even a one-line blob:
+    # worker. Deny HTTP(S) explicitly there, keeping local workers usable.
+    if ctx.browser.browser_type.name == "webkit":
+        web = re.compile(r"^https?://")
+
+        def block(route):
+            route.abort("internetdisconnected")
+
+        ctx.route(web, block)
+        try:
+            yield
+        finally:
+            ctx.unroute(web, block)
+    else:
+        ctx.set_offline(True)
+        try:
+            yield
+        finally:
+            ctx.set_offline(False)
 
 
 def all_chapters(browser, base):
@@ -202,12 +226,9 @@ def exercise(browser, base, track, full=True):
     assert "RUNNER_PRIVATE" in L(".cm-content").inner_text()
     assert not L(".result-detail").is_visible()
     before = len(requests)
-    p.context.set_offline(True)
-    try:
+    with block_network(p.context):
         assert start(p) == "notice" and val("stdout") == marker + " -15\n", val("stderr")
-        assert not any(".gz?" in req for req in requests[before:]), "asset cache miss"
-    finally:
-        p.context.set_offline(False)
+        assert not requests[before:], f"unexpected HTTP request on cached run: {requests[before:]}"
     p.evaluate("location.hash='#week/2/run'")
     p.wait_for_selector('[data-lesson$="02"] .cm-content')
     assert test != field.input_value() and "RUNNER_PRIVATE" not in L(".cm-content").inner_text()
@@ -318,6 +339,21 @@ def abnormal(p, py):
         assert len(output()) <= 65536
         if "11" in source:
             assert "結束碼 11" in L(".run-summary").inner_text()
+    if not py:
+        # Stop as soon as the compiler starts, even on a machine where the
+        # compile phase is too short to reliably catch over Playwright's IPC.
+        replace(p, "#include <iostream>\nint main(){std::cout << 13;}")
+        p.evaluate("""() => {
+            const label = document.querySelector('.run-status');
+            const watch = new MutationObserver(() => {
+                if (label.textContent !== '編譯 C++') return;
+                watch.disconnect();
+                document.querySelector('[data-lab=stop]').click();
+            });
+            watch.observe(label, {childList:true});
+        }""")
+        assert start(p) == "stopped", status()
+        assert start(p) == "ok" and output() == "13", err()
     loop = "while True:\n    pass" if py else "int main(){for(;;){}}"
     replace(p, loop)
     L('[data-lab="execute"]').click()

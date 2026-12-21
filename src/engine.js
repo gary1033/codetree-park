@@ -146,11 +146,13 @@ const ProgramRunner=(()=>{
       reap=setTimeout(stopCompiler,120000);
       return Promise.resolve(recent.bytes);
     }
-    const fresh=!compiler;
-    if(fresh){
-      const url=URL.createObjectURL(script);
-      try{compiler=new Worker(url)}finally{URL.revokeObjectURL(url)}
+    // WebKit can read the blob asynchronously. Keep it valid until the
+    // compiler replies or this invocation is cancelled, fails or times out.
+    const url=compiler?null:URL.createObjectURL(script);
+    if(url){
+      try{compiler=new Worker(url)}catch(error){URL.revokeObjectURL(url);throw error}
     }
+    const instance=compiler;
     return new Promise((resolve,reject)=>{
       const {signal}=job;
       let done=false,warnings='';
@@ -159,17 +161,18 @@ const ProgramRunner=(()=>{
         done=true;
         clearTimeout(timer);
         signal.removeEventListener('abort',cancel);
-        compiler.onmessage=compiler.onerror=compiler.onmessageerror=null;
+        if(url)URL.revokeObjectURL(url);
+        instance.onmessage=instance.onerror=instance.onmessageerror=null;
         if(discard)stopCompiler();
         else reap=setTimeout(stopCompiler,120000);
         if(error)reject(error);else resolve(bytes);
       }
       const cancel=()=>finish(null,stopped(),true);
-      const start=()=>compiler.postMessage({type:'compile',filename,source,threads});
+      const start=()=>instance.postMessage({type:'compile',filename,source,threads});
       const timer=setTimeout(()=>finish(null,Error('編譯時間超過 60 秒，已停止。'),true),limits.build);
       signal.addEventListener('abort',cancel,{once:true});
-      compiler.onerror=compiler.onmessageerror=e=>finish(null,Error(e.message||'編譯器無法啟動。'),true);
-      compiler.onmessage=({data:d})=>{
+      instance.onerror=instance.onmessageerror=e=>finish(null,Error(e.message||'編譯器無法啟動。'),true);
+      instance.onmessage=({data:d})=>{
         if(d.type==='phase')job.phase(d.name);
         else if(d.type==='write'){warnings+=d.text;job.write('stderr',d.text)}
         else if(d.type==='ready')start();
@@ -179,7 +182,7 @@ const ProgramRunner=(()=>{
         }else if(d.type==='end'){job.exit(d.code);finish(null)}
         else if(d.type==='limit'||d.type==='fatal')finish(null,Error(d.text||'編譯訊息超過上限。'),true);
       };
-      if(fresh)compiler.postMessage({type:'prepare',files:Object.fromEntries(files)});
+      if(url)instance.postMessage({type:'prepare',files:Object.fromEntries(files)});
       else start();
     })
   }
