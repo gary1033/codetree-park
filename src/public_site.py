@@ -25,9 +25,9 @@ def make_public(tracks, output, load, logo):
     icon='data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()
     tools=load('public_tools.html').replace('@@REPO@@',REPO).replace('@@SITE@@',SITE).replace('@@COURSE@@',COURSE)
     for page,subtitle,desc in [
-        ('index.html','程式冒險樂園','從六大區選課，探索 Python 與 C++ 的 168 章繁中課程。讀講解、推演程式、預測輸出、看影片，再用自測和作品檢查學習成果。'),
-        ('python.html','Python 森林島','用 84 章繁中講解與程式練習，從 Python 物件與函式深入網站服務、自動化、資料工程、機器學習與並行測試。'),
-        ('cpp.html','C++ 機械島','用 84 章繁中講解與 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
+        ('index.html','程式冒險樂園','從六大區選課，探索 Python 與 C++ 的 168 章繁中課程。在瀏覽器編輯執行程式、自訂測資、看影片，再用自測和作品檢查學習成果。'),
+        ('python.html','Python 森林島','用 84 章繁中講解和可直接執行的 Python 範例，從 Python 物件與函式深入網站服務、自動化、資料工程、機器學習與並行測試。'),
+        ('cpp.html','C++ 機械島','用 84 章繁中講解和可直接編譯執行的 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
     ]:
         title='CodeTree · '+subtitle
         url=SITE+('' if page=='index.html' else page)

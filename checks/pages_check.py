@@ -2,7 +2,7 @@
 """Verify Pages at the project subpath or against the actual public origin.
 Only fresh browser contexts and synthetic answers are used. No external study sites are opened.
 """
-import io,json,re,sys,threading,zipfile
+import gzip,hashlib,io,json,re,sys,threading,zipfile
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -19,10 +19,25 @@ resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob
 assert (PUBLIC/'.nojekyll').is_file()
 expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
-assert set(resources)==expected,sorted(set(resources)^expected)
+manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
+expected.update({'threads.js','engine/session.html','engine/NOTICES.txt','engine/editor-LICENSE.txt'})
+expected.update('engine/'+p for p in manifest)
+assert len(manifest)==8 and set(resources)==expected,sorted(set(resources)^expected)
 
 def audit(name,data):
-    if name.endswith('.zip'):
+    if name.endswith('.gz'):
+        item=manifest[Path(name).name]
+        assert len(data)==item['size'] and hashlib.sha256(data).hexdigest()==item['sha256'],name
+        if name.endswith('.js.gz'):
+            # Emscripten's literal virtual home is not a host home path.
+            script=gzip.decompress(data).replace(b'"/home/web_user"',b'"<MEMFS>"')
+            audit(name[:-3],script)
+        elif name.endswith('.zip.gz'):
+            with zipfile.ZipFile(io.BytesIO(gzip.decompress(data))) as z:
+                assert z.testzip() is None
+                assert all(file.endswith('.py') and not Path(file).is_absolute() and '..' not in Path(file).parts for file in z.namelist())
+                assert 'concurrent/futures/thread.py' in z.namelist()
+    elif name.endswith('.zip'):
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             assert z.testzip() is None
             for item in z.namelist():
@@ -43,6 +58,7 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
     assert allnotes.count(SITE)>400
+    assert allnotes.count('[編輯執行本章程式](')==168
     for href in re.findall(r'\]\((https://[^)]+)\)',allnotes):
         if href.startswith(SITE):assert href[len(SITE):].split('#')[0] in resources,href
 for name in ['README.md','practice/README.md']:
@@ -89,7 +105,7 @@ def test(base):
         assert target.scheme=='obsidian' and target.netloc=='open'
         return parse_qs(target.query)
     for k,body in sorted(resources.items()):
-        res=ctx.request.get(base+k,timeout=25000)
+        res=ctx.request.get(base+k,timeout=120000 if k.endswith('.gz') else 45000)
         assert res.status==200 and res.body()==body,(k,res.status,len(body),len(res.body()))
     print('OK:',base,len(resources),'published files match the build byte for byte.')
     p.goto(base)

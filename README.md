@@ -2,11 +2,26 @@
 
 **[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)**
 
-先選一個大區，再選主線或感興趣的領域。Python 與 C++ 各有六大區、24 章主線和 60 章選修，兩門的進度分開保存。進入任何一章都能讀繁中講解、看程式、預測輸出、做自測和展開教材案例。
+先選一個大區，再選主線或感興趣的領域。Python 與 C++ 各有六大區、24 章主線和 60 章選修，兩門的進度分開保存。每章都能讀繁中講解、預測輸出、直接修改程式與輸入測資、檢查結果，還能做自測和展開教材案例。
 
 [![Python 森林島的六大區域，從語言基礎走向專題實作](preview/CodeTree-Regions.png)](https://gary1033.github.io/codetree-park/python.html#map)
 
 [看新版操作示範](preview/CodeTree-Classroom.mp4)　·　[看第二層選區](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
+
+## 在瀏覽器直接寫程式
+
+**[開啟 Python 編輯器](https://gary1033.github.io/codetree-park/python.html#week/1/run)　·　[開啟 C++ 編輯器](https://gary1033.github.io/codetree-park/cpp.html#week/1/run)　·　[看編譯錯誤與行號定位](preview/CodeTree-Errors.png)**
+
+[![修改 Python 的複製方式並逐組比對輸出](preview/CodeTree-Runner.png)](https://gary1033.github.io/codetree-park/python.html#week/1/run)
+
+1. 在任一章點「編輯執行」。每章有一份讀取標準輸入的完整程式，可以改寫、放大、還原、複製或下載。試試 C++ 第一章，把輸入換成 `7`，會依序印出 `true`、`10`、`17`。
+2. 在「標準輸入」一次填好測資，可用空白或換行分隔。Python 用 `input()`，C++ 可用 `cin` 和 `getline`。按「執行程式」或 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。程式讀完輸入就會收到 EOF。
+3. 查看標準輸出、錯誤訊息和結束碼。語法錯誤可按行號回到程式。耗時包含該次載入與編譯，適合觀察流程。若程式卡住可按「停止執行」。
+4. 按「跑 3 組」讓目前的程式逐一處理本章範例。可切換檢查不同的輸出，原本輸入欄的文字會保留。比對結果不影響推演或自測進度。從講義與新版 Obsidian 學習單也能直接開啟各章編輯區。
+
+**執行範圍**　使用支援 WebAssembly 的近期瀏覽器。首次執行約下載 4.6 MB 的 Python 環境或 43.8 MB 的 C++ 工具鏈，之後會嘗試使用本機快取。支援單檔 CPython 3.13（含 SQLite）與 Clang 23 C++20（32 位元 WASI）。無法連網、讀取本機磁碟或安裝外部套件。每次執行上限 8 秒，C++ 編譯另有 60 秒上限，程式可用記憶體上限 256 MiB，輸出上限約 64 KiB。多執行緒請用線上課堂或 localhost，部分瀏覽器需按「切換相容模式」再執行。
+
+**草稿與離線使用**　程式和測資只存在本機瀏覽器，按課程與章節分開保存。進度匯出、分享連結和講義都不包含私人的程式。請用「下載目前的程式」另存作品。離線 ZIP 內含閱讀內容、推演與編輯器。第一次實際執行程式須連網，瀏覽器若保留引擎快取，之後可在同一個環境離線重跑一般範例。詳見[引擎來源、授權與重建方式](THIRD_PARTY.md)。
 
 ## 第一次走地圖
 
@@ -22,7 +37,7 @@
 [![Python 第一課，觀察淺複製後兩個名稱是否共用同一列](preview/CodeTree-Classroom.png)](https://gary1033.github.io/codetree-park/python.html#week/1)
 
 1. 在 [Python 物件與複製](https://gary1033.github.io/codetree-park/python.html#week/1) 選「淺複製」。先讀兩個身分比較的結果，再預測修改一列後原始清單會變成什麼。點步驟可定位程式行。
-2. 送出預測後看理由，換成「逐列複製」再試。看解答不增加答對數。每章可切換三組輸入，兩門共 **504 組**。頁面使用事先實際執行取得的輸出。可下載當前的完整 `.py` 或 `.cpp`，改寫後在自己的環境執行。
+2. 送出預測後看理由，換成「逐列複製」再試。看解答不增加答對數。每章可切換三組輸入，兩門共 **504 組**。「程式推演」以事先執行的結果引導答題。「編輯執行」會實際執行你修改的程式，也能把目前的 `.py` 或 `.cpp` 下載回電腦。
 3. 試「換題想想」和「一分鐘自測」。再看「教材實例」的第二個情境和驗證方式。每個案例都有參考來源，搭配影片附觀看提示。可試讀 [C++ 條件變數](https://gary1033.github.io/codetree-park/cpp.html#week/17)。
 4. 到「動手實作」完成作品和測試，再勾選任務。程式下方可以下載本課 Markdown 講義，內含所選範例、三組輸出、案例、自測解析、實作清單和課程連結，可放進 Obsidian。
 
@@ -184,9 +199,10 @@ python -X utf8 -B build.py --pages
 python -X utf8 -B checks/pages_check.py
 python -X utf8 -B checks/trails_check.py --pages
 python -X utf8 -B checks/classroom_check.py --pages
+python -X utf8 -B checks/runner_check.py --all
 ```
 
-發布完成後，可用 `checks/pages_check.py --live`、`checks/trails_check.py --live` 和 `checks/classroom_check.py --live` 驗證線上版本。公開建置不載入個人設定，從教材原稿重新產生筆記包。網站使用相對連結，分享網址與筆記內的站外連結使用 [網站設定](src/site_config.py) 的 `SITE` 和 `REPO`。若另行部署，請修改這兩個值後重新建置。
+發布完成後，可用 `checks/pages_check.py --live`、`checks/trails_check.py --live`、`checks/classroom_check.py --live` 和 `checks/runner_check.py --live --all` 驗證線上版本。公開建置不載入個人設定，從教材原稿重新產生筆記包。網站使用相對連結，分享網址與筆記內的站外連結使用 [網站設定](src/site_config.py) 的 `SITE` 和 `REPO`。若另行部署，請修改這兩個值後重新建置。
 
 ### 功能測試
 

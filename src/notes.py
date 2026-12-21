@@ -86,7 +86,7 @@ def pages(d):
             task='第一個練習刻意保留了未完成的 snapshot。先預測、執行，再修到測試通過。' if n==1 else '動手之前，先用一個最小輸入寫下預期結果。'
             docs[w['note']]=fm(lang+' · '+w['title'],f'{pre}{n:02}',lang,'learning/practice',branch=b['name'],hours=5)+f"""# {pre}{n:02}　{w['title']}
 
-{home} · {label} · {web(d,'單元網頁','week/'+str(n))}
+{home} · {label} · {web(d,'單元網頁','week/'+str(n))} · {web(d,'編輯執行本章程式','week/'+str(n)+'/run')}
 
 > [!question] 先做預測
 > {w['q']}

@@ -1,6 +1,7 @@
 """Original short lessons and deterministic, independently runnable examples."""
 import json,hashlib,re
 from catalog import ROOT,rows
+from playground import prepare
 
 HERE=ROOT/'src'
 
@@ -81,5 +82,6 @@ def attach_lessons(d):
         assert digest(s)==fingerprint and len(cases)==3 and all(len(x)==3 for x in cases),k
         assert len(set(x[-1] for x in cases))>1,k
         s['cases']=cases
+        s['editor']=prepare(k,s)
     d['lessons']=sections
     return d

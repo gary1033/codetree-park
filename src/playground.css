@@ -1,0 +1,176 @@
+/* Keep the two lesson modes together. Editing does not overwrite the walkthrough. */
+.learn-nav .go-editor{color:var(--main)}
+.lab-modes,.lab-modes button,.walk-options,.engine-badge,.run-row,.run-row button,.io-heading,.io-heading button,.input-presets,.stream-head,.stream-head button,.run-status,.batch-tabs,.editor-foot,.editor-foot>span,.revert-strip,.force-thread{display:flex;align-items:center}
+.lab-modes{width:fit-content;max-width:100%;padding:4px;gap:3px;background:var(--soft);border-radius:11px}
+.lab-modes button{border-radius:8px;color:var(--deep);padding:6px 13px;justify-content:center;min-height:36px;font-size:15px;gap:7px;white-space:nowrap;font-weight:720}
+.lab-modes button[aria-pressed=true]{background:var(--main);color:white;box-shadow:0 2px 4px #0c402922}
+.lab-modes button[aria-pressed=false]:hover{background:#ffffffbc}
+.walk-options{gap:13px;flex-wrap:wrap}
+.lab-bar>div>div{min-width:0}
+.engine-badge{font-size:13px;color:var(--muted);gap:7px;font-weight:630}
+.engine-badge span{padding-left:12px;border-left:1px solid var(--lesson-rule);margin-left:5px}
+.experiment[data-mode=trace] .engine-badge,.experiment[data-mode=run] :is(.walk-options,.lab-score){display:none}
+.experiment[data-mode=run] .lab-bar{min-height:0;padding-block:11px}
+#playground{--mono:Consolas,"Cascadia Mono","SFMono-Regular","Microsoft JhengHei",monospace;--quiet:#526965;--desk:#142b36;--danger:#a52f27;--hazard:#874805}
+.cpp #playground{--quiet:#52667a}
+.bench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(372px,1fr);align-items:stretch}
+.bench>*{min-width:0}
+.source-desk{background:var(--desk);color:#ebf5fa;display:flex;flex-direction:column}
+.source-desk .file-top,.source-desk .file-info{background:#112731;flex:none;padding-inline:18px}
+.source-desk .file-top button{min-height:35px}
+.source-desk .file-top button:focus-visible,.source-desk .file-info button:focus-visible{outline-color:#ffe29e;outline-offset:1px}
+.source-desk .file-top button:last-child{padding:4px 7px;border-left:1px solid #fff2}
+.source-desk .file-info{min-height:40px;padding-block:5px;font-size:12px}
+.source-desk .file-info .cursor-place{margin-left:auto;white-space:nowrap}
+.revert-strip{justify-content:space-between;padding:7px 18px;font-size:13px;background:#254956;color:#e0eff5}
+.revert-strip button{color:#ffe5a2;padding:4px}
+#code-editor{min-height:335px;height:clamp(385px,51svh,645px);flex:1 0 auto;position:relative;font:15px/1.76 var(--mono);overflow:hidden;overflow-wrap:normal}
+#code-editor:focus-within{box-shadow:inset 3px 0 #79979f}
+#code-editor>.cm-editor{position:absolute;inset:0}
+#code-editor .cm-scroller{scrollbar-color:#69818b #112731;scrollbar-width:thin;font:inherit}
+#code-editor .cm-content{font:inherit;text-align:left}
+#code-editor .cm-editor *{box-sizing:border-box}
+#code-editor .cm-panels .cm-button{font:12px var(--sans);border-radius:5px}
+#code-editor .cm-editor.cm-focused:after{content:"";pointer-events:none;position:absolute;inset:0;box-shadow:inset 3px 0 #69d4ca}
+.console-desk{--pad:clamp(17px,1.85vw,27px);display:flex;flex-direction:column;background:white}
+.input-area,.result-area{padding:19px var(--pad);min-width:0}
+.input-area{border-bottom:1px solid var(--lesson-rule)}
+.io-heading,.stream-head{gap:8px;justify-content:space-between;line-height:1.45}
+.io-heading label,.io-heading h3{font-size:17px;font-weight:770;color:var(--lesson-ink);margin:0}
+.io-heading label small,.stream-head small{font:500 13px var(--mono);color:var(--quiet);margin-left:4px}
+.io-heading button,.stream-head button{font-size:13px;gap:5px;min-height:26px;color:var(--main)}
+.io-heading button:hover,.stream-head button:hover{text-decoration:underline;text-underline-offset:3px}
+.input-help,.engine-size{font-size:13px;color:var(--quiet);line-height:1.55}
+.input-help{margin-top:4px}
+.input-presets{margin:10px 0;gap:7px;flex-wrap:wrap}
+.input-presets button,.batch-tabs button{border-radius:8px;padding:4px 11px;min-height:33px;font:600 14px/1.35 var(--mono);border:1px solid var(--lesson-rule);color:var(--lesson-ink);max-width:100%;background:white}
+.input-presets button[aria-pressed=true]{background:#ffe28c;border-color:#c39430;color:#392906;box-shadow:0 2px #bd8826}
+.input-presets button:hover,.batch-tabs button:hover{border-color:var(--main)}
+#program-stdin{display:block;font:15px/1.5 var(--mono);box-sizing:border-box;resize:vertical;width:100%;max-height:34svh;min-height:64px;padding:10px 13px;background:#fbfcfb;color:#162e32;border:1px solid #afc5bd;border-radius:9px;tab-size:4}
+.cpp #program-stdin{border-color:#b4c5d8;background:#fbfcff}
+#program-stdin:focus{outline:2px solid var(--main);outline-offset:1px}
+.run-row{gap:11px;margin-top:13px;scroll-margin:15px}
+.run-row button{gap:8px;min-height:44px;border-radius:9px;padding:8px 15px;justify-content:center;font-size:15px;font-weight:700}
+.run-primary,.run-row [data-lab=stop]{background:var(--main);color:white;flex:1;box-shadow:0 2px var(--deep)}
+.run-primary:hover{background:var(--deep)}
+.run-primary:active{transform:translateY(1px);box-shadow:none}
+.run-primary kbd{color:white;border:1px solid #ffffff68;font:500 12px/1.55 var(--sans);padding:0 5px;border-radius:4px;margin-left:4px}
+.run-row [data-lab=all]{background:var(--soft);color:var(--deep);border:1px solid var(--lesson-rule)}
+.run-row [data-lab=all]:hover{border-color:var(--main)}
+.run-row button:disabled{opacity:.5}
+.run-row [data-lab=stop]{background:#a23427;box-shadow:0 2px #742919;scroll-margin:18px}
+.run-row [data-lab=stop] i{width:11px;height:11px;border-radius:2px;background:#fff}
+.engine-size{display:block;margin-top:10px;font-size:12px}
+.result-area{flex:1;background:#f9fcfa}
+.cpp .result-area{background:#f8fbff}
+.run-status{font-size:13px;font-weight:670;gap:7px;color:var(--quiet);font-variant-numeric:tabular-nums}
+.run-status:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%;flex:none}
+[data-state=ok] .run-status{color:#11663f}
+[data-state=error] .run-status{color:var(--danger)}
+[data-state=notice] .run-status{color:var(--hazard)}
+[data-state=busy] .run-status{color:var(--main)}
+[data-state=busy] .run-status:before{background:none;border:2px solid currentColor;border-top-color:transparent;width:11px;height:11px;animation:engine-spin .9s linear infinite}
+@keyframes engine-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-state=busy] .run-status:before{animation:none}}
+.result-area progress{accent-color:var(--main);width:100%;height:8px;margin-top:10px;display:block}
+.result-empty{font-size:14px;color:var(--quiet);padding:19px 0 38px;line-height:1.8}
+.result-detail{padding-top:10px}
+.stream-head{margin-bottom:5px}
+.stream-head strong{font-size:14px;font-weight:700}
+.stream-head small{font-size:12px}
+.result-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;max-height:clamp(120px,26svh,330px);overflow:auto;overscroll-behavior-y:contain;font:15px/1.65 var(--mono);padding:11px 14px;margin:0;border-radius:9px;background:white;color:#143a31;border:1px solid var(--lesson-rule)}
+.result-detail pre:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+#program-stdout:empty:before{content:attr(data-empty);color:var(--quiet);font:13px var(--sans)}
+.run-summary,.last-run{font-size:12px;line-height:1.6;color:var(--quiet);font-variant-numeric:tabular-nums;margin-top:7px}
+.last-run{color:var(--hazard);display:block;margin:0 0 8px}
+.error-log{margin:14px 0 4px;color:var(--danger)}
+.error-log pre{background:#fff5f3;color:#872920;border-color:#f1ccc4;font-size:14px}
+.error-log .stream-head button{color:#91261f}
+.error-log .run-advice{font-size:14px;line-height:1.65;color:#762d22;margin-top:9px}
+.error-log .compat,.error-log .online-run{display:inline-flex;gap:5px;align-items:center;border-radius:9px;background:var(--main);color:white;margin:12px 0 3px;padding:7px 13px;font-size:14px}
+.batch-tabs{gap:7px;margin:3px 0 10px;flex-wrap:wrap}
+.batch-tabs button{font:650 13px var(--sans);color:#166740;flex:1;min-width:74px}
+.batch-tabs button[data-same=false]{color:var(--hazard)}
+.batch-tabs button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 -2px}
+.reference-out{margin-top:4px}
+.reference-out summary{font-size:13px}
+.reference-out.different summary{color:var(--hazard)}
+.editor-foot{background:#fafcf9;border-top:1px solid var(--lesson-rule);padding:9px 20px;gap:9px;justify-content:space-between;align-items:start}
+.editor-foot>span,.editor-foot>button{gap:7px;color:var(--quiet);font-size:13px;flex:none;padding:6px 0}
+.editor-foot>button{color:var(--main)}
+.run-help{max-width:75ch}
+.run-help p,.run-help small,.run-help label{font-size:14px;line-height:1.7;color:var(--quiet);margin:6px 0}
+.run-help label{gap:7px;color:var(--lesson-ink);font-weight:640}
+.run-help small{font-size:13px}
+.run-help input{width:16px;height:16px;flex:none}
+.run-help summary{font-size:13px}
+body.editor-open{overflow:hidden}
+#playground.wide{position:fixed;inset:0;z-index:150;overflow:auto;overscroll-behavior:contain;background:#fafcf9;border-radius:0}
+.wide .bench{min-height:calc(100dvh - 54px);grid-template-columns:minmax(0,1.7fr) minmax(395px,1fr)}
+.wide .source-desk{max-height:100dvh;position:sticky;top:0}
+.wide #code-editor{font-size:16px}
+.wide .console-desk{align-self:stretch}
+@media(max-width:1040px){
+  .lab-bar .walk-options{gap:9px}
+  .lab-bar .walk-options strong{padding-left:12px}
+  .source-desk .file-top,.source-desk .file-info{padding-inline:12px}
+  .source-desk .file-top>div{gap:3px}
+  .source-desk .file-top strong{font-size:14px}
+  .source-desk .file-info{gap:8px}
+  .learn-nav{gap:15px;justify-content:space-between}
+}
+@media(max-width:800px){
+  .bench,.wide .bench{grid-template-columns:minmax(0,1fr);min-height:0}
+  #code-editor,.wide #code-editor{min-height:245px;height:clamp(270px,43svh,480px);font-size:15px}
+  .wide #code-editor{height:55dvh}
+  .wide .source-desk{position:static}
+  .learn-nav{gap:4px}
+  .learn-nav button{font-size:13px;gap:5px}
+  .lab-bar .engine-badge{display:none}
+  .experiment[data-mode=run] .lab-bar>div{display:flex}
+  .console-desk{--pad:16px}
+  .input-area,.result-area{padding-block:16px}
+  .input-presets button{min-height:36px}
+  #program-stdin{font-size:16px}
+  .lab-bar .walk-options strong{padding-left:0;border:0}
+  .editor-foot{padding-inline:15px}
+  .result-empty{padding-block:15px}
+}
+@media(max-width:620px){
+  .lab-bar .walk-options{align-items:center;display:flex}
+  .lab-modes{gap:1px}
+  .lab-modes button{font-size:14px;padding-inline:10px;gap:6px}
+  .lab-bar .lab-score{top:23px}
+  .learn-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;padding:4px 0}
+  .learn-nav button{justify-content:center;min-height:39px;font-size:14px}
+  .learn-nav button svg{display:inline;width:14px}
+  .source-desk .file-top button{min-height:34px;min-width:34px;justify-content:center;padding:3px}
+  .source-desk .file-top button span,.editor-foot>span,.source-desk .cursor-place{display:none}
+  .source-desk .file-top>div{gap:6px}
+  .source-desk .file-top button svg{width:17px;height:17px}
+  .source-desk .file-top{padding-block:6px}
+  .source-desk .file-info{padding-block:3px}
+  .editor-foot{flex-wrap:wrap}
+  .run-primary kbd{display:none}
+  .run-row button{padding:9px 12px}
+  .run-status{font-size:12px}
+  .result-area .io-heading h3{font-size:16px;flex:none}
+  .stream-head small{margin-left:1px}
+}
+@media(max-width:440px){
+  .lab-bar .lab-score{position:static;margin-top:7px;font-size:13px}
+  .lab-bar>div>.lab-modes{width:100%}
+  .lab-modes button{flex:1}
+  .learn-nav button{font-size:13px}
+}
+@media(max-width:360px){
+  .lab-modes button{font-size:13px;padding-inline:6px}
+  .learn-nav button svg{display:none}
+  .lab-bar,.input-area,.result-area{padding-inline:12px}
+}
+@media print{
+  #playground,.lab-modes,.engine-badge{display:none!important}
+  #lesson-walk[hidden],.experiment[data-mode=run] .walk-options{display:block!important}
+}
+.run-notices,.run-notices a{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:6px}
+.run-notices a,.run-notices button{font-size:13px;color:var(--main);gap:4px}

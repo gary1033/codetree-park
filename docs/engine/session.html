@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>CodeTree · 執行環境</title>
+<script>
+'use strict';
+// The parent passes a private MessagePort. Program data never enters URLs,
+// storage or requests. All Workers inherit this frame's no-network policy.
+function connect(event) {
+  if (parent === window || event.source !== parent || event.origin !== self.origin || !event.ports[0]) return;
+  window.removeEventListener('message', connect);
+  const port = event.ports[0];
+  const workers = new Set();
+  let url, finished = false;
+  const send = data => port.postMessage(data);
+  function close() {
+    if (finished) return;
+    finished = true;
+    workers.forEach(w => w.terminate());
+    if (url) URL.revokeObjectURL(url);
+    port.close();
+  }
+  function stop(text) {
+    send({type: 'fatal', text});
+    close();
+  }
+  function create(payload) {
+    try {
+      if (finished) return;
+      if (workers.size >= 9) return stop('同時最多可開啟 8 個 C++ 工作執行緒。');
+      const worker = new Worker(url);
+      workers.add(worker);
+      worker.onerror = e => stop(e.message || '執行環境發生錯誤。');
+      worker.onmessageerror = () => stop('無法讀取執行結果。');
+      worker.onmessage = ({data}) => {
+        if (finished) return;
+        if (data.type === 'spawn') create({type: 'run', ...data.child});
+        else if (data.type === 'joined') {
+          workers.delete(worker);
+          worker.terminate();
+        } else {
+          send(data);
+          if (['end','limit','fatal'].includes(data.type)) close();
+        }
+      };
+      worker.postMessage(payload);
+    } catch (error) { stop(error.message); }
+  }
+  port.onmessage = ({data}) => {
+    if (data.stop) return close();
+    if (url || !data.script || !data.payload) return;
+    url = URL.createObjectURL(data.script);
+    create(data.payload);
+  };
+  window.addEventListener('pagehide', close, {once:true});
+  send({type:'hello', threads: self.crossOriginIsolated && typeof SharedArrayBuffer === 'function'});
+}
+window.addEventListener('message', connect);
+</script></html>

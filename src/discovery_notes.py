@@ -129,7 +129,7 @@ def write_atlas(d):
 """
             docs[t['note']]=fm(lang+' · '+t['title'],t['code'],lang,'learning/elective',branch=g['name'],hours=t['h'])+f"""# {t['code']}　{t['title']}
 
-{start}　·　{jump}　·　{web(d,'網頁學習單','elective/'+k)}　·　{paths}
+{start}　·　{jump}　·　{web(d,'網頁學習單','elective/'+k)}　·　{web(d,'編輯執行本章程式','elective/'+k+'/run')}　·　{paths}
 
 {t['why']}
 

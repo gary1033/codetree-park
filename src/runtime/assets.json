@@ -1,0 +1,34 @@
+{
+  "clang.wasm.gz": {
+    "size": 18587745,
+    "sha256": "39b88deae3c35d1b0211178a2eafce1c9d7115af89ee31923f3e42e686cb0399"
+  },
+  "pthread.js.gz": {
+    "size": 33075,
+    "sha256": "7513575fb5bb89e17d665feda765724aeadcc89708527ad4b23e4fd389af19ef"
+  },
+  "pthread.wasm.gz": {
+    "size": 2496105,
+    "sha256": "bf2d6c56d83d7954756dc9ae19e5683aacee3b2f6e7a71e3cb66719b1dcd484c"
+  },
+  "python.js.gz": {
+    "size": 28652,
+    "sha256": "0db0d1eff1c8ddc1a7a2727c9389361aa58a9110fa8c974a9f6a88b8fed6d12f"
+  },
+  "python.wasm.gz": {
+    "size": 2496128,
+    "sha256": "e3faa878533e507031eacb257b6e1702ad3b64db67da679fd62ad721c41ce9a9"
+  },
+  "python313.zip.gz": {
+    "size": 2059528,
+    "sha256": "bb0888f8378ebfff484cd0c42f10de14552c4463a3a830b5895e5b2dad932504"
+  },
+  "sysroot.tar.gz": {
+    "size": 14389529,
+    "sha256": "f26bb062146cb7d9d886c96e4f1331093d5fb34f0d19b465c0ec0c08a38c018f"
+  },
+  "wasm-ld.wasm.gz": {
+    "size": 10853545,
+    "sha256": "6f7cfbd2c55d61d82b2f4a2d6d55b0012bda29ac41ada2e41bbe25fa8591326e"
+  }
+}

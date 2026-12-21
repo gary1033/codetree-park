@@ -9,6 +9,7 @@ sys.path.insert(0,str(ROOT/'src'))
 from pathways import make_data,LANGUAGES,PORTAL,uri
 from labs import bundle
 from classroom import attach_lessons
+from playground import runtime
 from site_config import PUBLIC,SITE
 
 def load(name):return (ROOT/'src'/name).read_text('utf-8-sig')
@@ -53,12 +54,14 @@ def build():
         labpack=bundle(data)
         output[f'practice/CodeTree-{track}-electives.zip']=labpack
         data['online']=SITE+track+'.html'
+        data['runtime']=runtime(track)
         payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
+                    EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
                     TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('regions.js')+'\n'+load('classroom.js'),
-                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css'),
+                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css'),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()
@@ -71,6 +74,8 @@ def build():
     if PUBLIC:
         from public_site import make_public
         make_public(tracks,output,load,logo)
+        output['engine/session.html']=load('runtime/session.html').encode()
+        output['threads.js']=load('runtime/threads.js').encode()
     # The three HTML files contain their own art, controls, data and exercises.
     # Keep the navigation relative for moving the whole park to another device.
     portable=io.BytesIO()

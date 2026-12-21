@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 *.exe
 .venv/
+node_modules/
 practice/*.local.tsv
 practice/small.tsv
 practice/medium.tsv

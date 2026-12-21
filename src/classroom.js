@@ -1,4 +1,4 @@
-// Original classroom. Only the optional player makes a third-party request.
+// Original classroom. The optional player and local code runner load on demand.
 // Output traces are recorded from the downloadable programs at build time.
 const Classroom=(()=>{
   const T=Trails,sections=DATA.lessons;
@@ -32,7 +32,7 @@ const Classroom=(()=>{
     const link=(name,url)=>'['+safe(name)+'](<'+url+'>)';
     const needs=T.stations[c],route=context(c);
     const lines=['# '+lang+' · '+c+' '+safe(t.title),'',
-      link('回到線上課堂',url)+' · '+link('看先備地圖',DATA.online+'#map/'+T.preId(c,route)+'/'+c),'','## 學習起點','',safe(needs.ability),'',
+      link('回到線上課堂',url)+' · '+link('編輯執行本章程式',url+'/run')+' · '+link('看先備地圖',DATA.online+'#map/'+T.preId(c,route)+'/'+c),'','## 學習起點','',safe(needs.ability),'',
       ...T.direct(c,route.codes,route.via).map(k=>'- '+link(k+' '+T.title(k),DATA.online+T.href(k))),
       ...(needs.oneOf.length?['','分支作品擇一即可。']:[]),'',
       '## '+safe(s.name),'',safe(s.explain),'',safe(record?t.why:t.concept),'',
@@ -95,24 +95,24 @@ const Classroom=(()=>{
       '<div class="weekhead lesson-head'+(record?' x-head':'')+'"><div class="lesson-landmark"><canvas width="198" height="162" aria-hidden="true"></canvas></div>'+
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
-      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book','觀念')+jump('experiment','code','程式推演')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump('assignment','flag','實作任務')+'</div>'+
+      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book','觀念')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump('assignment','flag','實作任務')+'</div>'+
       '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
       (direct.length?'<div class="class-prereqs">'+direct.map(k=>'<a href="'+T.href(k)+'">'+(T.known(k)?ic('check',13):'')+k+' '+esc(T.label(k))+'</a>').join('')+'</div>':'')+
       (related.oneOf.length?'<small>分支作品擇一即可，可在先備圖改選。</small>':'')+'</aside></section>'+
-      '<section id="experiment" class="experiment" aria-label="程式推演"><div class="lab-bar"><div><span class="eyebrow">'+ic('code',18)+'程式推演</span>'+
+      '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs()+'<div class="walk-options">'+
       '<strong>'+esc(s.knob)+'</strong><div class="lab-variants" role="group" aria-label="'+esc(s.knob)+'">'+
       s.inputs.map((v,i)=>'<button class="lab-option" data-variant="'+i+'"><span>'+esc(v)+'</span><i></i></button>').join('')+'</div></div>'+
-      '<span class="lab-score" role="status"></span></div>'+
+      '</div><span class="lab-score" role="status"></span><span class="engine-badge">'+ic('code',16)+(bluePark?'C++20 · Clang 23':'Python 3.13')+'<span>本機執行</span></span></div><div id="lesson-walk">'+
       '<div class="lab-layout"><div class="snippet"><div class="file-top"><strong>'+ic('code',17)+c+(bluePark?'.cpp':'.py')+'<small>'+version()+'</small></strong>'+
       '<div><button data-source-copy aria-label="複製完整程式" title="複製完整程式">'+ic('copy',16)+'<span>複製</span></button>'+
       '<button data-source-download title="下載完整程式" aria-label="下載完整程式">'+ic('download',16)+'<span>下載</span></button></div></div>'+
       '<pre tabindex="0" aria-label="可複製的完整範例"><code id="lesson-source"></code></pre>'+
       '<div class="file-info"><span>底線標出可切換的輸入</span><button class="text-action" data-wrap aria-pressed="false">自動換行</button></div></div>'+
       '<div id="trace" class="trace-wrap"></div></div>'+
-      '<div class="lab-caption"><span>'+ic('info',15)+'三組輸出都由範例事先執行取得。下載程式可自行修改重跑。</span>'+
-      '<button data-lesson-note class="text-action" title="下載 Markdown，含本組程式、三組輸出、案例與自測">'+ic('note',17)+'下載本課講義 .md</button></div></section>'+
+      '<div class="lab-caption"><span>'+ic('info',15)+'這裡顯示原始範例的輸出。切換到「編輯執行」可修改程式、自訂測資。</span>'+
+      '<button data-lesson-note class="text-action" title="下載 Markdown，含本組程式、三組輸出、案例與自測">'+ic('note',17)+'下載本課講義 .md</button></div></div><div id="playground" hidden></div></section>'+
       '<section id="transfer" class="transfer"><div class="eyebrow">'+ic('target',18)+'換題想想</div>'+
       '<h3>'+esc(s.transfer)+'</h3><details><summary>看解法與原因</summary><p>'+esc(s.solution)+'</p></details></section>'+
       inWorksheet(record||coreQuestions[c])+notes(c)+'<div class="to-assignment" id="assignment"><h2>動手實作</h2><span>完成實作後再勾選任務</span>'+nextLink(c)+'</div></article>'
@@ -243,6 +243,14 @@ const Classroom=(()=>{
       frame.replaceChildren();
       if(frame.hidden)return;
       const [id,author,title]=s.video;
+      if(ProgramRunner.iso()&&new URLSearchParams(location.search).get('threads')==='1'){
+        const link=document.createElement('a');
+        link.href=location.pathname+T.href(c)+'/watch';
+        link.className='text-action';link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent='在一般模式開啟這一課的影片';
+        frame.append('多執行緒相容模式會限制嵌入影片。',link);
+        return
+      }
       const video=document.createElement('iframe');
       video.allowFullscreen=true;
       video.title=author+' · '+title;
@@ -297,7 +305,11 @@ const Classroom=(()=>{
         el.querySelector('[data-variant="'+v+'"]').focus()
       }
     });
-    show(v)
+    show(v);
+    ProgramLab.mount(el,c,s,()=>v);
+    if(location.hash===T.href(c)+'/watch')requestAnimationFrame(()=>{
+      if(el.isConnected)scrollToSection('watch')
+    })
   }
   return {article,mount,md,handout,context,stats,merge,canSave,solved,localMap}
 })();

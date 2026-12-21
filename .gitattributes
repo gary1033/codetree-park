@@ -5,6 +5,7 @@
 *.svg text eol=lf
 *.html text eol=lf
 *.zip binary
+*.gz binary
 *.mp4 binary
 *.png binary
 # This negative test uses an intentionally empty last TSV field.

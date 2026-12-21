@@ -37,6 +37,7 @@ for name,d in tracks.items():
         valid.update(('map/'+r['id'],'map/plan-'+r['id']))
     for page,key in [('atlas','groups'),('elective','topics'),('review','topics'),('branches','fields')]:
         valid.update(page+'/'+item['id'] for item in a[key])
+    valid.update(p+'/run' for p in tuple(valid) if p.startswith(('week/','elective/')))
     fragments[name]=valid
     assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
 def validate(href):
