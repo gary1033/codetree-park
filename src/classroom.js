@@ -31,22 +31,26 @@ const Classroom=(()=>{
     const answer=i=>s.cases[i].map(inlineCode).join(' → ');
     const link=(name,url)=>'['+safe(name)+'](<'+url+'>)';
     const needs=T.stations[c],route=context(c);
+    const expand=part=>s.guide?Intensive.md(s,part,url):[];
     const lines=['# '+lang+' · '+c+' '+safe(t.title),'',
       link('回到線上課堂',url)+' · '+link('編輯執行本章程式',url+'/run')+' · '+link('看先備地圖',DATA.online+'#map/'+T.preId(c,route)+'/'+c),'','## 學習起點','',safe(needs.ability),'',
       ...T.direct(c,route.codes,route.via).map(k=>'- '+link(k+' '+T.title(k),DATA.online+T.href(k))),
       ...(needs.oneOf.length?['','分支作品擇一即可。']:[]),'',
       '## '+safe(s.name),'',safe(s.explain),'',safe(record?t.why:t.concept),'',
+      ...expand('concepts'),
       '## 程式推演','','使用 '+version()+'，'+variant(v)+'。','',
       '```'+track,s.source.replaceAll('@x',s.inputs[v]).trimEnd(),'```','',
+      ...expand('chunks'),
       ...s.steps.slice(0,2).map(([n,why],i)=>'- 第 '+n+' 行印出 '+inlineCode(s.cases[v][i])+'。'+safe(why)),'',
       '**預測最後一行**　'+safe(s.ask),'',
       ...quote('看解答與三種輸入的完整輸出',safe(s.steps[2][1])+'\n\n'+s.inputs.map((_,i)=>'- '+variant(i)+'　'+answer(i)).join('\n')),
+      ...expand('cases'),...expand('fix'),
       '## 換題想想','',safe(s.transfer),'',...quote('解法與原因',safe(s.solution)),
       ...reviewMD(record||coreQuestions[c]).map(line=>line.replaceAll('[[','&#91;&#91;').replaceAll(']]','&#93;&#93;')),
       '## 教材實例 · '+safe(story.title),'',story.body,'',...quote('怎麼驗證',story.verify),
       '參考 '+link(ref.author+' · '+ref.title,ref.url),'',
       '## 搭配影片','',link(author+' · '+title,'https://www.youtube.com/watch?v='+id),'',safe(tip),'',
-      '## 動手實作','',...tasks.map(([label,description])=>'- [ ] **'+safe(label)+'**　'+safe(description)),'',
+      '## 動手實作','',...expand('project'),...tasks.map(([label,description])=>'- [ ] **'+safe(label)+'**　'+safe(description)),'',
       '## 其他資料','',...t.refs.filter(k=>k!==story.ref).map(k=>'- '+link(R[k].title,R[k].url)+' · '+safe(R[k].author)),'',
       '## 我的紀錄','','- 我原先的預測和理由','- 觀察到的結果','- 下一個想驗證的例子',''];
     return lines.join('\n')
@@ -89,19 +93,20 @@ const Classroom=(()=>{
   function article(c){
     const s=sections[c],record=T.records[c],t=station(c),area=T.area(c);
     const related=T.stations[c],route=context(c),direct=T.direct(c,route.codes,route.via),concept=record?t.why:t.concept;
-    const intro=area;
+    const intro=area,g=s.guide;
     const jump=(id,icon,title)=>'<button data-scroll-to="'+id+'">'+ic(icon,16)+title+'</button>';
     return '<article class="classroom" data-lesson="'+c+'">'+
       '<div class="weekhead lesson-head'+(record?' x-head':'')+'"><div class="lesson-landmark"><canvas width="198" height="162" aria-hidden="true"></canvas></div>'+
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
-      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book','觀念')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump('assignment','flag','實作任務')+'</div>'+
-      '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+
+      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book',g?'觀念精讀':'觀念')+(g?jump('segments','list','逐段讀碼'):'')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+(g?jump('repair','edit','除錯練習'):'')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump(g?'project-steps':'assignment','flag','實作任務')+'</div>'+
+      '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+(g?'<div class="read-goal"><b>本課目標</b>'+esc(g.goal)+'</div>':'')+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
       (direct.length?'<div class="class-prereqs">'+direct.map(k=>'<a href="'+T.href(k)+'">'+(T.known(k)?ic('check',13):'')+k+' '+esc(T.label(k))+'</a>').join('')+'</div>':'')+
       (related.oneOf.length?'<small>分支作品擇一即可，可在先備圖改選。</small>':'')+'</aside></section>'+
-      '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs()+'<div class="walk-options">'+
+      (g?Intensive.reading(s,c)+PythonReplay.render(s,c):'')+
+      '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs(g)+'<div class="walk-options">'+
       '<strong>'+esc(s.knob)+'</strong><div class="lab-variants" role="group" aria-label="'+esc(s.knob)+'">'+
       s.inputs.map((v,i)=>'<button class="lab-option" data-variant="'+i+'"><span>'+esc(v)+'</span><i></i></button>').join('')+'</div></div>'+
       '</div><span class="lab-score" role="status"></span><span class="engine-badge">'+ic('code',16)+(bluePark?'C++20 · Clang 23':'Python 3.13')+'<span>本機執行</span></span></div><div id="lesson-walk">'+
@@ -109,13 +114,15 @@ const Classroom=(()=>{
       '<div><button data-source-copy aria-label="複製完整程式" title="複製完整程式">'+ic('copy',16)+'<span>複製</span></button>'+
       '<button data-source-download title="下載完整程式" aria-label="下載完整程式">'+ic('download',16)+'<span>下載</span></button></div></div>'+
       '<pre tabindex="0" aria-label="可複製的完整範例"><code id="lesson-source"></code></pre>'+
-      '<div class="file-info"><span>底線標出可切換的輸入</span><button class="text-action" data-wrap aria-pressed="false">自動換行</button></div></div>'+
+      '<div class="file-info"><span>'+(g?'點行號讀解說，底線標出輸入':'底線標出可切換的輸入')+'</span><button class="text-action" data-wrap aria-pressed="false">自動換行</button></div></div>'+
       '<div id="trace" class="trace-wrap"></div></div>'+
+      (g?Intensive.alternatives(s):'')+
       '<div class="lab-caption"><span>'+ic('info',15)+'這裡顯示原始範例的輸出。切換到「編輯執行」可修改程式、自訂測資。</span>'+
       '<button data-lesson-note class="text-action" title="下載 Markdown，含本組程式、三組輸出、案例與自測">'+ic('note',17)+'下載本課講義 .md</button></div></div><div id="playground" hidden></div></section>'+
+      (g?Intensive.fixIntro(g.fix):'')+
       '<section id="transfer" class="transfer"><div class="eyebrow">'+ic('target',18)+'換題想想</div>'+
       '<h3>'+esc(s.transfer)+'</h3><details><summary>看解法與原因</summary><p>'+esc(s.solution)+'</p></details></section>'+
-      inWorksheet(record||coreQuestions[c])+notes(c)+'<div class="to-assignment" id="assignment"><h2>動手實作</h2><span>完成實作後再勾選任務</span>'+nextLink(c)+'</div></article>'
+      inWorksheet(record||coreQuestions[c])+notes(c)+(g?Intensive.project(g):'')+'<div class="to-assignment" id="assignment"><h2>動手實作</h2><span>完成實作後再勾選任務</span>'+nextLink(c)+'</div></article>'
   }
   const words=new Set(('from import as in break continue while for if else elif try except finally raise with async await return yield def class not and or is pass None True False '+
     'auto void using static constexpr const namespace int int32_t int64_t uint32_t uint8_t size_t char bool long unsigned double float struct enum private public virtual template class concept requires return explicit throw noexcept true false catch extern static_assert').split(' '));
@@ -131,7 +138,9 @@ const Classroom=(()=>{
   function source(s,v){
     return s.source.trimEnd().split('\n').map((line,i)=>{
       const step=s.steps.findIndex(([number])=>number===i+1);
-      return '<span class="code-row" data-lno="'+(i+1)+'"'+(step===-1?'':' data-output="'+step+'"')+'><span class="ln" aria-hidden="true" data-count="'+(i+1)+'"></span><span class="code-text">'+tokens(line,s.inputs[v])+'</span></span>'
+      const number=s.guide&&line.trim()?'<button class="ln" data-count="'+(i+1)+'" data-read-line="'+(i+1)+'" aria-label="看第 '+(i+1)+' 行解說"></button>':
+        '<span class="ln" aria-hidden="true" data-count="'+(i+1)+'"></span>';
+      return '<span class="code-row" data-lno="'+(i+1)+'"'+(step===-1?'':' data-output="'+step+'"')+'>'+number+'<span class="code-text">'+tokens(line,s.inputs[v])+'</span></span>'
     }).join('\n')
   }
   const normalized=a=>a.trim().normalize('NFKC').replaceAll('−','-').replaceAll('–','-');
@@ -195,6 +204,7 @@ const Classroom=(()=>{
     function focusLine(n,scroll=false){
       const row=code.querySelector('[data-lno="'+n+'"]');
       code.querySelector('.highlight')?.classList.remove('highlight');
+      code.querySelectorAll('.range-hit').forEach(b=>b.classList.remove('range-hit'));
       row.classList.add('highlight');
       if(scroll){
         pre.scrollTop=Math.max(0,row.offsetTop-pre.clientHeight*.5);
@@ -202,8 +212,14 @@ const Classroom=(()=>{
           pre.scrollIntoView({behavior:follow(),block:'center'})
       }
     }
+    const updateDesk=s.guide?Intensive.mount(el,s,()=>v,tokens,(a,b)=>{
+      focusLine(a);
+      for(let n=a;n<=b;n++)code.querySelector('[data-lno="'+n+'"]').classList.add('range-hit');
+      pre.scrollTop=Math.max(0,code.querySelector('[data-lno="'+a+'"]').offsetTop-14);
+      scrollToSection('experiment')
+    },scrollToSection,show):null;
     function show(i){
-      v=i;paint();
+      v=i;paint();updateDesk?.();
       code.innerHTML=source(s,v);
       pre.scrollTop=0;pre.scrollLeft=0;
       $('#trace').innerHTML=trace(s,v);
@@ -230,7 +246,7 @@ const Classroom=(()=>{
       $('#forecast').hidden=true;
       area.className=earned?'guess-good':'guess-peek';
       area.innerHTML='<div><b>'+(earned?ic('check',16)+' 答對了':'範例解答')+'</b><code>'+esc(outputs[v][2])+'</code></div>'+
-        '<p>'+esc(s.steps[2][1])+'</p>'+(!earned?'<small>直接看解答不增加答對組數。</small>':'')+
+        '<p>'+esc(s.steps[2][1])+'</p>'+(s.guide?'<p class="case-explain">'+inline(s.guide.reasoning[v])+'</p>':'')+(!earned?'<small>直接看解答不增加答對組數。</small>':'')+
         '<div class="after-guess">'+(todo!==undefined?'<button data-another="'+todo+'">換一組輸入 '+ic('arrow',15)+'</button>':'<button data-scroll-to="transfer">挑戰下一題 '+ic('arrow',15)+'</button>')+
         '<button data-again>再試一次</button></div>';
       focusLine(s.steps[2][0]);
@@ -307,6 +323,9 @@ const Classroom=(()=>{
     });
     show(v);
     ProgramLab.mount(el,c,s,()=>v);
+    if(s.guide&&location.hash===T.href(c)+'/replay')requestAnimationFrame(()=>{
+      if(el.isConnected)el.querySelector('[data-open-replay]').click()
+    });
     if(location.hash===T.href(c)+'/watch')requestAnimationFrame(()=>{
       if(el.isConnected)scrollToSection('watch')
     })

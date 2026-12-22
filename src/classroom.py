@@ -83,5 +83,13 @@ def attach_lessons(d):
         assert len(set(x[-1] for x in cases))>1,k
         s['cases']=cases
         s['editor']=prepare(k,s)
+    if d['track']=='python':
+        from intensive import guides, load_walks
+        notes=guides(sections)
+        walks=load_walks(sections)
+        assert notes.keys()==sections.keys(), notes.keys() ^ sections.keys()
+        for key,guide in notes.items():
+            sections[key]['guide']=guide
+            sections[key]['walks']=walks[key]
     d['lessons']=sections
     return d

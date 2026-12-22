@@ -18,6 +18,7 @@ prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
 expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
+expected.add('practice/CodeTree-python-projects.zip')
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
 expected.update({'threads.js','engine/session.html','engine/NOTICES.txt','engine/editor-LICENSE.txt'})
@@ -59,6 +60,10 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
     assert allnotes.count(SITE)>400
     assert allnotes.count('[編輯執行本章程式](')==168
+    for link in ('/replay)', '/fix)', '/project)', 'practice/CodeTree-python-projects.zip)'):
+        assert allnotes.count(link)==84,link
+    for label in ('## 觀念精讀', '## 逐段讀碼', '## 除錯練習 · ', '## 實作指引','### 換個條件試試','### 作品逐段拆解'):
+        assert allnotes.count(label)==84,label
     for href in re.findall(r'\]\((https://[^)]+)\)',allnotes):
         if href.startswith(SITE):assert href[len(SITE):].split('#')[0] in resources,href
 for name in ['README.md','practice/README.md']:

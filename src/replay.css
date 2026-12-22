@@ -1,0 +1,98 @@
+/* Reading controls and replay share the same input as the prediction exercise. */
+.rail-supplement,.rail-supplement button,.alias-lesson>div:first-child,.walk-input,.walk-controls,.walk-actions,.walk-seek,.walk-vars h3{display:flex;align-items:center;gap:8px}
+.walk-input{justify-content:space-between;flex-wrap:wrap;max-width:100%;font-size:14px;font-weight:650}
+.walk-input select{max-width:100%;min-width:0;padding:5px 9px;min-height:34px;line-height:1.4;border:1px solid #a5c6b7;border-radius:8px;color:#155c42;background:white;cursor:pointer;font:inherit}
+.rail-input{padding:8px 13px}
+.rail-input .walk-input{width:100%}
+.rail-input select{background:#1b3741;color:#ffdf94;border-color:#56717b}
+.rail-supplement{margin-top:4px;flex-wrap:wrap;gap:4px}
+.rail-supplement button{background:#eaf4ed;flex:1;justify-content:center;min-height:38px;padding:6px;color:#22604c;border-radius:8px;font-size:14px;min-width:max-content;gap:6px}
+.rail-supplement button:hover{background:#ddede2}
+.alias-lesson{margin-top:16px;border-top:1px solid var(--lesson-rule);padding:13px 0 1px}
+.alias-lesson>div:first-child{justify-content:space-between;flex-wrap:wrap;font-size:15px}
+.alias-lesson button{padding:7px 10px;background:#ffdf96;color:#543c0d;font-size:14px;border-radius:8px}
+.alias-lesson button[aria-pressed=true]{background:#e8f1e9;color:#205742}
+.alias-lesson svg{display:block;width:100%;max-width:369px;height:auto;margin:6px auto 2px;fill:#346f60;stroke:none}
+.alias-lesson svg path{fill:none;stroke:#568479;stroke-width:2}
+.alias-lesson svg rect{fill:#f7faf8;stroke:#b2cfc2;stroke-width:1.5}
+.alias-lesson svg text{fill:#12563d;text-anchor:middle;font:600 17px Consolas,monospace;white-space:pre}
+.alias-lesson svg .alias-index{font-size:13px;fill:#3b7564}
+.alias-lesson .touched rect{fill:#ffedae;stroke:#cf8c1d}
+.alias-lesson p{font-size:14px;line-height:1.65;margin:0}
+.classroom .replay,.classroom .all-segments{border-top:1px solid var(--lesson-rule);scroll-margin:18px}
+.classroom .replay{margin-bottom:21px}
+.classroom .replay>summary,.classroom .all-segments>summary{width:100%;min-height:54px;font-size:16px;gap:10px;padding:12px 8px 12px 1px}
+.classroom .replay>summary:after,.classroom .all-segments>summary:after{margin-left:auto;flex:none}
+.replay summary small,.walk-notes small{font-size:14px;font-weight:470;color:#4a675b}
+.segment-list section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 26px;padding:8px 1px 19px}
+.segment-list h3{grid-column:1/-1;font-size:16px}
+.segment-list .rail-snippet{border-radius:10px;max-height:none;align-self:start}
+.segment-list p{font-size:16px;margin:0}
+.walk-panel{background:#fff;padding:17px 23px 20px;border:1px solid #c6dcce;border-radius:16px;box-shadow:0 3px 0 #dce8df}
+.walk-controls,.walk-vars h3{justify-content:space-between;flex-wrap:wrap}
+.walk-input span{font-size:15px}
+.walk-actions{flex-wrap:wrap;gap:6px}
+.walk-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;font-size:14px;border-radius:8px;padding:7px 12px;color:#125b40;background:#eaf4ee;border:1px solid transparent}
+.walk-actions [data-walk-next]{background:#156b4b;color:white}
+.walk-actions button:not(:disabled):hover{border-color:#217e5b}
+.walk-actions button:disabled,.rail-foot button:disabled{opacity:.54;cursor:default}
+.walk-seek{font-variant-numeric:tabular-nums;color:#315e4e;gap:16px;font-size:14px;font-weight:680;margin:13px 0}
+.walk-seek span{min-width:100px}
+.walk-seek input{min-width:0;flex:1 1 auto;accent-color:#14714e;cursor:pointer;height:25px;border:none;padding:0;background:none}
+.walk-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);border:1px solid #cbded3;border-radius:13px;overflow:hidden}
+.walk-code{background:#152d37;color:#f4fbfe;--number:#b1c7cc;min-width:0}
+.walk-line{min-height:43px;padding:10px 17px;font-weight:650;background:#102731;color:#ffe3a0;font-size:15px}
+.walk-code pre{position:relative;background:transparent;color:inherit;border-radius:0;overflow:auto;margin:0;padding:10px 0;max-height:clamp(280px,48svh,540px);white-space:normal;tab-size:4;scrollbar-width:thin}
+.walk-code code{background:transparent;color:inherit;padding:0;font:500 15px/1.7 Consolas,"Cascadia Mono","Microsoft JhengHei",monospace}
+.walk-code .code-row{white-space:pre-wrap;overflow-wrap:anywhere}
+.walk-code .code-row[aria-current=step]{background:#ffce6721;box-shadow:inset 4px 0 #ffd478}
+.walk-code .code-row[aria-current=step] button{color:#ffdf99}
+.walk-code .code-row button.ln{color:#9ce8d2}
+.walk-code .code-row mark{color:#ffdc8a;background:transparent;box-shadow:inset 0 -2px currentColor}
+.walk-vars{display:flex;flex-direction:column;min-width:0}
+.walk-vars h3{color:#1e553e;background:#eef6ee;padding:10px 16px;min-height:43px;font-size:15px}
+.walk-vars h3 small{color:#376150;font-weight:620;font-size:14px}
+.walk-values{max-height:clamp(160px,29svh,370px);overflow:auto;flex-grow:1;min-height:122px;scrollbar-width:thin}
+.walk-values dl{margin:0}
+.walk-values dl div{display:grid;grid-template-columns:minmax(75px,1fr) minmax(0,3fr);gap:9px;padding:9px 15px;border-bottom:1px solid #e3eee7;font:15px/1.6 Consolas,"Microsoft JhengHei",monospace}
+.walk-values dt{font-weight:700}
+.walk-values dd{margin:0;white-space:pre-wrap}
+.walk-values code{font:inherit;padding:0;background:none;color:inherit}
+.walk-values .just-changed{background:#e7f7ed;box-shadow:inset 3px 0 #2b925c;color:#15583c}
+.walk-values del{color:#567568}
+.walk-values>small{display:block;padding:14px 16px;font-size:14px;color:#536960}
+.walk-terminal pre{margin:0;background:#152d37;color:#eff8f6;border-radius:0;padding:10px 16px;min-height:92px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.65 Consolas,"Microsoft JhengHei",monospace}
+.walk-terminal .empty{font-size:14px;color:#bed2cd}
+.walk-notes p{font-size:16px;margin:16px 0 9px}
+.walk-notes p b{color:#12593d}
+.walk-notes p strong{color:#864900;background:#ffedc6;border-radius:5px;padding:2px 6px}
+.python .classroom :where(.walk-notes,.local-lab) p code{font:.95em/1.5 Consolas,"Microsoft JhengHei",monospace;color:#07593e;background:#e2f0e7;padding:.08em .27em;border-radius:4px;white-space:break-spaces;overflow-wrap:anywhere}
+.walk-notes small{display:block;line-height:1.65}
+@media(max-width:820px){
+  .replay summary small{display:none}
+  .walk-panel{padding:13px}
+  .walk-grid,.segment-list section{grid-template-columns:minmax(0,1fr)}
+  .walk-controls{gap:9px}
+  .walk-actions,.walk-controls .walk-input{width:100%}
+  .walk-actions button{flex:1;white-space:nowrap;min-height:39px;padding:7px}
+  .walk-code pre{max-height:28svh}
+  .walk-values{min-height:72px;max-height:21svh}
+  .walk-line,.walk-vars h3{min-height:34px;padding:6px 12px}
+  .walk-terminal pre{min-height:65px}
+  .walk-seek{margin:8px 0}
+  .walk-code .code-row{grid-template-columns:2.8em 1fr;padding-right:10px}
+}
+@media(max-width:490px){
+  .walk-actions button svg,.rail-supplement button svg{display:none}
+  .walk-panel{padding:10px}
+  .walk-actions{gap:3px}
+  .walk-actions button{padding:4px 5px;font-size:13px}
+  .walk-code code,.walk-values dl div{font-size:14px}
+  .walk-values dl div{padding:8px 12px;gap:6px}
+  .rail-supplement button{font-size:13px}
+}
+@media(max-height:820px){.segments:has(.alias-lesson){position:static}}
+@media print{
+  .replay,.rail-supplement,.alias-lesson button{display:none}
+  .segment-list section{break-inside:avoid}
+}

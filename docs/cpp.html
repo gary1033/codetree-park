@@ -5353,22 +5353,26 @@ const Classroom=(()=>{
     const answer=i=>s.cases[i].map(inlineCode).join(' → ');
     const link=(name,url)=>'['+safe(name)+'](<'+url+'>)';
     const needs=T.stations[c],route=context(c);
+    const expand=part=>s.guide?Intensive.md(s,part,url):[];
     const lines=['# '+lang+' · '+c+' '+safe(t.title),'',
       link('回到線上課堂',url)+' · '+link('編輯執行本章程式',url+'/run')+' · '+link('看先備地圖',DATA.online+'#map/'+T.preId(c,route)+'/'+c),'','## 學習起點','',safe(needs.ability),'',
       ...T.direct(c,route.codes,route.via).map(k=>'- '+link(k+' '+T.title(k),DATA.online+T.href(k))),
       ...(needs.oneOf.length?['','分支作品擇一即可。']:[]),'',
       '## '+safe(s.name),'',safe(s.explain),'',safe(record?t.why:t.concept),'',
+      ...expand('concepts'),
       '## 程式推演','','使用 '+version()+'，'+variant(v)+'。','',
       '```'+track,s.source.replaceAll('@x',s.inputs[v]).trimEnd(),'```','',
+      ...expand('chunks'),
       ...s.steps.slice(0,2).map(([n,why],i)=>'- 第 '+n+' 行印出 '+inlineCode(s.cases[v][i])+'。'+safe(why)),'',
       '**預測最後一行**　'+safe(s.ask),'',
       ...quote('看解答與三種輸入的完整輸出',safe(s.steps[2][1])+'\n\n'+s.inputs.map((_,i)=>'- '+variant(i)+'　'+answer(i)).join('\n')),
+      ...expand('cases'),...expand('fix'),
       '## 換題想想','',safe(s.transfer),'',...quote('解法與原因',safe(s.solution)),
       ...reviewMD(record||coreQuestions[c]).map(line=>line.replaceAll('[[','&#91;&#91;').replaceAll(']]','&#93;&#93;')),
       '## 教材實例 · '+safe(story.title),'',story.body,'',...quote('怎麼驗證',story.verify),
       '參考 '+link(ref.author+' · '+ref.title,ref.url),'',
       '## 搭配影片','',link(author+' · '+title,'https://www.youtube.com/watch?v='+id),'',safe(tip),'',
-      '## 動手實作','',...tasks.map(([label,description])=>'- [ ] **'+safe(label)+'**　'+safe(description)),'',
+      '## 動手實作','',...expand('project'),...tasks.map(([label,description])=>'- [ ] **'+safe(label)+'**　'+safe(description)),'',
       '## 其他資料','',...t.refs.filter(k=>k!==story.ref).map(k=>'- '+link(R[k].title,R[k].url)+' · '+safe(R[k].author)),'',
       '## 我的紀錄','','- 我原先的預測和理由','- 觀察到的結果','- 下一個想驗證的例子',''];
     return lines.join('\n')
@@ -5411,19 +5415,20 @@ const Classroom=(()=>{
   function article(c){
     const s=sections[c],record=T.records[c],t=station(c),area=T.area(c);
     const related=T.stations[c],route=context(c),direct=T.direct(c,route.codes,route.via),concept=record?t.why:t.concept;
-    const intro=area;
+    const intro=area,g=s.guide;
     const jump=(id,icon,title)=>'<button data-scroll-to="'+id+'">'+ic(icon,16)+title+'</button>';
     return '<article class="classroom" data-lesson="'+c+'">'+
       '<div class="weekhead lesson-head'+(record?' x-head':'')+'"><div class="lesson-landmark"><canvas width="198" height="162" aria-hidden="true"></canvas></div>'+
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
-      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book','觀念')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump('assignment','flag','實作任務')+'</div>'+
-      '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+
+      '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book',g?'觀念精讀':'觀念')+(g?jump('segments','list','逐段讀碼'):'')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+(g?jump('repair','edit','除錯練習'):'')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump(g?'project-steps':'assignment','flag','實作任務')+'</div>'+
+      '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+(g?'<div class="read-goal"><b>本課目標</b>'+esc(g.goal)+'</div>':'')+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
       (direct.length?'<div class="class-prereqs">'+direct.map(k=>'<a href="'+T.href(k)+'">'+(T.known(k)?ic('check',13):'')+k+' '+esc(T.label(k))+'</a>').join('')+'</div>':'')+
       (related.oneOf.length?'<small>分支作品擇一即可，可在先備圖改選。</small>':'')+'</aside></section>'+
-      '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs()+'<div class="walk-options">'+
+      (g?Intensive.reading(s,c)+PythonReplay.render(s,c):'')+
+      '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs(g)+'<div class="walk-options">'+
       '<strong>'+esc(s.knob)+'</strong><div class="lab-variants" role="group" aria-label="'+esc(s.knob)+'">'+
       s.inputs.map((v,i)=>'<button class="lab-option" data-variant="'+i+'"><span>'+esc(v)+'</span><i></i></button>').join('')+'</div></div>'+
       '</div><span class="lab-score" role="status"></span><span class="engine-badge">'+ic('code',16)+(bluePark?'C++20 · Clang 23':'Python 3.13')+'<span>本機執行</span></span></div><div id="lesson-walk">'+
@@ -5431,13 +5436,15 @@ const Classroom=(()=>{
       '<div><button data-source-copy aria-label="複製完整程式" title="複製完整程式">'+ic('copy',16)+'<span>複製</span></button>'+
       '<button data-source-download title="下載完整程式" aria-label="下載完整程式">'+ic('download',16)+'<span>下載</span></button></div></div>'+
       '<pre tabindex="0" aria-label="可複製的完整範例"><code id="lesson-source"></code></pre>'+
-      '<div class="file-info"><span>底線標出可切換的輸入</span><button class="text-action" data-wrap aria-pressed="false">自動換行</button></div></div>'+
+      '<div class="file-info"><span>'+(g?'點行號讀解說，底線標出輸入':'底線標出可切換的輸入')+'</span><button class="text-action" data-wrap aria-pressed="false">自動換行</button></div></div>'+
       '<div id="trace" class="trace-wrap"></div></div>'+
+      (g?Intensive.alternatives(s):'')+
       '<div class="lab-caption"><span>'+ic('info',15)+'這裡顯示原始範例的輸出。切換到「編輯執行」可修改程式、自訂測資。</span>'+
       '<button data-lesson-note class="text-action" title="下載 Markdown，含本組程式、三組輸出、案例與自測">'+ic('note',17)+'下載本課講義 .md</button></div></div><div id="playground" hidden></div></section>'+
+      (g?Intensive.fixIntro(g.fix):'')+
       '<section id="transfer" class="transfer"><div class="eyebrow">'+ic('target',18)+'換題想想</div>'+
       '<h3>'+esc(s.transfer)+'</h3><details><summary>看解法與原因</summary><p>'+esc(s.solution)+'</p></details></section>'+
-      inWorksheet(record||coreQuestions[c])+notes(c)+'<div class="to-assignment" id="assignment"><h2>動手實作</h2><span>完成實作後再勾選任務</span>'+nextLink(c)+'</div></article>'
+      inWorksheet(record||coreQuestions[c])+notes(c)+(g?Intensive.project(g):'')+'<div class="to-assignment" id="assignment"><h2>動手實作</h2><span>完成實作後再勾選任務</span>'+nextLink(c)+'</div></article>'
   }
   const words=new Set(('from import as in break continue while for if else elif try except finally raise with async await return yield def class not and or is pass None True False '+
     'auto void using static constexpr const namespace int int32_t int64_t uint32_t uint8_t size_t char bool long unsigned double float struct enum private public virtual template class concept requires return explicit throw noexcept true false catch extern static_assert').split(' '));
@@ -5453,7 +5460,9 @@ const Classroom=(()=>{
   function source(s,v){
     return s.source.trimEnd().split('\n').map((line,i)=>{
       const step=s.steps.findIndex(([number])=>number===i+1);
-      return '<span class="code-row" data-lno="'+(i+1)+'"'+(step===-1?'':' data-output="'+step+'"')+'><span class="ln" aria-hidden="true" data-count="'+(i+1)+'"></span><span class="code-text">'+tokens(line,s.inputs[v])+'</span></span>'
+      const number=s.guide&&line.trim()?'<button class="ln" data-count="'+(i+1)+'" data-read-line="'+(i+1)+'" aria-label="看第 '+(i+1)+' 行解說"></button>':
+        '<span class="ln" aria-hidden="true" data-count="'+(i+1)+'"></span>';
+      return '<span class="code-row" data-lno="'+(i+1)+'"'+(step===-1?'':' data-output="'+step+'"')+'>'+number+'<span class="code-text">'+tokens(line,s.inputs[v])+'</span></span>'
     }).join('\n')
   }
   const normalized=a=>a.trim().normalize('NFKC').replaceAll('−','-').replaceAll('–','-');
@@ -5517,6 +5526,7 @@ const Classroom=(()=>{
     function focusLine(n,scroll=false){
       const row=code.querySelector('[data-lno="'+n+'"]');
       code.querySelector('.highlight')?.classList.remove('highlight');
+      code.querySelectorAll('.range-hit').forEach(b=>b.classList.remove('range-hit'));
       row.classList.add('highlight');
       if(scroll){
         pre.scrollTop=Math.max(0,row.offsetTop-pre.clientHeight*.5);
@@ -5524,8 +5534,14 @@ const Classroom=(()=>{
           pre.scrollIntoView({behavior:follow(),block:'center'})
       }
     }
+    const updateDesk=s.guide?Intensive.mount(el,s,()=>v,tokens,(a,b)=>{
+      focusLine(a);
+      for(let n=a;n<=b;n++)code.querySelector('[data-lno="'+n+'"]').classList.add('range-hit');
+      pre.scrollTop=Math.max(0,code.querySelector('[data-lno="'+a+'"]').offsetTop-14);
+      scrollToSection('experiment')
+    },scrollToSection,show):null;
     function show(i){
-      v=i;paint();
+      v=i;paint();updateDesk?.();
       code.innerHTML=source(s,v);
       pre.scrollTop=0;pre.scrollLeft=0;
       $('#trace').innerHTML=trace(s,v);
@@ -5552,7 +5568,7 @@ const Classroom=(()=>{
       $('#forecast').hidden=true;
       area.className=earned?'guess-good':'guess-peek';
       area.innerHTML='<div><b>'+(earned?ic('check',16)+' 答對了':'範例解答')+'</b><code>'+esc(outputs[v][2])+'</code></div>'+
-        '<p>'+esc(s.steps[2][1])+'</p>'+(!earned?'<small>直接看解答不增加答對組數。</small>':'')+
+        '<p>'+esc(s.steps[2][1])+'</p>'+(s.guide?'<p class="case-explain">'+inline(s.guide.reasoning[v])+'</p>':'')+(!earned?'<small>直接看解答不增加答對組數。</small>':'')+
         '<div class="after-guess">'+(todo!==undefined?'<button data-another="'+todo+'">換一組輸入 '+ic('arrow',15)+'</button>':'<button data-scroll-to="transfer">挑戰下一題 '+ic('arrow',15)+'</button>')+
         '<button data-again>再試一次</button></div>';
       focusLine(s.steps[2][0]);
@@ -5629,6 +5645,9 @@ const Classroom=(()=>{
     });
     show(v);
     ProgramLab.mount(el,c,s,()=>v);
+    if(s.guide&&location.hash===T.href(c)+'/replay')requestAnimationFrame(()=>{
+      if(el.isConnected)el.querySelector('[data-open-replay]').click()
+    });
     if(location.hash===T.href(c)+'/watch')requestAnimationFrame(()=>{
       if(el.isConnected)scrollToSection('watch')
     })
@@ -5972,16 +5991,21 @@ const ProgramLab=(()=>{
   let current;
   const suffix=bluePark?'.cpp':'.py';
   const storageKey=c=>'codetree.editor.v1.'+c;
-  const pageURL=c=>Trails.href(c)+'/run';
+  function pageURL(c){
+    const [lesson,mode='run']=c.split('-');
+    return Trails.href(lesson)+'/'+mode
+  }
   const preset=(s,i)=>s.inputs[i];
   const cleanInput=text=>text.replace(/\r\n?/g,'\n');
   const stdin=text=>text&&!text.endsWith('\n')?text+'\n':text;
   const same=(value,expected)=>cleanInput(value).replace(/\n$/,'')===expected;
   const statusText={isolate:'準備多執行緒環境',fetch:'載入執行引擎',prepare:'準備執行環境',compile:'編譯 C++',link:'連結程式',run:'執行中'};
-  function tabs(){
-    return `<div class="lab-modes" role="group" aria-label="程式練習方式">
+  function tabs(guide){
+    return `<div class="lab-modes${guide?.demo?.web?' has-project':''}" role="group" aria-label="程式練習方式">
       <button data-mode-tab="trace" aria-pressed="true" aria-controls="lesson-walk">${ic('code',17)}程式推演</button>
       <button data-mode-tab="run" aria-pressed="false" aria-controls="playground">${ic('edit',16)}編輯執行</button>
+      ${guide?'<button data-mode-tab="fix" aria-pressed="false" aria-controls="playground">'+ic('target',16)+'除錯練習</button>':''}
+      ${guide?.demo?.web?'<button data-mode-tab="project" aria-pressed="false" aria-controls="playground">'+ic('flag',16)+'作品實驗</button>':''}
     </div>`
   }
   function read(c){
@@ -5999,7 +6023,7 @@ const ProgramLab=(()=>{
     const keys=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl';
     const isolated=engine.iso()&&new URLSearchParams(location.search).get('threads')==='1';
     const ioHelp=bluePark?'cin 會依序讀取數值或單字，getline(cin, line) 可以讀一整行。':'input() 每次會讀一行。讀取兩個整數可以寫 a, b = map(int, input().split())。';
-    return `<div class="bench">
+    return `${s.repair?Intensive.fixInside(s):s.project?Intensive.demoInside(s.project):""}<div class="bench">
       <div class="source-desk">
         <div class="file-top"><strong>${ic('code',17)}${filename}</strong>
           <div>
@@ -6020,8 +6044,8 @@ const ProgramLab=(()=>{
           <div class="io-heading"><label for="program-stdin">標準輸入 <small>stdin</small></label>
             <button data-lab="clear">清空輸入</button></div>
           <div class="input-help">${esc(s.knob)} · ${esc(s.editor.format)}</div>
-          <div class="input-presets" role="group" aria-label="載入範例測資">
-            ${s.inputs.map((value,i)=>`<button data-input-case="${i}" aria-label="載入第 ${i+1} 組測資 ${esc(value)}">${esc(value)}</button>`).join('')}
+          <div class="input-presets" ${s.project?'hidden':''} role="group" aria-label="載入範例測資">
+            ${s.project?'':s.inputs.map((value,i)=>`<button data-input-case="${i}" aria-label="載入第 ${i+1} 組測資 ${esc(value)}">${esc(value)}</button>`).join('')}
           </div>
           <textarea id="program-stdin" aria-label="標準輸入 stdin" rows="3" maxlength="65536" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="輸入自己的測資，可分多行"></textarea>
           <div class="run-row">
@@ -6029,14 +6053,14 @@ const ProgramLab=(()=>{
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2.7Q4 1.4 5.4 2.1L17 9q1.3 1 0 2L5.4 17.9Q4 18.6 4 17.3Z"/></svg>執行程式<kbd>${keys} ↵</kbd>
             </button>
             <button data-lab="stop" hidden><i></i>停止執行</button>
-            <button data-lab="all" title="依序執行本章三組測資，與原範例比對">${ic('list',17)}跑 3 組</button>
+            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
           </div>
           <small class="engine-size"></small>
         </div>
         <div class="result-area" data-state="idle">
           <div class="io-heading"><h3>執行結果</h3><span class="run-status" role="status" aria-live="polite">尚未執行</span></div>
           <progress hidden aria-label="下載引擎"></progress>
-          <div class="result-empty">改改程式或選一組測資，按「執行程式」看結果。</div>
+          <div class="result-empty">${s.project?'程式已附資料。先按「執行程式」，再改變資料觀察差異。':'改改程式或選一組測資，按「執行程式」看結果。'}</div>
           <div class="result-detail" hidden>
             <div class="batch-tabs" hidden role="group" aria-label="各組比對結果"></div>
             <small class="last-run" hidden>程式或測資已修改，下方是上次的結果。</small>
@@ -6058,8 +6082,8 @@ const ProgramLab=(()=>{
     <div class="editor-foot">
       <details class="run-help"><summary>${ic('info',15)}測資、快捷鍵與執行限制</summary>
         <div>
-          <p>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
-          <p>「跑 3 組」會使用目前程式搭配本章的三組範例，逐組比對原始輸出。自訂輸入會保留，結果不計入推演進度。</p>
+          <p ${s.project?'hidden':''}>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
+          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
           <p id="code-keyboard">${keys} + Enter 執行，${keys} + Z 復原，${keys} + F 尋找。Tab 縮排，按 Esc 再按 Tab 可離開編輯器。</p>
           <p>${badge} 透過 WebAssembly 在瀏覽器內執行，僅支援單檔和內建程式庫。${bluePark?'目標平台是 32 位元 WASI。使用標準標頭，例如 &lt;iostream&gt;，不含 GCC 專屬的 bits/stdc++.h。':'包含 SQLite，無法安裝額外套件。'} 每次都從空白工作目錄開始，無法連外或讀取電腦上的檔案。</p>
           <p>每次執行上限 8 秒，${bluePark?'編譯另計 60 秒，':''}程式記憶體上限 256 MiB，輸出上限約 64 KiB。草稿和測資只存於本機瀏覽器，不含在學習進度匯出檔。請勿輸入密碼或金鑰。</p>
@@ -6141,7 +6165,8 @@ const ProgramLab=(()=>{
       summary.textContent=[batch?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
       reference.hidden=expected===null||result.code!==0||!!result.fault;
       reference.open=false;
-      reference.querySelector('summary').textContent=matches(row)?'與原範例輸出相同':'輸出不同，查看原範例';
+      reference.querySelector('summary').textContent=s.repair?
+        (matches(row)?'與預期輸出相同':'輸出不同，查看預期值'):(matches(row)?'與原範例輸出相同':'輸出不同，查看原範例');
       reference.querySelector('pre').textContent=expected||'';
       reference.classList.toggle('different',!matches(row));
       stale();
@@ -6165,7 +6190,7 @@ const ProgramLab=(()=>{
       if(!total)streams(result,false);
     }
     function add(input,result) {
-      const v=s.inputs.indexOf(input.replace(/\n$/,''));
+      const v=s.project?-1:s.inputs.indexOf(input.replace(/\n$/,''));
       const row={input,result,expected:v===-1?null:s.cases[v].join('\n')};
       entries.push(row);
       const index=entries.length-1;
@@ -6212,6 +6237,17 @@ const ProgramLab=(()=>{
   function workspace(root,c,s,variant){
     const q=v=>root.querySelector(v),btn=action=>q('[data-lab="'+action+'"]');
     root.innerHTML=form(c,s);
+    if(s.repair){
+      btn('restore').title='還原這題的起始程式';
+      btn('restore').setAttribute('aria-label',btn('restore').title);
+      q('.reference-out pre').setAttribute('aria-label','預期輸出');
+      q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
+    }
+    if(s.project){
+      btn('restore').title='還原這份作品的原始碼';
+      btn('restore').setAttribute('aria-label',btn('restore').title);
+      q('#program-stdin').placeholder='原作品不需輸入，可改寫成 input() 再在此填測資';
+    }
     const stdoutInput=q('#program-stdin'),saved=q('.draft-state'),force=q('#force-threads');
     const format=q('.input-help').textContent;
     const sample=i=>({source:s.editor.code,input:preset(s,i),force:false});
@@ -6241,7 +6277,7 @@ const ProgramLab=(()=>{
       root.querySelectorAll('[data-input-case]').forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(stdoutInput.value===preset(s,i)));
       });
-      q('.input-help').textContent=editor.read()===s.editor.code?format:'自訂程式 · 可輸入多行，或載入本章範例';
+      q('.input-help').textContent=editor.read()===s.editor.code?format:s.project?'自訂程式 · 可輸入多行':'自訂程式 · 可輸入多行，或載入本章範例';
       const threads=force.checked||engine.needsThreads(editor.read());
       const size=engine.remaining(threads);
       const note=q('.engine-size');
@@ -6354,12 +6390,13 @@ const ProgramLab=(()=>{
       licenses:()=>download(DATA.runtime.notices,'CodeTree-LICENSE.txt','text/plain;charset=utf-8'),
       compat:()=>switchMode(true),normal:()=>switchMode(false)
     };
-    root.addEventListener('click',e=>{
+    const handleAction=e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.lab)actions[b.dataset.lab]?.(b);
       else if(b.dataset.inputCase!==undefined)choose(preset(s,Number(b.dataset.inputCase)));
       else if(b.dataset.resultCase!==undefined)report.select(Number(b.dataset.resultCase));
-    });
+    };
+    root.addEventListener('click',handleAction);
     window.addEventListener('keydown',escape);
     window.addEventListener('pagehide',stop);
     stdoutInput.addEventListener('input',update);
@@ -6372,7 +6409,7 @@ const ProgramLab=(()=>{
       onPosition:(line,col)=>q('.cursor-place').textContent='第 '+line+' 行，第 '+col+' 欄'
     });
     report=results(root,c,s,editor,readDraft);
-    saved.textContent=previous?'已載入本章草稿':'本章範例';
+    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair?'起始程式':'本章範例';
     paint();busy(false);
     return {
       open(){
@@ -6382,6 +6419,7 @@ const ProgramLab=(()=>{
       hide(){stop();if(root.classList.contains('wide'))expand(false)},
       destroy(){
         alive=false;stop();engine.forget();
+        root.removeEventListener('click',handleAction);
         document.body.classList.remove('editor-open');
         window.removeEventListener('keydown',escape);
         window.removeEventListener('pagehide',stop);
@@ -6392,29 +6430,43 @@ const ProgramLab=(()=>{
   function mount(el,c,s,variant){
     const panel=el.querySelector('#experiment'),root=panel.querySelector('#playground');
     const walk=panel.querySelector('#lesson-walk');
-    function show(run,jump=false){
+    let active=null;
+    const demo=s.guide?.demo;
+    const project=demo?.web?{project:demo,inputs:[''],knob:'內建案例',editor:{code:demo.code,format:'可直接執行，不需填入測資'}}:null;
+    function show(mode,jump=false){
+      const run=mode!=='trace';
+      const id=mode==='fix'||mode==='project'?c+'-'+mode:c;
       panel.dataset.mode=run?'run':'trace';
       walk.hidden=run;root.hidden=!run;
       panel.querySelectorAll('[data-mode-tab]').forEach(button=>{
-        button.setAttribute('aria-pressed',String(button.dataset.modeTab===panel.dataset.mode))
+        button.setAttribute('aria-pressed',String(button.dataset.modeTab===mode))
       });
       if(run){
-        current??=workspace(root,c,s,variant);
+        if(active!==mode){
+          current?.destroy();active=mode;
+          current=workspace(root,id,mode==='fix'?s.guide.fix:mode==='project'?project:s,mode==='run'?variant:()=>0);
+        }
         current.open();
       }else current?.hide();
-      const hash=run?pageURL(c):Trails.href(c);
+      const hash=run?pageURL(id):Trails.href(c);
       if(location.hash!==hash)history.replaceState(history.state,'',hash);
       if(jump)panel.scrollIntoView({block:'start',behavior:'instant'});
     }
     el.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b)return;
-      if(b.dataset.modeTab)show(b.dataset.modeTab==='run');
-      else if('goRun' in b.dataset)show(true,true);
-      else if(b.dataset.scrollTo==='experiment')show(false);
+      if(b.dataset.modeTab)show(b.dataset.modeTab);
+      else if('goRun' in b.dataset)show('run',true);
+      else if('goFix' in b.dataset)show('fix',true);
+      else if('goProject' in b.dataset&&project)show('project',true);
+      else if(b.dataset.scrollTo==='experiment')show('trace');
     },true);
-    if(location.hash===pageURL(c)){
-      show(true);
+    const openFix=s.guide&&location.hash===pageURL(c+'-fix');
+    const openProject=demo&&location.hash===pageURL(c+'-project');
+    if(openProject&&!project){
+      requestAnimationFrame(()=>{if(el.isConnected)el.querySelector('.local-lab').scrollIntoView({block:'start',behavior:'instant'})})
+    }else if(openFix||openProject||location.hash===pageURL(c)){
+      show(openFix?'fix':openProject?'project':'run');
       requestAnimationFrame(()=>{if(el.isConnected)panel.scrollIntoView({block:'start',behavior:'instant'})})
     }
   }

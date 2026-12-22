@@ -8,6 +8,35 @@
 
 [看新版操作示範](preview/CodeTree-Classroom.mp4)　·　[看第二層選區](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
 
+## Python 的第一堂課
+
+**[讀第 1 堂](https://gary1033.github.io/codetree-park/python.html#week/1)　·　[逐步看變數](https://gary1033.github.io/codetree-park/python.html#week/1/replay)　·　[修好座位表備份](https://gary1033.github.io/codetree-park/python.html#week/1/fix)　·　[比較四種複製方法](https://gary1033.github.io/codetree-park/python.html#week/1/project)**
+
+假設你想保留原始座位表，先做 `b = a.copy()`，再把 9 加到備份的第一列。回去看原表時，為什麼也多了 9？
+
+1. **讀懂關係。** 在「逐段讀碼」選「淺複製」，看 a 和 b 指向不同外層，卻都能找到第一列 X。按「執行 append(9)」，再換成「逐列複製」比較。[看變化圖與解說](preview/CodeTree-Reading.png)。
+2. **自己推算。** 在「逐步看變數怎麼變」選「淺複製」，點第 11 行的行號。此時還沒執行 `append`。按「下一步」，看看 a 和 b 的舊值與新值。也可以按「下一次輸出」或拖動進度條。
+3. **親手修錯。** 在「除錯練習」先按「跑 3 組」。輸入 0 時，即使程式有錯也可能通過。改試 7，觀察哪幾格被一起寫入。修好後用另一個非零值驗收，遇到困難再看提示與解法。
+4. **用作品檢查理解。** 比較直接指派、淺複製、深複製、逐列複製。原表如果本來就有兩格指向同一列，深複製能保護原表，但備份內的兩格仍可能共用一列。用「作品逐段拆解」追到共用關係從哪裡來。
+
+[![第 1 堂在第 12 行執行前，兩個串列的第一列都變成含 1 和 9](preview/CodeTree-Replay.png)](https://gary1033.github.io/codetree-park/python.html#week/1/replay)
+
+Python 的 24 堂主線和 60 堂選修都有目標、觀念、常見誤解、逐段讀碼、三組輸出推理、除錯練習與作品導讀。程式推演和逐步回放使用原始範例，修改自己的程式後請在編輯器執行。回放記錄 CPython 3.13 的一次實際執行，標出省略的長迴圈步驟。並行工作的先後次序可能改變。範例、除錯題和可線上實作的作品分開保存草稿。
+
+每一堂的範例與除錯題都可在網頁執行。另有 32 堂作品能直接在瀏覽器改寫，例如[加權活動排程](https://gary1033.github.io/codetree-park/python.html#elective/dp/project)。其餘 52 堂的作品需要套件、檔案、視窗或其他本機功能，附完整原始碼、安裝指令和驗收方式，例如 [PyTorch 梯度核對](https://gary1033.github.io/codetree-park/python.html#elective/torch/project)和[固定時間步的接星星遊戲](https://gary1033.github.io/codetree-park/python.html#elective/game/project)。部署和硬體主題會說明哪些部分使用本機模擬。
+
+### 在自己的電腦練習 Python
+
+[下載 Python 作品與除錯包](https://gary1033.github.io/codetree-park/practice/CodeTree-python-projects.zip)。解壓後先看 `README.md`，在同層用 PowerShell 執行下列命令。
+
+```powershell
+python P01.py
+python check.py P01
+python check.py P01 --answer
+```
+
+第二行會測試 `exercises/P01.py`，起始檔刻意保留錯誤。修改並存檔後再跑一次。第三行只查 `answers/P01.py`，不會改動你的檔案。84 題共有 252 組除錯測資。84 堂作品共用 82 支程式，其中 P19、P20 共用資料清理與統計，P21、P22 共用模型訓練與評估。建議用 Python 3.13，安裝附加套件時可依作品建立各自的虛擬環境。
+
 ## 在瀏覽器直接寫程式
 
 **[開啟 Python 編輯器](https://gary1033.github.io/codetree-park/python.html#week/1/run)　·　[開啟 C++ 編輯器](https://gary1033.github.io/codetree-park/cpp.html#week/1/run)　·　[看編譯錯誤與行號定位](preview/CodeTree-Errors.png)**
@@ -189,6 +218,24 @@ python -X utf8 -B checks/classroom_media.py
 ```
 
 課堂測試用隔離的瀏覽器逐章核對程式碼、講義、互動題、進度、窄螢幕和分層地圖。播放器請求由本機測試替身攔截，影片目錄則另用 YouTube oEmbed 查公開中繼資料。來源核對不保證每個地區都能播放。執行 `checks/classroom_preview.py` 會截取公開版預覽圖，使用 `--film` 可錄製無聲操作影片，後者另需 imageio-ffmpeg。
+
+### 維護 Python 精讀教材
+
+[精讀原稿](src/intensive/01-basics.txt)按章節代碼對應到 [Python 範例](src/lessons-python.txt)。編號文字檔依序保存概念、段落最後一行、逐組推理、誤解、實作和修錯題。修錯題中以兩個空格接 `##` 標出要替換的那一行，左側為參考解，右側為起始版本。作品程式保存在 `src/intensive/demos/`，例如[第 1 堂的比較實驗](src/intensive/demos/P01.py)。相依套件與驗收記在 [demos.psv](src/intensive/demos.psv)，逐段導讀與變化題在 [workshops.txt](src/intensive/workshops.txt)。
+
+若原始範例或輸入改變，檢閱程式後先用上方命令更新該語言的輸出，再用 CPython 3.13 執行 `python -X utf8 -B checks/record_walks.py --record`。回放只記錄專案內的固定範例，建置網站時不會執行讀者程式。更新任一段原始碼後，也要核對解說中的行號。下面的檢查以剛建好的公開版為準。
+
+```powershell
+python -X utf8 -B build.py --pages
+python -X utf8 -B checks/record_walks.py
+python -X utf8 -B checks/intensive_check.py
+python -X utf8 -B checks/replay_check.py
+python -X utf8 -B checks/intensive_ui.py --run
+python -X utf8 -B checks/project_ui.py --run
+python -X utf8 -B checks/project_pack_check.py --run
+```
+
+除錯介面測試會分別執行刻意留錯的程式和參考解。回放測試逐一核對程式行、變數、輸出和測資切換。作品頁測試將網頁可跑的作品和本機 Python 比對，也檢查其他作品的導讀和下載。壓縮包測試在暫存目錄重跑全部除錯題。需要額外環境的作品請依各章驗收步驟另測。
 
 ### 更新 GitHub Pages
 

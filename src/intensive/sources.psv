@@ -1,0 +1,84 @@
+P01|Python · copy 的淺複製與深複製|https://docs.python.org/3.13/library/copy.html
+P02|Python · 函式的預設引數|https://docs.python.org/3.13/tutorial/controlflow.html#default-argument-values
+P03|Python · 排序鍵、穩定排序與多欄排序|https://docs.python.org/3.13/howto/sorting.html
+P04|Python · islice 的取用順序|https://docs.python.org/3.13/library/itertools.html#itertools.islice
+P05|Python · 字串的十進位數字判斷|https://docs.python.org/3.13/library/stdtypes.html#str.isdecimal
+P06|Python · unittest 的斷言與子測試|https://docs.python.org/3.13/library/unittest.html
+P07|Python · JSON 編碼與解碼|https://docs.python.org/3.13/library/json.html
+P08|Python · dataclasses 產生的資料方法|https://docs.python.org/3.13/library/dataclasses.html
+P09|Python Packaging User Guide · 專案結構與 pyproject.toml|https://packaging.python.org/en/latest/tutorials/packaging-projects/
+P10|Python · argparse 參數處理|https://docs.python.org/3.13/library/argparse.html
+P11|Python · 字典與鍵值查找|https://docs.python.org/3.13/tutorial/datastructures.html#dictionaries
+P12|Python · heapq 最小堆|https://docs.python.org/3.13/library/heapq.html
+P13|Python · 用 deque 建立先進先出佇列|https://docs.python.org/3.13/library/collections.html#collections.deque
+P14|MIT 6.006 · 動態規劃與子問題|https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/lecture-19-dynamic-programming-i-fibonacci-shortest-paths/
+P15|Python · concurrent.futures 工作池與結果|https://docs.python.org/3.13/library/concurrent.futures.html
+P16|Python · threading 的鎖與事件|https://docs.python.org/3.13/library/threading.html
+P17|Python · asyncio 任務取消與逾時|https://docs.python.org/3.13/library/asyncio-task.html
+P18|Python · asyncio 的 Semaphore|https://docs.python.org/3.13/library/asyncio-sync.html#asyncio.Semaphore
+P19|pandas · duplicated 與保留順序|https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.duplicated.html
+P20|NumPy · 廣播與形狀的相容規則|https://numpy.org/doc/stable/user/basics.broadcasting.html
+P21|scikit-learn · 常見陷阱與資料洩漏|https://scikit-learn.org/stable/common_pitfalls.html
+P22|scikit-learn · confusion_matrix 的列與欄|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html
+P23|Python · pathlib 路徑元件與操作|https://docs.python.org/3.13/library/pathlib.html
+P24|Python · cProfile 與效能報表|https://docs.python.org/3.13/library/profile.html
+PE01|Python · 迭代器的協定與耗盡行為|https://docs.python.org/3.13/library/stdtypes.html#iterator-types
+PE02|Python · functools 快取與包裝器|https://docs.python.org/3.13/library/functools.html
+PE03|Python · 描述器的查找與驗證|https://docs.python.org/3.13/howto/descriptor.html
+PE04|Python · contextlib.ExitStack|https://docs.python.org/3.13/library/contextlib.html#contextlib.ExitStack
+PE05|Python · 結構型別與 Protocol|https://docs.python.org/3.13/library/typing.html#typing.Protocol
+PE06|pytest · fixture 的生命週期與清理|https://docs.pytest.org/en/stable/how-to/fixtures.html
+PE07|Hypothesis · 建立性質測試|https://hypothesis.readthedocs.io/en/latest/quickstart.html
+PE08|Python · unittest.mock 的替身與 side_effect|https://docs.python.org/3.13/library/unittest.mock.html
+PE09|Python · Barrier 的等待與破損狀態|https://docs.python.org/3.13/library/threading.html#barrier-objects
+PE10|Python Packaging User Guide · 在乾淨環境安裝套件|https://packaging.python.org/en/latest/tutorials/installing-packages/
+PE11|HTTPX · MockTransport 測試傳輸層|https://www.python-httpx.org/advanced/transports/#mock-transports
+PE12|FastAPI · 使用 TestClient 測試端點|https://fastapi.tiangolo.com/tutorial/testing/
+PE13|Django · select_related 與關聯資料查詢|https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-related
+PE14|Python · SQLite 交易與連線管理|https://docs.python.org/3.13/library/sqlite3.html#how-to-use-the-connection-context-manager
+PE15|Python · asyncio.Queue 佇列容量與等待|https://docs.python.org/3.13/library/asyncio-queue.html
+PE16|Python · 純路徑與檔名處理|https://docs.python.org/3.13/library/pathlib.html#pure-paths
+PE17|openpyxl · 工作簿讀寫與儲存格|https://openpyxl.readthedocs.io/en/stable/tutorial.html
+PE18|Python · HTMLParser 的標籤事件|https://docs.python.org/3.13/library/html.parser.html
+PE19|Playwright · 角色與可及名稱定位|https://playwright.dev/python/docs/locators
+PE20|pypdf · 文字擷取限制與掃描檔|https://pypdf.readthedocs.io/en/stable/user/extract-text.html
+PE21|SQLite · 視窗函式與視窗框架|https://www.sqlite.org/windowfunctions.html
+PE22|Polars · 延遲查詢最佳化|https://docs.pola.rs/user-guide/lazy/optimizations/
+PE23|Dask · 分組與重新分配資料|https://docs.dask.org/en/stable/dataframe-groupby.html
+PE24|Apache Kafka · 訊息傳遞語意|https://kafka.apache.org/41/design/design/
+PE25|Apache Airflow · 任務相依性與觸發規則|https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html
+PE26|NumPy 的最小平方求解與矩陣秩|https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html
+PE27|SciPy 的配對重抽與信賴區間|https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html
+PE28|SciPy 的最佳化方法、起點與界限|https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html
+PE29|預測原理與實務的時間序列交叉驗證|https://otexts.com/fpp3/tscv.html
+PE30|GeoPandas 的座標參考系與投影轉換|https://geopandas.org/en/stable/docs/user_guide/projections.html
+PE31|scikit-learn · 交叉驗證及避免資料洩漏|https://scikit-learn.org/stable/common_pitfalls.html
+PE32|PyTorch · 自動微分與梯度|https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html
+PE33|OpenCV · 二值化與區域閾值|https://docs.opencv.org/4.x/d7/d4d/tutorial_py_thresholding.html
+PE34|Hugging Face · 詞元化與子詞演算法|https://huggingface.co/docs/transformers/tokenizer_summary
+PE35|Gymnasium · 終止與時間截斷|https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/
+PE36|scikit-learn · 正規化內積與餘弦相似度|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html
+PE37|Microsoft Learn · 檢索增強生成的索引、檢索與回答|https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview
+PE38|OpenAI · 依任務定義評測條件與測試集|https://platform.openai.com/docs/guides/evaluation-best-practices
+PE39|MLflow · 實驗、執行紀錄與產物|https://mlflow.org/docs/latest/ml/tracking/
+PE40|ONNX Runtime · Python 推論工作階段|https://onnxruntime.ai/docs/api/python/api_summary.html
+PE41|Streamlit · 元件互動和重新執行|https://docs.streamlit.io/develop/concepts/architecture/widget-behavior
+PE42|Python · tkinter 的事件與執行緒模型|https://docs.python.org/3.13/library/tkinter.html#threading-model
+PE43|Pygame · 遊戲迴圈與每次更新的經過時間|https://www.pygame.org/docs/
+PE44|NumPy · 離散傅立葉轉換的定義與頻率|https://numpy.org/doc/stable/reference/routines.fft.html
+PE45|Blender · 物件、網格與連結實例|https://docs.blender.org/api/current/bpy.types.Object.html
+PE46|Docker · 建置情境與排除檔案|https://docs.docker.com/build/building/context/
+PE47|Kubernetes · 啟動、存活及就緒探針|https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+PE48|OpenTelemetry · 追蹤與 span|https://opentelemetry.io/docs/concepts/signals/traces/
+PE49|Microsoft Learn · 旁路快取的流程與一致性限制|https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside
+PE50|OWASP · 日誌欄位與敏感資料處理建議|https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+PE51|NetworkX · 最短路徑與演算法選擇|https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html
+PE52|Python · bisect_right 在相等時的插入位置|https://docs.python.org/3.13/library/bisect.html#bisect.bisect_right
+PE53|Python · 追蹤配置位置和記憶體峰值|https://docs.python.org/3.13/library/tracemalloc.html
+PE54|Python · 多行程的共用記憶體與生命週期|https://docs.python.org/3.13/library/multiprocessing.shared_memory.html
+PE55|Python · 語法樹的節點與走訪|https://docs.python.org/3.13/library/ast.html#ast.NodeVisitor
+PE56|Jupyter · 用 nbconvert 執行筆記本|https://nbconvert.readthedocs.io/en/latest/execute_api.html
+PE57|SymPy · 求導與微積分|https://docs.sympy.org/latest/tutorials/intro-tutorial/calculus.html
+PE58|SimPy · 多個工作者競爭共享資源|https://simpy.readthedocs.io/en/latest/simpy_intro/shared_resources.html
+PE59|MicroPython · 計時器、時鐘回繞與時間差|https://docs.micropython.org/en/latest/library/time.html
+PE60|ROS 2 · 服務品質、歷史深度與持久性|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst

@@ -3,6 +3,7 @@
 import json, re, random
 from pathlib import Path
 from site_config import site_path, PUBLIC, LOCAL
+from intensive import workbook
 from pathways import ROOT, CS, DEST, VAULT, PORTAL, LANGUAGES
 
 def wiki(note, label=None):
@@ -93,7 +94,7 @@ def pages(d):
 
 {codeify(w['concept'])}
 
-## 先看這兩份
+{workbook(d,f'{pre}{n:02}','week/'+str(n))}## 先看這兩份
 
 {core}
 

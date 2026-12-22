@@ -6,16 +6,21 @@ const ProgramLab=(()=>{
   let current;
   const suffix=bluePark?'.cpp':'.py';
   const storageKey=c=>'codetree.editor.v1.'+c;
-  const pageURL=c=>Trails.href(c)+'/run';
+  function pageURL(c){
+    const [lesson,mode='run']=c.split('-');
+    return Trails.href(lesson)+'/'+mode
+  }
   const preset=(s,i)=>s.inputs[i];
   const cleanInput=text=>text.replace(/\r\n?/g,'\n');
   const stdin=text=>text&&!text.endsWith('\n')?text+'\n':text;
   const same=(value,expected)=>cleanInput(value).replace(/\n$/,'')===expected;
   const statusText={isolate:'準備多執行緒環境',fetch:'載入執行引擎',prepare:'準備執行環境',compile:'編譯 C++',link:'連結程式',run:'執行中'};
-  function tabs(){
-    return `<div class="lab-modes" role="group" aria-label="程式練習方式">
+  function tabs(guide){
+    return `<div class="lab-modes${guide?.demo?.web?' has-project':''}" role="group" aria-label="程式練習方式">
       <button data-mode-tab="trace" aria-pressed="true" aria-controls="lesson-walk">${ic('code',17)}程式推演</button>
       <button data-mode-tab="run" aria-pressed="false" aria-controls="playground">${ic('edit',16)}編輯執行</button>
+      ${guide?'<button data-mode-tab="fix" aria-pressed="false" aria-controls="playground">'+ic('target',16)+'除錯練習</button>':''}
+      ${guide?.demo?.web?'<button data-mode-tab="project" aria-pressed="false" aria-controls="playground">'+ic('flag',16)+'作品實驗</button>':''}
     </div>`
   }
   function read(c){
@@ -33,7 +38,7 @@ const ProgramLab=(()=>{
     const keys=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl';
     const isolated=engine.iso()&&new URLSearchParams(location.search).get('threads')==='1';
     const ioHelp=bluePark?'cin 會依序讀取數值或單字，getline(cin, line) 可以讀一整行。':'input() 每次會讀一行。讀取兩個整數可以寫 a, b = map(int, input().split())。';
-    return `<div class="bench">
+    return `${s.repair?Intensive.fixInside(s):s.project?Intensive.demoInside(s.project):""}<div class="bench">
       <div class="source-desk">
         <div class="file-top"><strong>${ic('code',17)}${filename}</strong>
           <div>
@@ -54,8 +59,8 @@ const ProgramLab=(()=>{
           <div class="io-heading"><label for="program-stdin">標準輸入 <small>stdin</small></label>
             <button data-lab="clear">清空輸入</button></div>
           <div class="input-help">${esc(s.knob)} · ${esc(s.editor.format)}</div>
-          <div class="input-presets" role="group" aria-label="載入範例測資">
-            ${s.inputs.map((value,i)=>`<button data-input-case="${i}" aria-label="載入第 ${i+1} 組測資 ${esc(value)}">${esc(value)}</button>`).join('')}
+          <div class="input-presets" ${s.project?'hidden':''} role="group" aria-label="載入範例測資">
+            ${s.project?'':s.inputs.map((value,i)=>`<button data-input-case="${i}" aria-label="載入第 ${i+1} 組測資 ${esc(value)}">${esc(value)}</button>`).join('')}
           </div>
           <textarea id="program-stdin" aria-label="標準輸入 stdin" rows="3" maxlength="65536" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="輸入自己的測資，可分多行"></textarea>
           <div class="run-row">
@@ -63,14 +68,14 @@ const ProgramLab=(()=>{
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2.7Q4 1.4 5.4 2.1L17 9q1.3 1 0 2L5.4 17.9Q4 18.6 4 17.3Z"/></svg>執行程式<kbd>${keys} ↵</kbd>
             </button>
             <button data-lab="stop" hidden><i></i>停止執行</button>
-            <button data-lab="all" title="依序執行本章三組測資，與原範例比對">${ic('list',17)}跑 3 組</button>
+            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
           </div>
           <small class="engine-size"></small>
         </div>
         <div class="result-area" data-state="idle">
           <div class="io-heading"><h3>執行結果</h3><span class="run-status" role="status" aria-live="polite">尚未執行</span></div>
           <progress hidden aria-label="下載引擎"></progress>
-          <div class="result-empty">改改程式或選一組測資，按「執行程式」看結果。</div>
+          <div class="result-empty">${s.project?'程式已附資料。先按「執行程式」，再改變資料觀察差異。':'改改程式或選一組測資，按「執行程式」看結果。'}</div>
           <div class="result-detail" hidden>
             <div class="batch-tabs" hidden role="group" aria-label="各組比對結果"></div>
             <small class="last-run" hidden>程式或測資已修改，下方是上次的結果。</small>
@@ -92,8 +97,8 @@ const ProgramLab=(()=>{
     <div class="editor-foot">
       <details class="run-help"><summary>${ic('info',15)}測資、快捷鍵與執行限制</summary>
         <div>
-          <p>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
-          <p>「跑 3 組」會使用目前程式搭配本章的三組範例，逐組比對原始輸出。自訂輸入會保留，結果不計入推演進度。</p>
+          <p ${s.project?'hidden':''}>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
+          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
           <p id="code-keyboard">${keys} + Enter 執行，${keys} + Z 復原，${keys} + F 尋找。Tab 縮排，按 Esc 再按 Tab 可離開編輯器。</p>
           <p>${badge} 透過 WebAssembly 在瀏覽器內執行，僅支援單檔和內建程式庫。${bluePark?'目標平台是 32 位元 WASI。使用標準標頭，例如 &lt;iostream&gt;，不含 GCC 專屬的 bits/stdc++.h。':'包含 SQLite，無法安裝額外套件。'} 每次都從空白工作目錄開始，無法連外或讀取電腦上的檔案。</p>
           <p>每次執行上限 8 秒，${bluePark?'編譯另計 60 秒，':''}程式記憶體上限 256 MiB，輸出上限約 64 KiB。草稿和測資只存於本機瀏覽器，不含在學習進度匯出檔。請勿輸入密碼或金鑰。</p>
@@ -175,7 +180,8 @@ const ProgramLab=(()=>{
       summary.textContent=[batch?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
       reference.hidden=expected===null||result.code!==0||!!result.fault;
       reference.open=false;
-      reference.querySelector('summary').textContent=matches(row)?'與原範例輸出相同':'輸出不同，查看原範例';
+      reference.querySelector('summary').textContent=s.repair?
+        (matches(row)?'與預期輸出相同':'輸出不同，查看預期值'):(matches(row)?'與原範例輸出相同':'輸出不同，查看原範例');
       reference.querySelector('pre').textContent=expected||'';
       reference.classList.toggle('different',!matches(row));
       stale();
@@ -199,7 +205,7 @@ const ProgramLab=(()=>{
       if(!total)streams(result,false);
     }
     function add(input,result) {
-      const v=s.inputs.indexOf(input.replace(/\n$/,''));
+      const v=s.project?-1:s.inputs.indexOf(input.replace(/\n$/,''));
       const row={input,result,expected:v===-1?null:s.cases[v].join('\n')};
       entries.push(row);
       const index=entries.length-1;
@@ -246,6 +252,17 @@ const ProgramLab=(()=>{
   function workspace(root,c,s,variant){
     const q=v=>root.querySelector(v),btn=action=>q('[data-lab="'+action+'"]');
     root.innerHTML=form(c,s);
+    if(s.repair){
+      btn('restore').title='還原這題的起始程式';
+      btn('restore').setAttribute('aria-label',btn('restore').title);
+      q('.reference-out pre').setAttribute('aria-label','預期輸出');
+      q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
+    }
+    if(s.project){
+      btn('restore').title='還原這份作品的原始碼';
+      btn('restore').setAttribute('aria-label',btn('restore').title);
+      q('#program-stdin').placeholder='原作品不需輸入，可改寫成 input() 再在此填測資';
+    }
     const stdoutInput=q('#program-stdin'),saved=q('.draft-state'),force=q('#force-threads');
     const format=q('.input-help').textContent;
     const sample=i=>({source:s.editor.code,input:preset(s,i),force:false});
@@ -275,7 +292,7 @@ const ProgramLab=(()=>{
       root.querySelectorAll('[data-input-case]').forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(stdoutInput.value===preset(s,i)));
       });
-      q('.input-help').textContent=editor.read()===s.editor.code?format:'自訂程式 · 可輸入多行，或載入本章範例';
+      q('.input-help').textContent=editor.read()===s.editor.code?format:s.project?'自訂程式 · 可輸入多行':'自訂程式 · 可輸入多行，或載入本章範例';
       const threads=force.checked||engine.needsThreads(editor.read());
       const size=engine.remaining(threads);
       const note=q('.engine-size');
@@ -388,12 +405,13 @@ const ProgramLab=(()=>{
       licenses:()=>download(DATA.runtime.notices,'CodeTree-LICENSE.txt','text/plain;charset=utf-8'),
       compat:()=>switchMode(true),normal:()=>switchMode(false)
     };
-    root.addEventListener('click',e=>{
+    const handleAction=e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.lab)actions[b.dataset.lab]?.(b);
       else if(b.dataset.inputCase!==undefined)choose(preset(s,Number(b.dataset.inputCase)));
       else if(b.dataset.resultCase!==undefined)report.select(Number(b.dataset.resultCase));
-    });
+    };
+    root.addEventListener('click',handleAction);
     window.addEventListener('keydown',escape);
     window.addEventListener('pagehide',stop);
     stdoutInput.addEventListener('input',update);
@@ -406,7 +424,7 @@ const ProgramLab=(()=>{
       onPosition:(line,col)=>q('.cursor-place').textContent='第 '+line+' 行，第 '+col+' 欄'
     });
     report=results(root,c,s,editor,readDraft);
-    saved.textContent=previous?'已載入本章草稿':'本章範例';
+    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair?'起始程式':'本章範例';
     paint();busy(false);
     return {
       open(){
@@ -416,6 +434,7 @@ const ProgramLab=(()=>{
       hide(){stop();if(root.classList.contains('wide'))expand(false)},
       destroy(){
         alive=false;stop();engine.forget();
+        root.removeEventListener('click',handleAction);
         document.body.classList.remove('editor-open');
         window.removeEventListener('keydown',escape);
         window.removeEventListener('pagehide',stop);
@@ -426,29 +445,43 @@ const ProgramLab=(()=>{
   function mount(el,c,s,variant){
     const panel=el.querySelector('#experiment'),root=panel.querySelector('#playground');
     const walk=panel.querySelector('#lesson-walk');
-    function show(run,jump=false){
+    let active=null;
+    const demo=s.guide?.demo;
+    const project=demo?.web?{project:demo,inputs:[''],knob:'內建案例',editor:{code:demo.code,format:'可直接執行，不需填入測資'}}:null;
+    function show(mode,jump=false){
+      const run=mode!=='trace';
+      const id=mode==='fix'||mode==='project'?c+'-'+mode:c;
       panel.dataset.mode=run?'run':'trace';
       walk.hidden=run;root.hidden=!run;
       panel.querySelectorAll('[data-mode-tab]').forEach(button=>{
-        button.setAttribute('aria-pressed',String(button.dataset.modeTab===panel.dataset.mode))
+        button.setAttribute('aria-pressed',String(button.dataset.modeTab===mode))
       });
       if(run){
-        current??=workspace(root,c,s,variant);
+        if(active!==mode){
+          current?.destroy();active=mode;
+          current=workspace(root,id,mode==='fix'?s.guide.fix:mode==='project'?project:s,mode==='run'?variant:()=>0);
+        }
         current.open();
       }else current?.hide();
-      const hash=run?pageURL(c):Trails.href(c);
+      const hash=run?pageURL(id):Trails.href(c);
       if(location.hash!==hash)history.replaceState(history.state,'',hash);
       if(jump)panel.scrollIntoView({block:'start',behavior:'instant'});
     }
     el.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b)return;
-      if(b.dataset.modeTab)show(b.dataset.modeTab==='run');
-      else if('goRun' in b.dataset)show(true,true);
-      else if(b.dataset.scrollTo==='experiment')show(false);
+      if(b.dataset.modeTab)show(b.dataset.modeTab);
+      else if('goRun' in b.dataset)show('run',true);
+      else if('goFix' in b.dataset)show('fix',true);
+      else if('goProject' in b.dataset&&project)show('project',true);
+      else if(b.dataset.scrollTo==='experiment')show('trace');
     },true);
-    if(location.hash===pageURL(c)){
-      show(true);
+    const openFix=s.guide&&location.hash===pageURL(c+'-fix');
+    const openProject=demo&&location.hash===pageURL(c+'-project');
+    if(openProject&&!project){
+      requestAnimationFrame(()=>{if(el.isConnected)el.querySelector('.local-lab').scrollIntoView({block:'start',behavior:'instant'})})
+    }else if(openFix||openProject||location.hash===pageURL(c)){
+      show(openFix?'fix':openProject?'project':'run');
       requestAnimationFrame(()=>{if(el.isConnected)panel.scrollIntoView({block:'start',behavior:'instant'})})
     }
   }

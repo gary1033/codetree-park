@@ -54,14 +54,19 @@ def build():
         labpack=bundle(data)
         output[f'practice/CodeTree-{track}-electives.zip']=labpack
         data['online']=SITE+track+'.html'
+        if track=='python':
+            from intensive import project_pack
+            projects=project_pack(data)
+            output['practice/CodeTree-python-projects.zip']=projects
+            data['projectPack']=base64.b64encode(projects).decode('ascii')
         data['runtime']=runtime(track)
         payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
                     EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
-                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('regions.js')+'\n'+load('classroom.js'),
-                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css'),
+                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('regions.js')+'\n'+(load('replay.js')+'\n'+load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js'),
+                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css')+'\n'+load('replay.css') if track=='python' else ''),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()

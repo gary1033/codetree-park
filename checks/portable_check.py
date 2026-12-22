@@ -13,8 +13,9 @@ root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'src'))
 from pathways import make_data, DEST
 from notes import artifacts, verify
+from classroom import attach_lessons
 
-tracks={name:make_data(name) for name in ('python','cpp')}
+tracks={name:attach_lessons(make_data(name)) for name in ('python','cpp')}
 docs=artifacts(tracks)
 if '--vault' in sys.argv:
     docs={name:(DEST/name).read_text(encoding='utf-8-sig') for name in docs}
@@ -37,7 +38,12 @@ for name,d in tracks.items():
         valid.update(('map/'+r['id'],'map/plan-'+r['id']))
     for page,key in [('atlas','groups'),('elective','topics'),('review','topics'),('branches','fields')]:
         valid.update(page+'/'+item['id'] for item in a[key])
-    valid.update(p+'/run' for p in tuple(valid) if p.startswith(('week/','elective/')))
+    classes = [p for p in valid if p.startswith(('week/','elective/'))]
+    valid.update(p+'/run' for p in classes)
+    if name=='python':
+        valid.update(p+'/replay' for p in classes)
+        valid.update(p+'/fix' for p in classes)
+        valid.update(p+'/project' for p in classes)
     fragments[name]=valid
     assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
 def validate(href):

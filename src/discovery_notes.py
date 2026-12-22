@@ -25,6 +25,7 @@ def question_md(d,t):
 """
 
 def write_atlas(d):
+    from intensive import workbook
     lang, pre, a = d['lang'], d['prefix'], d['atlas']
     ts, groups, routes = a['topics'], a['groups'], a['routes']
     by_id={t['id']:t for t in ts}
@@ -139,7 +140,7 @@ def write_atlas(d):
 
 {prep}
 
-{question_md(d,t)}
+{workbook(d,t['code'],'elective/'+k)}{question_md(d,t)}
 {warm}## 實作與驗收
 
 - [ ] **先試一個例子 · {hrs} 小時**　{t['first']}
