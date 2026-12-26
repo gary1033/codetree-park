@@ -37,7 +37,7 @@ const Regions=(()=>{
     const also=T.catalog(land.featured);
     const tabs=land.parts.length>1?tab('區內全部',0,land.codes)+land.parts.map((p,i)=>tab(p.name,i+1,p.codes)).join(''):
       '<span class="only-path">'+ic('flag',15)+esc(land.parts[0].name)+'</span>';
-    return '<nav class="part-bar" aria-label="區內支線"><div>'+tabs+'</div>'+
+    return '<nav class="part-bar" aria-label="區內支線"><div>'+(bluePark?'':Courses.districtLink(land))+tabs+'</div>'+
       '<a class="featured-trip" href="#map/'+also.id+'">'+ic('compass',16)+'延伸 · '+esc(also.name)+ic('right',14)+'</a></nav>'
   }
   function onward(r){
@@ -60,14 +60,14 @@ const Regions=(()=>{
       const remaining=s?s.needs.filter(c=>!T.known(c)).map(T.label):[];
       if(s?.oneOf.length&&!s.oneOf.some(T.known))remaining.push('任一份主線分支作品');
       const info=!start?'已經熟悉全區':!remaining.length?start+' 可直接開始':start+' 可先補 '+remaining.join('、');
-      return '<small class="coast-count">'+split+' 章 · '+T.time(d.codes)+' 小時'+(done?' · 已完成 '+done+' 章':'')+'</small>'+
+      return '<small class="coast-count">'+(bluePark?'':Courses.subtitle(d)+' · ')+split+' 章 · '+T.time(d.codes)+' 小時'+(done?' · 已完成 '+done+' 章':'')+'</small>'+
         '<small class="coast-needs">'+esc(info)+'</small>'
     };
     const columns=coasts.map((name,i)=>'<section><h3>'+esc(name)+'</h3>'+
       lands.filter(d=>d.coast===i).map(d=>{
-        const n=completed(d);
+        const [n,total]=bluePark?[completed(d),d.codes.length]:Courses.tally(d);
         return '<a href="'+partRoute(d,0)+'" data-destination="'+d.key+'"'+(here===d?' aria-current="location"':'')+'>'+
-          '<span>'+number(d.index)+'</span><strong>'+esc(d.name)+'</strong>'+ic(n===d.codes.length?'check':'right',15)+
+          '<span>'+number(d.index)+'</span><strong>'+esc(d.name)+'</strong>'+ic(n===total?'check':'right',15)+
           facts(d)+'</a>'
       }).join('')+'</section>').join('');
     show(lang+' · '+lands.length+' 大區總覽',
@@ -84,13 +84,15 @@ const Regions=(()=>{
     }
   }
   function sign(d,j,lit,legacy){
-    const n=completed(d),here=lit===j,done=n===d.codes.length;
-    const subtitle=n?(done?'全區完成':'已完成 '+n+' / '+d.codes.length+' 章'):stats(d);
+    const graded=!legacy&&!bluePark;
+    const [n,total]=graded?Courses.tally(d):[completed(d),d.codes.length];
+    const here=lit===j,done=n===total;
+    const subtitle=!legacy&&!bluePark?Courses.subtitle(d):n?(done?'全區完成':'已完成 '+n+' / '+d.codes.length+' 章'):stats(d);
     return '<a draggable="false" class="land-link'+(here?' suggested':'')+(done?' clear-land':'')+'" href="'+d.link+'" data-land="'+j+'"'+
-      (here?' aria-current="location"':'')+' aria-label="進入'+esc(d.name)+'，'+stats(d)+'，完成 '+n+' 章">'+
+      (here?' aria-current="location"':'')+' aria-label="進入'+esc(d.name)+'，'+(graded?subtitle+'，延伸案例 '+stats(d):stats(d)+'，完成 '+n+' 章')+'">'+
       '<div class="land-plaque"><div class="land-head"><strong>'+esc(d.name)+'</strong>'+ic(done?'check':'right',15)+'</div>'+
       '<span class="land-sub">'+(legacy?d.kind+' · ':'')+subtitle+'</span>'+
-      (n&&!done?'<span class="land-meter"><i style="width:'+n*100/d.codes.length+'%"></i></span>':'')+
+      (n&&!done?'<span class="land-meter"><i style="width:'+n*100/total+'%"></i></span>':'')+
       (!legacy?'<span aria-hidden="true" class="land-number">'+number(j)+'</span>':'')+'</div></a>'
   }
   function compass(){
@@ -111,11 +113,11 @@ const Regions=(()=>{
   function page(i){
     const data=cards(i),c=last(),lit=data.findIndex(k=>k.codes.includes(c));
     const title=i?B[i].name:lang+' 學習地圖';
-    const sub=i?B[i].desc:'從左往右探索 '+data.length+' 個大區，選一座島查看支線與先備知識。';
+    const sub=i?B[i].desc:!bluePark?'18 大區 · 252 堂分級課 · 18 個整合專題 · 84 個延伸案例':'從左往右探索 '+data.length+' 個大區，選一座島查看支線與先備知識。';
     const path=i?'<a class="back-zone" href="#map">'+ic('back',16)+lang+' 全區</a>':'';
     const fresh=c===tag(1)&&!pg(1)&&!Classroom.solved(c);
     const resume='<a class="resume-journey" href="'+T.href(c)+'">'+ic(fresh?'book':'pin',17)+
-      '<span>'+(fresh?'直接上第一課':T.complete(c)?'複習上一課':'繼續學習')+' <em>'+esc(T.label(c))+'</em></span>'+ic('arrow',16)+'</a>';
+      '<span>'+(!bluePark?(fresh?'讀第一個案例':'繼續案例'):fresh?'直接上第一課':T.complete(c)?'複習上一課':'繼續學習')+' <em>'+esc(T.label(c))+'</em></span>'+ic('arrow',16)+'</a>';
     const wide=panorama();
     const lens=i?'':'<a class="sea-lens" href="'+(wide?homeZoom():'#map/panorama')+'">'+ic(wide?'plus':'minus',16)+
       (wide?'放大':'全景')+'</a>';
@@ -123,7 +125,7 @@ const Regions=(()=>{
     return '<div class="trail-shell region-shell">'+
       '<div class="trail-toolbar"><div class="trail-title"><div class="region-name">'+path+'<h1>'+esc(title)+'</h1></div><p>'+esc(sub)+'</p></div>'+
       '<div class="trail-tools"><button class="trail-find" data-trail="search" aria-label="搜尋全部課程">'+ic('search',18)+'<span>找課程</span></button>'+
-      '<button data-trail="picker" class="region-route">'+ic('route',18)+'選路線</button>'+(!i?resume:'')+'</div></div>'+
+      '<button data-trail="picker" class="region-route">'+ic('route',18)+'選路線</button>'+(i?'':bluePark?resume:Courses.mapLink())+'</div></div>'+
       '<section class="sea-frame'+(i?' inside':wide?' panorama':'')+'" aria-label="'+esc(title)+'。點地標進入下一層。">'+
       '<div class="sea-stage"><div class="region-hud"><div class="sea-tools"><button class="sea-directory" data-trail="directory">'+ic('park',17)+lands.length+' 區總覽'+ic('down',14)+'</button>'+lens+'</div>'+
       '<div class="sea-tools">'+(!i?'<button class="toy round" data-locate aria-label="回到目前大區" title="回到目前大區">'+ic('target',19)+'</button>':'')+
@@ -132,7 +134,7 @@ const Regions=(()=>{
       '<div class="island-track"><canvas aria-hidden="true"></canvas><div class="sea-snaps" aria-hidden="true"></div>'+
       data.map((d,j)=>sign(d,j,lit,!!i)).join('')+'</div></div></div>'+(!i?compass():'')+'</section>'+
       '<div class="region-foot"><div>'+ic('compass',17)+'<span id="zone-summary">'+(i?'選一條路線，查看各站的先備。':wide?'點大區進入支線，點下方分段放大。金色招牌是目前位置。':'拖曳地圖或點分段移動。橋是建議走法，金色招牌是目前位置。')+'</span></div>'+
-      '<div class="region-extra">'+(i?'<a href="#map/main-'+i+'">'+ic('flag',16)+'走完整主線</a>':rootNote(DATA.regionIndex,'大區索引'))+
+      '<div class="region-extra">'+(!i&&!bluePark?resume:'')+(i?'<a href="#map/main-'+i+'">'+ic('flag',16)+'走完整主線</a>':rootNote(DATA.regionIndex,'大區索引'))+
       '<a href="#list">'+ic('list',16)+'主線清單</a><a class="region-classic" href="#tree/'+selected+'">'+ic('park',16)+'經典地圖</a></div></div>'+
       '<dialog id="trail-dialog" aria-labelledby="trail-pop-title"></dialog></div>'
   }

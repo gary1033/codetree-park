@@ -136,12 +136,14 @@ def sizes(browser, base, name):
 
 # A single browser task follows the actual DOM links. Each fragment goes through
 # the app's hash-change handler and may be canonicalized with replaceState.
-ROUTES = r"""async () => {
+ROUTES = r"""async ([start, end]) => {
   const t=Trails, errors=[], one=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const ensure=(ok,text)=>{if(!ok)errors.push(location.hash+' '+text)};
-  const go=hash=>new Promise(resolve=>{
+  const go=hash=>new Promise((resolve,reject)=>{
     if(location.hash===hash)return resolve();
-    window.addEventListener('hashchange',resolve,{once:true});
+    const from=location.hash;
+    const timer=setTimeout(()=>reject(new Error('Navigation timed out: '+from+' → '+hash)),7000);
+    window.addEventListener('hashchange',()=>{clearTimeout(timer);resolve()},{once:true});
     location.hash=hash;
   });
   const see=(route,land)=>{
@@ -163,7 +165,8 @@ ROUTES = r"""async () => {
     ensure(document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,'overflow');
     ensure(one('.part-bar').scrollWidth<=one('.part-bar').clientWidth+1,'branch overflow');
   };
-  for(const d of t.lands){
+  ensure(t.lands.length===18,'region count');
+  for(const d of t.lands.slice(start,end)){
     await go('#map/panorama');
     const link=one('[data-land="'+d.index+'"]');
     ensure(link.hash==='#map/'+d.id&&link.textContent.includes(d.name),'panorama destination');
@@ -195,15 +198,19 @@ ROUTES = r"""async () => {
 
 
 def explore(browser, base, name):
-    p, errors, _ = fresh(browser, base)
-    url = base + name + '.html'
-    p.goto(url)
-    resize(p, (390, 844) if name == 'python' else (1366, 768))
-    p.locator('.land-link').first.wait_for()
-    issues = p.evaluate(ROUTES)
-    assert not issues, (name, issues[:8])
-    assert not errors, errors
-    p.context.close()
+    # A burst of 200+ hash changes can trigger WebKit's excessive navigation guard.
+    # Visit all 18 regions in fresh contexts so each batch stays below that limit.
+    batch = 9 if browser.browser_type.name == 'webkit' else 18
+    for start in range(0, 18, batch):
+        p, errors, _ = fresh(browser, base)
+        url = base + name + '.html'
+        p.goto(url)
+        resize(p, (390, 844) if name == 'python' else (1366, 768))
+        p.locator('.land-link').first.wait_for()
+        issues = p.evaluate(ROUTES, [start, start + batch])
+        assert not issues, (name, issues[:8])
+        assert not errors, errors
+        p.context.close()
     print(name, 'OK 18 regional routes, 36 paths, recommended destinations and returns from each classroom.')
 
 

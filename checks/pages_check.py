@@ -18,7 +18,7 @@ prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
 expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
-expected.add('practice/CodeTree-python-projects.zip')
+expected.update(('practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip'))
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
 expected.update({'threads.js','engine/session.html','engine/NOTICES.txt','engine/editor-LICENSE.txt'})
@@ -53,15 +53,23 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
     assert all(z.read(k)==resources[k] for k in z.namelist())
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
-    assert sum(k.endswith('.md') for k in worksheets)==224
+    assert sum(k.endswith('.md') for k in worksheets)==513
+    graded=[k for k in worksheets if '/Python/09 分級課程/' in k]
+    assert len(graded)==289
+    assert sum(b'#learn/' in z.read(k) and '## 改寫任務' in z.read(k).decode('utf-8') for k in graded)==270
+    for label in ('### 加測一組', '> [!info] ', '核對加測結果與推導'):
+        assert sum(z.read(k).decode('utf-8').count(label) for k in graded)==270,label
     assert sum(k.endswith('.canvas') for k in worksheets)==8
     assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
     assert allnotes.count(SITE)>400
     assert allnotes.count('[編輯執行本章程式](')==168
-    for link in ('/replay)', '/fix)', '/project)', 'practice/CodeTree-python-projects.zip)'):
-        assert allnotes.count(link)==84,link
+    for mode in ('replay', 'fix', 'project'):
+        links = re.findall(r'python\.html#((?:week|elective)/[\w-]+)/'+mode+r'\)', allnotes)
+        assert len(set(links)) == len(links) == 84, mode
+    assert allnotes.count('practice/CodeTree-python-projects.zip)') == 84
+    assert allnotes.count('python.html#courses/project)') == allnotes.count('python.html#path/project)') == 1
     for label in ('## 觀念精讀', '## 逐段讀碼', '## 除錯練習 · ', '## 實作指引','### 換個條件試試','### 作品逐段拆解'):
         assert allnotes.count(label)==84,label
     for href in re.findall(r'\]\((https://[^)]+)\)',allnotes):

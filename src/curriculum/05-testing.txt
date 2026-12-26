@@ -1,0 +1,472 @@
+@@ PE06A|寫第一個可重跑的單元測試，分辨預期與實際|一個非負整數，代表目前程式設定的起收運費
+運費規格明訂，消費滿 500 元免運，否則收 60 元。你的任務是檢查開發中的函式，找出某次改版是否把未達門檻的收費改錯。
+先把需求翻成能判定的例子|單元測試集中檢查一小段行為。先準備案例和規格寫下的答案，再呼叫要測的函式，最後比較實際值與預期值。這三個階段常稱為 Arrange、Act、Assert。測資可以指定目前程式的收費，規格中的 60 卻不隨它改動。
+用失敗訊息定位問題|輸入目前費用 70，消費 499 元會得到 70，但預期是 60。只顯示 FAIL 已經能判斷錯誤，卻不知道差在哪裡。加上輸入與兩個數值，能讓其他人直接重做同一次檢查。輸入 60 通過只說明這一個例子符合設定。
+! 若直接用 shipping(499) 同時當預期值與實際值，兩邊會一起犯錯。預期結果要從獨立規格、可手算的例子或可信的參考資料取得。
+? 要驗證 499 元時的運費，哪一個來源最適合決定預期值？|已確認的運費規格 60|剛執行的 shipping(499)|目前程式讀入的設定值|若預期值和被測程式共同依賴同一個錯誤設定，測試便可能無法指出偏差。
++ 通過時仍印 PASS，失敗則印 FAIL、消費額、預期運費、實際運費，四個欄位以空白分隔。|保留結果變數，只改寫最後報告的兩個分支。|失敗報告要包含可重現的輸入與偏差方向。輸入設定為零時，實際運費也要清楚印成 0，不可省略。
+= 70|FAIL|FAIL 499 60 70|60|PASS|PASS|0|FAIL|FAIL 499 60 0
+---
+fee = int(input())
+def shipping(amount):
+    return 0 if amount >= 500 else fee #> 這是正在檢驗的程式，低於門檻的費用取自目前設定。
+
+amount = 499
+expected = 60
+actual = shipping(amount) #> 用規格提供預期值，再只呼叫一次被測函式以保留真實結果。
+>>>
+print("PASS" if actual == expected else "FAIL") #> 首先確認兩者是否相等，再練習如何交代差異。
+===
+if actual == expected:
+    print("PASS")
+else:
+    print("FAIL", amount, expected, actual)
+
+@@ PE06B|替每個測試建立 fixture，找出順序相依|由 A 和 B 組成的非空字串，代表測試執行順序
+有兩個測試，A 會把飲料加入購物車，B 會確認新購物車是空的。單獨執行 B 沒問題，接著 A 執行卻失敗。你將透過不同排列找出測試之間共用的狀態。
+先定義每一個測試需要的起點|fixture 是測試需要的已知起始條件或資源，例如一個空購物車。若把購物車建立在整個迴圈前，所有測試會看到同一個物件。A 造成的改變會留給 B，也可能影響下一次 A。把依賴列出來，就能看見哪個物件應該每次重建。
+用反序確認假設|輸入 AB，A 加一杯成功，B 發現購物車已有東西而失敗。輸入 BA，B 先看到空車，A 再加第一杯，兩者都成功。在 pytest 可以用預設的函式範圍 fixture 為不同測試建立資料，本課用一般函式把原理直接攤開。
+! 把 B 永遠排到最前面只能暫時避開問題。測試被單獨選取、重複執行或換順序時，仍應該從約定的條件開始。
+? 輸入 AA 時原版第二次 A 為什麼失敗？|先前加入的飲料仍在同一台車|第二個 A 沒有執行|同一個字串不能走訪兩次|原版只建立一個串列，兩次呼叫都會往裡面加一筆，第二次長度已變成二。
++ 把每次測試隔離，讓每次 A 和 B 都從空車開始。用原本的 P 和 F 字元交出所有結果。|把建立購物車的時機移到每次執行案例前，不改動兩個檢查。|新建一份獨立的串列可以讓先前測試的資料不再殘留。保留測試邏輯與輸出才能確認真正改變的是起始狀態。
+= AB|PF|PP|BA|PP|PP|AAB|PFF|PPP
+---
+def test_a(cart):
+    cart.append("tea")
+    return len(cart) == 1
+
+def test_b(cart):
+    return cart == [] #> 兩個測試都以一台新購物車為前提，只有 A 會留下改變。
+
+cases = {"A": test_a, "B": test_b}
+report = []
+>>>
+cart = []
+for key in input():
+    passed = cases[key](cart) #> 原版讓所有測試共用同一個物件，方便重現執行順序的影響。
+===
+for key in input():
+    cart = []
+    passed = cases[key](cart)
+<<<
+    report.append("P" if passed else "F")
+print("".join(report)) #> 每個結果和輸入字母一一對應，可反轉順序做對照。
+
+@@ PE06C|用 unittest 登記清理，處理準備階段的中途失敗|輸入小寫 ok 表示正常、setup 表示準備失敗。其餘文字如 check 或大寫 OK 會使斷言失敗
+測試要借用一份共用設定，還沒正式跑到檢查，準備步驟就可能出錯。這堂用 unittest 真正執行一個案例，區分測試失敗和測試本身無法完成。
+認識 setUp 和 tearDown 的時機|unittest 會在每個測試前呼叫 setUp。準備成功後才執行測試方法，接著執行 tearDown。測試中的 `assertEqual` 失敗會記入 failures，準備時拋出一般例外則記入 errors。若 setUp 沒能完成，tearDown 也不會執行。
+儘早登記回復動作|`self.addCleanup` 可以在改變設定後立刻登記要怎麼還原，已登記的清理即使遇到 setUp 失敗也會執行。多個清理依相反順序回收。輸入 setup 就能看見只依靠 tearDown 時，臨時值 test 留在字典裡。
+! 清理動作必須在可能失敗的下一步之前登記。若等整個 setUp 都跑完才處理，先前取得的資源仍可能在中途失敗時留下。
+? setUp 已改設定，接著拋出 RuntimeError。哪種做法能確保 unittest 嘗試還原？|改完設定立即 addCleanup|只在 tearDown 裡復原|在測試最後一行寫復原|已登記的清理不依賴 setUp 正常完成，另外兩個位置在這次失敗都不會被執行。
++ 改用 addCleanup 在所有模式復原原設定，移除原本的 tearDown，維持錯誤數、失敗數、最終值三欄。|可把 config.update 和要還原的鍵值一起登記，先記住舊值。|把 old 的值在登記時傳好，避免清理時才去讀已改變的設定。setup 應保留一次錯誤，不能為了顯示成功而吃掉例外。
+= setup|1 0 test|1 0 prod|check|0 1 prod|0 1 prod|ok|0 0 prod|0 0 prod
+---
+import unittest
+
+mode = input()
+config = {"name": "prod"} #> 用字典模擬需要借用後歸還的外部設定，沒有接觸真實環境。
+class Trial(unittest.TestCase):
+    def setUp(self):
+        self.old = config["name"]
+        config["name"] = "test"
+>>>
+        if mode == "setup":
+            raise RuntimeError("setup failed")
+
+    def tearDown(self):
+        config["name"] = self.old #> 原版只有準備成功時才會進入這個清理方法。
+===
+        self.addCleanup(config.update, name=self.old)
+        if mode == "setup":
+            raise RuntimeError("setup failed")
+<<<
+
+    def test_value(self):
+        self.assertEqual(mode, "ok") #> 準備成功才會來到這裡，check 模式會產生斷言失敗。
+
+result = unittest.TestResult()
+Trial("test_value").run(result)
+print(len(result.errors), len(result.failures), config["name"]) #> 讓測試結果物件分別報告無法完成和斷言不符，另外核對設定。
+
+@@ PE07A|把排序規格寫成可檢查的性質|逗號分隔的原始整數、空格、逗號分隔的待驗證結果
+如果不事先寫出每個答案，如何知道一個排序結果有沒有問題？從所有合法輸出都該滿足的條件出發，先檢查相鄰關係，再檢查資料是否遺失。
+把有序變成一串判斷|對結果中每一對相鄰元素檢查左邊是否小於等於右邊。`all` 要求全部成立。若只有一個元素，根本沒有違規的相鄰對，檢查自然通過。但這個條件沒有看原始輸入，也就不知道是否少了東西。
+用次數表補足規格|`1,1,2` 變成 `1,2` 仍然有序，單看集合也都是 1 和 2。`collections.Counter` 記錄每個元素出現幾次，可以發現缺少一個 1。對這裡的整數排序來說，有序又保留完整次數，才是要驗證的結果。
+! 只有長度相同也不夠。例如 1、1、2 改成 1、2、2，長度、集合、順序都能通過，重複次數卻已經改變。
+? 哪個例子能讓「有序而且長度相同」的檢查誤判？|原本 1,1,2，結果 1,2,2|原本 1,2，結果 2,1|原本 2,1，結果 1,2|第一項保有順序和長度卻改變了值的次數，因此能直接指出目前檢查的不足。
++ 加入元素次數檢查。只有結果有序且每個值的次數與輸入一致時才印 OK，否則印 BAD。|用 Counter 分別統計前後串列，將比較結果和 ordered 合併。|兩項條件要同時成立。比較次數表可以涵蓋新增、遺漏和次數被改變，原本的有序判斷則繼續檢查先後關係。
+= 1,1,2 1,2,2|OK|BAD|3,1,2 1,2,3|OK|OK|2,3 3,2|BAD|BAD
+---
+from collections import Counter
+
+raw, candidate = input().split()
+before = list(map(int, raw.split(",")))
+after = list(map(int, candidate.split(","))) #> 保留原資料和待檢查結果兩份，後面才能驗證元素是否一致。
+ordered = all(a <= b for a, b in zip(after, after[1:])) #> 檢查每一對相鄰整數，只要找到逆序就不通過。
+>>>
+print("OK" if ordered else "BAD") #> 先單獨看有序性，試著提供一份有序卻漏掉元素的結果。
+===
+complete = Counter(before) == Counter(after)
+print("OK" if ordered and complete else "BAD")
+
+@@ PE07B|自動產生小案例，枚舉短序列找反例|正整數上限 n，範圍 1 到 6
+某個去除重複值的工具宣稱可以當排序使用。你想知道在只含 0、1 的小數列裡，從哪個長度開始能找到錯誤，還想知道檢查過多少種可能。
+用笛卡兒積造出每一種排列|`product((0, 1), repeat=k)` 依序產生長度 k 的所有二元序列。長度 2 時是 00、01、10、11。從長度 0 起逐級試，可以讓第一個找到的失敗例子在這個搜尋空間內有最短長度。零長度也有一種空序列。
+每個案例都要有獨立判準|待測工具先轉集合再排序，會吃掉所有重複次數。這裡用標準 sorted 當參考，長度 2 的 00 和 11 都會不符。測至長度 n 一共會產生 `2**(n+1)-1` 個案例。可以完整走完小範圍，成本也會隨 n 快速成長。
+! 枚舉通過只能說明給定長度與字母表內沒有找到反例。未包含大整數、其他資料型別或更長輸入時，不要把它寫成普遍正確的證明。
+? 若上限為 2，連同空序列一共測幾筆？|7|4|6|三層分別有一、二、四種序列，每個序列都要獨立執行一次。
++ 改成回報第一次失敗的序列與到那一刻為止的檢查筆數。找不到反例時印 NONE 與全部筆數。|把枚舉流程放進函式，在發現不符時直接回傳，不必跳出兩層迴圈。|先增加檢查次數再比較。長度 0 的一筆與長度 1 的兩筆都通過，第四筆 00 失敗時就可以停止。
+= 1|0|NONE 3|2|2|00 4|3|10|00 4
+---
+from itertools import product
+
+def candidate(items):
+    return sorted(set(items)) #> 這份實作刻意漏掉重複次數，用於檢查案例能否看出差異。
+
+n = int(input())
+>>>
+failures = 0
+for size in range(n + 1):
+    for seq in product((0, 1), repeat=size):
+        if candidate(seq) != sorted(seq):
+            failures += 1 #> 按長度逐層走訪，對每筆的實際輸出與獨立參考答案做比較。
+print(failures) #> 目前把整批跑完，得到所有不符合規格的案例數量。
+===
+def first_bad(limit):
+    count = 0
+    for size in range(limit + 1):
+        for seq in product((0, 1), repeat=size):
+            count += 1
+            if candidate(seq) != sorted(seq):
+                return "".join(map(str, seq)), count
+    return "NONE", count
+
+print(*first_bad(n))
+
+@@ PE07C|縮小失敗案例，辨認局部最小與全域最短|以空格分開的一行整數，至少一個
+測試找到一串很長的失敗輸入，接手的人卻很難看出原因。你要在失敗仍可重現時逐步刪除不重要的元素，最後交出便於理解的短例子。
+刪除前後都要問同一個問題|`fails` 在這次練習檢查「轉成集合後，排序結果是否遺失資料」。先移掉第一格，若失敗仍在，就採用新版本再從頭試。若失敗消失，保留那一格繼續測下一格。每次接受的版本都嚴格變短，因此不會無止境循環。
+最小化有不同含義|輸入 9、3、5、3、8，拿掉 9 仍有兩個 3，接著可以拿掉 5 和 8，最後留下 3、3。一般情況下，逐項嘗試只能保證無法再單獨刪掉一項，不能保證在全部可能結果中長度最短。多個失敗原因也可能留下不同例子。
+! 要先確認原始輸入真的會失敗。如果判準在兩次呼叫間會隨機改變，縮小過程便可能把真正必要的條件刪掉，先讓重現方式穩定。
+? 每次接受較短候選時，必須重新確認哪件事？|同一條失敗判準依然成立|所有數字都變小|每次一定刪掉兩個值|縮小反例的目標是留下能說明同一個問題的輸入，單純縮短沒有這項保證。
++ 改成從最後一格往前嘗試刪除。維持失敗就採用候選並重新從尾端開始，原本沒失敗則印 OK。|用 range 從長度減一開始，終止值設為負一，步長也為負一。|換順序有機會留下另一組重複值。用含兩對重複的案例比較可發現差異，輸出仍使用輸入中的相對次序。
+= 1 1 2 2|2 2|1 1|9 3 5 3 8|3 3|3 3|1 2 3|OK|OK
+---
+def fails(seq):
+    return sorted(set(seq)) != sorted(seq) #> 這次縮小的唯一目標是保留排序後元素遺失的差異。
+
+items = list(map(int, input().split()))
+if not fails(items):
+    print("OK")
+else:
+    while True:
+>>>
+        for i in range(len(items)): #> 先按從左到右的次序嘗試，順序會影響留下哪一個反例。
+===
+        for i in range(len(items) - 1, -1, -1):
+<<<
+            smaller = items[:i] + items[i + 1:]
+            if fails(smaller):
+                items = smaller
+                break #> 一旦確認有更短的失敗輸入就重新檢查，不能沿用舊的索引。
+        else:
+            break
+    print(*items) #> 完整試過一輪都沒有成功刪除，才印出目前保留的版本。
+
+@@ PE08A|寫一個固定回覆的替身，隔離查詢來源|一個書號，可能是 A、B 或不存在的其他代號
+借閱功能必須查詢書名，但測試不想依賴今天的資料庫狀態。從一個只有三行的小函式開始，讓同一份查詢邏輯可以接收完全可控制的資料來源。
+替身先提供最小必要行為|測試替身是代替真實依賴的物件或函式。只提供預先決定好的回應時，常稱為 stub。例子中 `lookup(code)` 只要回傳書名或 None，呼叫端不必知道資料是從檔案、資料庫還是一本小字典取得。
+用不同回覆覆蓋不同分支|查詢 A 得到 Ocean，查詢 Z 得到 None。函式 title 在找到時顯示書名，找不到時顯示 MISSING。這次測試能驗證回應的處理方式。資料庫連線、實際查詢語法、欄位名稱等仍需要另外驗證。
+! 替身若在未知書號時回傳空字串，真實介面卻用 None，測試可能驗證到完全不同的行為。先把找不到時的約定寫清楚。
+? 這個字典替身通過時，能支持哪個結論？|程式能處理這組約定好的查詢結果|真實資料庫今天可用|所有書號都有資料|替身隔離掉外部系統，因此只提供受控制條件下的呼叫端行為證據。
++ 遇到未知書號時另外查一次 DEFAULT。若找到書名就印出，兩次都沒有才印 MISSING。原有書號不應追加查詢。|只在第一次取得 None 時，才透過同一個 lookup 再查。|這個固定替身事先準備好了 DEFAULT。保留第二次也可能回傳 None 的處理，讓函式仍符合一般的查詢介面。
+= Z|MISSING|Guide|B|Forest|Forest|A|Ocean|Ocean
+---
+def fake_lookup(code):
+    catalog = {"A": "Ocean", "B": "Forest", "DEFAULT": "Guide"}
+    return catalog.get(code) #> 讓資料來源回覆完全可預期，未知代號維持 None。
+
+def title(code, lookup):
+    result = lookup(code)
+>>>
+    return result if result is not None else "MISSING" #> 把無資料和有書名的結果分開顯示。
+===
+    if result is None:
+        result = lookup("DEFAULT")
+    return result if result is not None else "MISSING"
+<<<
+
+print(title(input(), fake_lookup)) #> 由最外層指定要用哪個資料來源，執行過程無須連線。
+
+@@ PE08B|用 Mock 檢查呼叫參數，揪出重複請求|一行至少一個商品代號，以空白分隔
+通知功能回傳成功，卻可能把同一位收件人通知兩次。你要同時看見函式被呼叫幾次、傳了哪些參數，以及順序是否符合原本的需求。
+把互動記錄下來|`Mock` 可以當可呼叫的替身，指定 `return_value` 之後每次都會回傳同一個結果。它還能保存每次呼叫的資料。`call_count` 只給次數，`call_args_list` 才能逐次取出位置參數 args 和關鍵字參數 kwargs。
+相同次數可能做了不同事情|輸入 A、B、A，原版依序發出三次通知。若改成 A、A、B，總次數仍為三，但順序不同。這次希望相同代號只通知第一次，輸出應變成兩次且順序為 A、B，才能同時驗證去重和穩定性。
+! 只核對最後一筆呼叫無法排除先前多送。只有規格真的要求順序時才把順序寫成斷言，否則容易把實作細節誤當需求。
+? 想確認每一個通知的商品代號與先後，要看哪個紀錄？|call_args_list|return_value|只有 call_count|完整呼叫清單會保留每次傳入的參數，單一回傳值和次數無法重建先後。
++ 讓相同代號只通知一次，保留首次出現順序。印總次數與實際通知代號，格式沿用原版。|用記錄已見代號的集合，尚未見過才呼叫 notify。|直接改動發送邏輯，不能在輸出紀錄時才去重。若發送已經重複，修飾報告無法消除真正的副作用。
+= A B A|3 A B A|2 A B|Z Z Z|3 Z Z Z|1 Z|C B|2 C B|2 C B
+---
+from unittest.mock import Mock
+
+notify = Mock(return_value=True)
+codes = input().split() #> 準備可紀錄互動的替身，不會真的傳送任何通知。
+>>>
+for code in codes:
+    notify(code, channel="local") #> 每次呼叫都有位置和關鍵字兩種參數，原版尚未排除重複。
+===
+seen = set()
+for code in codes:
+    if code not in seen:
+        notify(code, channel="local")
+        seen.add(code)
+<<<
+
+actual = [call.args[0] for call in notify.call_args_list]
+print(notify.call_count, *actual) #> 只從真實的呼叫紀錄生成報告，避免直接抄寫輸入當結果。
+
+@@ PE08C|為重試流程編排失敗劇本，驗證退避時間|恰好三個字母，T 表示暫時失敗，F 表示永久失敗，S 表示成功
+下載工作可能暫時失敗，服務也可能明確回覆資料不存在。你要用替身安排接下來三次呼叫的結果，檢查哪些失敗可以重試、何時停止，並讓測試全程不必真的等待。
+按呼叫次序提供結果|把串列交給 Mock 的 side_effect，第一次呼叫取第一項，後面逐次往後。遇到例外物件時就拋出該例外，遇到字串則回傳字串。`TTS` 因而能穩定重現前兩次逾時、最後一次成功的路徑，不需要運氣。
+等待發生在兩次嘗試之間|最多三次代表最多兩段等待。暫時失敗後有機會再試才等待，最後一次失敗應直接回報。原版永遠等待 1 個時間單位，改寫版改成 1、2 逐步加長。pause 同樣是 Mock，記錄想等待多久，不會消耗真實的秒數。
+! 不要用廣泛的 Exception 捕捉所有失敗再重試。拼字錯誤、程式錯誤和明確的永久失敗繼續重試只會使問題更難辨認。
+? 輸入 TFS，第二次得到永久失敗。正確流程會呼叫幾次、等待幾次？|呼叫兩次，等待一次|呼叫三次，等待兩次|呼叫兩次，等待兩次|T 後還有下一次嘗試才等待。F 會立刻停止，第三次的成功不會被取用。
++ 將暫時失敗後的等待改為 1、2。若遇到永久失敗立刻回報 STOP。依序印結果、嘗試次數、各次等待，沒等待時只印前兩欄。|迴圈索引從 0 開始，等候時間可由二的索引次方得到。|分別處理兩種例外。最後一次暫時失敗不再排等待，永久失敗直接 break。實際的 pause 紀錄才是核對退避規則的依據。
+= TTS|OK 3 1 1|OK 3 1 2|FTS|OK 3 1 1|STOP 1|TTT|FAIL 3 1 1|FAIL 3 1 2
+---
+from unittest.mock import Mock
+
+responses = {"T": TimeoutError(), "F": LookupError(), "S": "OK"}
+fetch = Mock(side_effect=[responses[k] for k in input()])
+pause = Mock()
+status = "FAIL" #> 準備會依序拋出例外或成功的替身，並讓用盡額度時預設回報失敗。
+for i in range(3):
+    try:
+        status = fetch()
+        break #> 一旦得到了正常回覆就離開，後面的劇本不再消耗。
+>>>
+    except (TimeoutError, LookupError):
+        if i < 2:
+            pause(1) #> 原版把兩類錯誤一併處理，等待時間也都固定為一。
+===
+    except LookupError:
+        status = "STOP"
+        break
+    except TimeoutError:
+        if i < 2:
+            pause(2 ** i)
+<<<
+waits = [entry.args[0] for entry in pause.call_args_list]
+print(status, fetch.call_count, *waits) #> 查出實際嘗試和排定的等待時間，分開驗證狀態與互動。
+
+@@ PE09A|把兩個工作拆成讀和寫，手動重播交錯順序|由兩個 A 和兩個 B 排成的四個字母，代表兩個工作的執行順序
+兩名售票員都要把計數器加一，為什麼最後只多一張？先用普通的單執行緒程式逐步重播，觀察「準備寫入的值」和「共用計數器」有何不同。
+將一次更新拆成兩個事件|每個工作第一次出現代表讀取共用值並記住，第二次出現代表把當時讀到的值加一後寫回。`snapshot` 依工作名字分開存，counter 則是大家共用的一份。輸入 AABB，A 先把零改成一，B 才讀到一，最後得到二。
+同一份舊資料會蓋掉別人的更新|輸入 ABAB，A 和 B 都先讀到 0。A 寫回 1，B 仍用舊值算出 1 再寫回，共用值最後只有 1。這叫遺失更新。這份重播模型用明確的事件規則說明一種可能性，不需要猜測系統實際怎麼排工作。
+! 這個模型不能證明某段真實 Python 指令必定以相同步驟切換執行緒。要研究真實程式，還要觀測實際操作、同步條件和最後的正確性判準。
+? 在 ABBA 中，最後寫回的 A 使用哪一份舊數值？|最初讀到的 0|B 剛寫入的 1|最後兩個值的平均|本模型在第一次出現就保存快照，第二次出現不會重新讀取共用計數器。
++ 保留事件模型。每次寫回前若發現目前值和舊快照不同，就計為一次過時寫入。印最終值與過時寫入次數。|在覆寫 counter 之前比較，更新後才比較會失去先前的值。|先比較兩個版本，再照原本的方式寫回。這個新增欄位用來觀察問題，尚未改變更新的行為。
+= ABAB|1|1 1|BBAA|2|2 0|BAAB|1|1 1
+---
+sequence = input()
+counter = 0
+snapshot = {} #> 一個共用計數器，搭配每個工作各自保存的讀取結果。
+>>>
+for worker in sequence:
+    if worker not in snapshot:
+        snapshot[worker] = counter
+    else:
+        counter = snapshot[worker] + 1 #> 第二次輪到同一工作時，沿用它第一次讀到的舊值。
+print(counter) #> 用最後的共用值判斷兩次加一是否都保留下來。
+===
+stale = 0
+for worker in sequence:
+    if worker not in snapshot:
+        snapshot[worker] = counter
+    else:
+        if counter != snapshot[worker]:
+            stale += 1
+        counter = snapshot[worker] + 1
+print(counter, stale)
+
+@@ PE09B|列出有限模型的所有交錯，統計哪些結果可達|工作數 n，限定 1 到 4，每個工作恰有讀和寫兩步
+只重播一條順序還不知道有哪些可能結果。這堂把尚未做的讀寫當作選項，使用遞迴枚舉工作之間的交錯，同時保留每個工作必須先讀後寫的規則。
+用狀態限制下一步|每個工作的格子開始為 None，代表還沒讀。讀過之後保存當前整數，寫回後標成 done。遞迴每次挑一個未完成工作推進一步，並複製一份狀態給該分支。如此不同分支就不會共享前一次嘗試留下的快照。
+別把排列數當成發生機率|兩名工作各出現兩次，共六種合法的身分順序。AABB 與 BBAA 能得到二，另外四條只得到一。真實排程不一定等機率，也未必容許模型裡所有切換。這裡計算的是明確定義的順序數量。
+! 每增加一名工作，選擇樹都會迅速變大。例子刻意只列舉至三名，並將每次遞迴的狀態隔離，不把小模型的比例套到其他程式。
+? 在這個模型內 n 為 2 時，幾條順序得到完整的兩次更新？|2|4|6|只有第一名完整讀寫後，第二名才開始讀取的兩個順序會得到最終值二。
++ 改成印出所有順序數量和最後計數小於 n 的順序數量，兩欄以空白分隔。|先得到所有終點值，再計算有幾筆小於工作數。|每一個遞迴葉節點都代表一條不同順序。保留重複結果才能統計順序數，若改用集合就只能知道有哪些值。
+= 1|1|1 0|2|6|6 4|3|90|90 84
+---
+def explore(cells, total):
+    if all(x == "done" for x in cells):
+        yield total
+        return #> 每個工作都寫完時才交出這一條順序的最終值。
+    for i, value in enumerate(cells):
+        if value == "done":
+            continue
+        next_cells = cells.copy()
+        if value is None:
+            next_cells[i] = total
+            yield from explore(next_cells, total) #> 讀取只改自己的快照，接著把所有後續結果依序送出。
+        else:
+            next_cells[i] = "done"
+            yield from explore(next_cells, value + 1) #> 寫入使用先前快照，在此分支中結束該工作的兩步。
+
+n = int(input())
+results = list(explore([None] * n, 0))
+>>>
+print(len(results)) #> 原版只統計每一條合法順序，還沒有按結果分類。
+===
+print(len(results), sum(value < n for value in results))
+
+@@ PE09C|用 Barrier 對齊實際執行緒，重現相同的舊讀值|一個非負整數起始值。此課使用兩個執行緒
+前面控制的是模型順序，現在要真正啟動兩個 Python 執行緒。兩人都先讀、都到達集合點後才能繼續，便可以穩定看出共用舊值的後果。
+集合點只約束先後|`Barrier(2)` 要等兩名參與者都呼叫 wait，才讓它們各自繼續。放在讀完之後、寫入之前，可以確保兩人看到相同起始值。後續即使寫入順序不固定，兩人都會交出相同的舊值加一。主程式透過 join 等兩人完成後再檢查。
+如何修正需要互斥的更新|把整套讀、改、寫放進同一把 Lock 裡，就能讓後進的工作讀到先前寫回的結果。集合點若仍需要保留，應放在進鎖前。把 wait 放進只有一人能進的區域，先進去的人就可能等不到另一人。
+! 網頁第一次啟動多執行緒時可能需要切換相容模式。兩個測試工作在本題中刻意安排讀寫順序，這不能推論一般程式自然執行時出現該結果的頻率。
+? 只把最後的寫入用 Lock 包住，舊讀值仍在外面取得，能保證不遺失更新嗎？|不能，寫入前可能已拿到相同的舊值|可以，寫入總有先後順序|可以，只要主程式最後有 join|鎖只能保護被包進去的操作。要讓下一人讀到更新結果，需要把讀取也放進同一段互斥區域。
++ 保留兩個執行緒和集合點，讓兩人先集合，再用同一把鎖保護整次更新。印出最終值，應比起始值多二。|建立一個共用 Lock。wait 必須在 with lock 之前，取值和寫回則都在裡面。|集合點讓兩個工作都準備就緒，鎖確保兩個更新不能同時佔用臨界區。主執行緒 join 兩次後讀取，才知道兩次更新都已結束。
+= 0|1|2|5|6|7|99|100|101
+---
+from threading import Barrier, Lock, Thread
+
+counter = [int(input())]
+gate = Barrier(2, timeout=3)
+lock = Lock() #> 兩名工作必須看到同一個集合點和同一把鎖，才能互相協調。
+
+def worker():
+>>>
+    old = counter[0]
+    gate.wait()
+    counter[0] = old + 1 #> 強迫兩人都讀完才寫回，於是兩次寫入使用相同的舊值。
+===
+    gate.wait()
+    with lock:
+        old = counter[0]
+        counter[0] = old + 1
+<<<
+
+threads = [Thread(target=worker) for _ in range(2)]
+for job in threads:
+    job.start()
+for job in threads:
+    job.join() #> 所有工作都先啟動，再依序等它們完成，避免在第二名啟動前就等待。
+print(counter[0]) #> 主程式在這裡才觀察兩人工作完成之後的共同結果。
+
+@@ PE10A|把不同層次的測試接起來，追查格式錯誤|輸入 ok、parse、math 或 render，表示要模擬的版本
+單看金額函式的測試都通過了，實際報表卻仍可能錯。這次要從固定的一筆訂單出發，檢查數量解析、計算與格式化接在一起後的成果。
+界定單元測試的邊界|`amount(3)` 直接收到整數 3，應得到 60。這能測到乘法規則，卻沒有檢查輸入字串能否轉成正確數量，也沒有檢查對外金額前面應放什麼文字。要測這兩個接點，就得再設計一個走過完整流程的案例。
+讓兩種檢查產生不同訊號|輸入 parse 時，單元呼叫仍然成功，報表卻把 3 當成 4。輸入 math 時，連獨立計算也會錯。輸入 render 時，最終數字正確但前綴不符。兩個結果一起看可以縮小要檢查的範圍，仍需觀察中間值才能定位。
+! 整合測試若只驗證字串包含 60，就可能放過錯誤的前綴或多餘的零。輸出契約若要求完整字串，檢查也要比對完整字串。
+? 單元計算通過，報表輸出卻為 USD60，最應先看哪個位置？|格式化使用的單位前綴|只檢查乘法運算子|把單元測試改成回傳字串|數字正確而前綴不同，具體輸出已提供格式層的線索，先查看該處比修改計算更合理。
++ 再加入完整報表的檢查，預期為 NT60。依序印準確的單元與整合檢查結果，各為 PASS 或 FAIL。|第二個檢查要把字串 3 傳給 report，才能涵蓋解析和呈現。|用兩個獨立比較保留層次差別，不能只用 and 合併為一欄，否則讀者看不出哪一層通過。
+= parse|PASS|PASS FAIL|math|FAIL|FAIL FAIL|ok|PASS|PASS PASS
+---
+version = input()
+def amount(qty):
+    return qty * (10 if version == "math" else 20) #> 模擬單價被改錯的版本，其餘版本仍維持正確的純計算。
+
+def report(text):
+    qty = int(text) + (1 if version == "parse" else 0)
+    prefix = "USD" if version == "render" else "NT"
+    return prefix + str(amount(qty)) #> 讓原始文字經過轉換、計算與顯示，三段都會影響最後的字串。
+
+unit = "PASS" if amount(3) == 60 else "FAIL"
+>>>
+print(unit) #> 這個結果尚未經過 report，還不知道流程接起來是否符合需求。
+===
+integration = "PASS" if report("3") == "NT60" else "FAIL"
+print(unit, integration)
+
+@@ PE10B|從封裝內容驗證程式和資料檔是否一起交付|以空白分隔的封裝項目，py、data 或 docs，各最多一次
+原始碼旁邊的預設設定檔在開發機器上一直存在，打包交付後卻可能少帶。這次在記憶體建立真實的 ZIP 檔案，再從成品重新讀取目錄，檢查交付內容。
+先區分工作目錄和封裝成品|開發時能讀到 `park/default.json`，只能說它存在於開發目錄。若要驗證交付範圍，應該查看打包完成後的檔案清單。`BytesIO` 模擬一個可讀寫的二進位檔案，`ZipFile` 能對它寫入項目和重新開啟讀取。
+列出必須存在的相對路徑|例子把 py 對到 `park/__init__.py`，data 對到 `park/default.json`。只檢查第一個檔案時，缺少設定仍然會顯示 OK。對必要集合減掉實際集合，就能看出所有漏帶項目。使用排序讓同一批缺項總是以相同順序列出。
+! 這是一個教學 ZIP，沒有建立 wheel 的套件中繼資料。真實發佈仍應安裝建好的 wheel，從原始碼目錄外執行一次資源讀取測試。
+? 要知道使用者收到的包裡有沒有設定檔，最直接的檢查是什麼？|重新打開產出的封裝並核對項目|查看開發用資料夾|只檢查版本字串|打包階段可以漏掉原本存在的資料，只有檢視最後成品才能核對這個交付條件。
++ 同時檢查 py 和 data。若齊全印 OK，否則按字典序列出所有缺少的完整相對路徑，以空格隔開。|用兩條必要路徑組成集合，再減去真正讀出的 entries。|集合差集只留下必要但不存在的檔案，額外的說明文件不會被誤報。排序後 join 可產生可重現的清單。
+= py docs|OK|park/default.json|data|MISSING|park/__init__.py|py data|OK|OK
+---
+from io import BytesIO
+from zipfile import ZipFile
+
+paths = {"py": "park/__init__.py", "data": "park/default.json", "docs": "README.md"}
+blob = BytesIO()
+with ZipFile(blob, "w") as archive:
+    for key in input().split():
+        archive.writestr(paths[key], "{}" if key == "data" else "") #> 根據選項實際寫入封裝，關閉 ZipFile 後目錄才完整。
+blob.seek(0)
+with ZipFile(blob) as archive:
+    entries = set(archive.namelist()) #> 從最終成品讀出路徑，避免直接把原始輸入當作檢查結果。
+>>>
+print("OK" if paths["py"] in entries else "MISSING") #> 單查程式檔有可能放過設定資料漏帶的情形。
+===
+required = {paths["py"], paths["data"]}
+print(" ".join(sorted(required - entries)) or "OK")
+
+@@ PE10C|檢查持續整合矩陣，區分失敗與根本沒跑|若干筆 環境:結果，環境為 linux 或 win 加 312 或 313，結果為 P、F 或 S，各環境最多一次
+團隊要支援兩種系統和兩個 Python 版本。報告中看見的測試全綠，仍可能有一個支援環境從未被排到。你要把必要清單和實際回報分開核對。
+先固定分母|版本 3.12、3.13 各搭配 Linux 和 Windows，兩乘二得到四個必要工作，這是測試矩陣。`product` 可以產生所有組合。每個工作可能通過 P、失敗 F、跳過 S，還有沒有回報的第四種狀態。只拿報告裡已出現的項目當分母會漏掉最後一種。
+把狀態轉成可追蹤的行動|失敗要查看測試紀錄，跳過要查條件，沒有回報要查排程。這三種狀態的處理方式不同。範例只數通過幾個，改寫時要明確列出每一組數量，並確認加總回到四個必要環境。
+! 某一次工作顯示通過，也只代表那一套檢查在那個環境下成功。支援邊界應由專案宣告決定，不能因為少跑一組就悄悄縮小。
+? 若報告只回傳三筆且都通過，必要矩陣有四筆，最精確的結論是什麼？|三筆通過，一筆尚無回報|四個環境全部相容|第四筆一定是程式錯誤|缺失的資料不能推論為失敗或成功，應先保留未知狀態再釐清原因。
++ 依序輸出必要環境的通過數、失敗數、跳過數、未回報數。環境有明確 S 時不能歸為未回報。|走訪 required，對每項取得結果，查不到就用 M 代表沒有回報。|以必要的集合為基準，對缺項填入獨立標記。最後按 P、F、S、M 順序取次數，總數應與矩陣大小相等。
+= linux312:P win312:P linux313:P|3|3 0 0 1|win313:S linux313:F|0|0 1 1 2|linux312:P win312:P linux313:P win313:P|4|4 0 0 0
+---
+from collections import Counter
+from itertools import product
+
+required = {os + v for os, v in product(["linux", "win"], ["312", "313"])}
+reports = dict(item.split(":") for item in input().split()) #> 宣告必須測的組合，再獨立接收執行後回來的資料。
+>>>
+passed = sum(reports.get(key) == "P" for key in required)
+print(passed) #> 只數通過項，剩餘環境究竟是哪一種狀態還不清楚。
+===
+counts = Counter(reports.get(key, "M") for key in required)
+print(*(counts[k] for k in "PFSM"))
+
+@@ PR05|整合專題，替通知流程建立可以重播的驗收報告|以空白分隔的三次通知劇本，每筆三個字母，S 成功、T 暫時失敗、F 永久失敗
+團隊要驗收通知函式，要求暫時失敗能重試、永久失敗要停，而且成功後不能再送。你會用獨立的替身重播多組劇本，將「結果是否正確」與「是否做了多餘的呼叫」一起列為驗收條件。
+用兩種推理核對同一個規格|被測程式用迴圈逐次嘗試。參考判準改從劇本中找第一個不是 T 的位置，決定應該停止的次數與成功與否。若全是 T，就應失敗並恰好三次。兩邊採用不同的表達方式，可避免原封複製同一個控制流程。
+不只看最後成功與否|故意有錯的版本在收到 F 後仍繼續。劇本 FFF 的最後結果仍是失敗，但應該一次就停，實際做了三次，必須被抓出來。每筆都另建一個 Mock 才能讓回覆佇列和次數互相隔離。
+! 這份驗收檢查的是本地替身收到的呼叫和程式回報，不能依此宣稱遠端真的只收到一份通知。真實服務的重送與重複處理仍要另外核對。
+? 哪一組輸入特別適合找出「結果對，次數錯」的版本？|FFF|SSS|TTS|FFF 兩版最終都失敗，卻在一或三次停止，能確認測試有沒有檢查額外的互動。
++ 修正 deliver 的永久失敗處理。每筆劇本都比對結果和次數，印出通過筆數、失敗筆數及所有劇本的實際呼叫總數。|在 F 時立即回傳 False，每次使用新的替身，最後累計 call_count。|保留參考判準不動，修被測版本才能驗證規格。先把單筆的實際次數加入總和，再用兩個欄位一起判定，避免遺漏結果正確但重複送出的情形。
+= FFF SSS|1 1|2 0 2|TFS TTS TTT|2 1|3 0 8|STS|1 0|1 0 1
+& 寫出三種狀態的停止表，至少手算 FFF、TFS、TTT 和 STS 的期望結果與次數。|用全新的替身逐筆執行，先保留有錯版本，確認能抓出最終結果正確卻過度重試的案例。|交付修正版、執行統計和反序重跑結果。說明哪一類外部行為尚未由替身驗證。
+---
+from unittest.mock import Mock
+
+def expected(script):
+    stop = next((i for i, v in enumerate(script, 1) if v != "T"), 3)
+    return script[stop - 1] == "S", stop #> 直接從劇本求出規格上的第一個停止點，沒有呼叫待測流程。
+
+def deliver(send):
+    for _ in range(3):
+        result = send()
+        if result == "S":
+            return True
+>>>
+    return False #> 這個舊版本只會在成功時提早停止，因此可能誤把永久失敗當成暫時失敗。
+
+scripts = input().split()
+ok = 0
+for script in scripts:
+    send = Mock(side_effect=list(script))
+    actual = deliver(send), send.call_count
+    ok += actual == expected(script) #> 每筆用新的替身，實際結果和互動次數缺一不可。
+print(ok, len(scripts) - ok) #> 第一版先確認有哪些劇本未過，再修正處理方式與擴充統計。
+===
+        if result == "F":
+            return False
+    return False
+
+scripts = input().split()
+ok = total = 0
+for script in scripts:
+    send = Mock(side_effect=list(script))
+    actual = deliver(send), send.call_count
+    total += send.call_count
+    ok += actual == expected(script)
+print(ok, len(scripts) - ok, total)

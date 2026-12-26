@@ -1,0 +1,589 @@
+@@ PE01A|親手推動迭代器，看見讀取位置|一個非負整數 k，後接零個以上站名，站名不含空白
+導覽員拿著一份完整站名表，旅客只問下一站。你會分別建立一份可反覆查看的資料和一個會向前移動的讀取位置，弄懂 for 在背後如何取值。
+從可迭代物件取得迭代器|串列能被走訪，呼叫 `iter(stops)` 會得到一個迭代器。它保有下一次要讀的位置。每次 `next(it)` 成功時會交出資料並前進一格，沒有資料時會發出 StopIteration。給 next 一個預設值就能在耗盡時改拿該值。
+讓讀取位置移動兩步|資料 A、B、C，先取兩次會消耗 A 和 B，接下來取得的是 C。原串列的內容完全沒變，另外呼叫 `iter(stops)` 又能從 A 開始。但對迭代器本身再次呼叫 iter，通常取得的是自己，位置不會重設。
+! `list(it)` 會把剩餘元素全部讀完。若在除錯時先印這個結果，就可能讓後面的正式走訪看不到任何資料。
+? 同一個串列建兩個迭代器，先從第一個讀一項，第二個會從哪開始？|串列的第一項|串列的第二項|立刻耗盡|兩個迭代器各自保存讀取位置，讀第一個不會推動第二個的游標。
++ 略過 k 站後連續取出接下來兩站，以空格分開。任何缺少的位置都用 END 代替。|兩次 next 要共用同一個迭代器，並各自給預設值。|先取第一個再取第二個，才能讓第二次沿用已前進的位置。當只剩一站，第一個有值，第二個才會回傳 END。
+= 2 A B C|C|C END|0 北 南|北|北 南|3 A|END|END END
+---
+count, *stops = input().split()
+it = iter(stops) #> 保留原本的站名串列，另外拿到一個從頭開始的讀取位置。
+for _ in range(int(count)):
+    next(it, None) #> 每一次取值都會往前推動，沒有下一項就安靜地得到 None。
+>>>
+print(next(it, "END")) #> 此時才取出旅客真正想知道的下一站。
+===
+a = next(it, "END")
+b = next(it, "END")
+print(a, b)
+
+@@ PE01B|用 yield 暫停函式，逐步產生累計金額|一行至少一個整數，正值代表收入，負值代表支出
+如果只想看到每筆交易後的餘額，不需要先建好一整張報表。這堂用生成器函式記住上一次加總到哪裡，讓呼叫者一筆一筆向它要結果。
+yield 和 return 有什麼差別|含有 `yield` 的一般函式在呼叫時會先交出生成器，直到有人索取下一項才執行函式本體。遇到 yield 暫停並交出一個值，下次從暫停處接續。本地變數仍保留。return 則會結束這次走訪。
+從一份交易得到多個時間點|讀入 5、-2、4。第一次取值把餘額從 0 改成 5，再暫停。第二次回到迴圈，從 5 扣 2 得到 3，最後加 4 成為 7。生成器只存目前餘額和迴圈狀態。範例輸出使用星號展開，列印前仍會收齊所有結果。
+! 如果把 total 的初始化放到迴圈裡，每讀一筆就會歸零。程式仍能正常執行，但輸出變成原始交易，失去歷史資訊。
+? 只有 g = balances(values) 而尚未呼叫 next 或走訪時，已處理幾筆交易？|零筆|第一筆|整批資料|呼叫生成器函式只建立可供恢復的物件，真正執行發生在消費者索取下一項時。
++ 改成只有累計餘額嚴格刷新歷史最高值時才產生結果。初始最高為 0，沒有創新高印 NONE。|最高值和目前餘額要分開保存，即使沒有輸出也要更新餘額。|每筆交易都影響後續餘額。先更新 total，若比 best 大再寫入 best 並 yield。等於歷史高點時不重複輸出。
+= 5 -2 4|5 3 7|5 7|-2 -1 1|-2 -3 -2|NONE|1 0 3 -2|1 1 4 2|1 4
+---
+def balances(values):
+    total = 0 #> 初始化僅執行一次，餘額會跨越多次暫停而保留。
+>>>
+    for value in values:
+        total += value
+        yield total #> 暫時把目前的餘額交出去，下一筆仍然承接同一份累計。
+
+values = map(int, input().split())
+print(*balances(values)) #> 消費者取出所有產生的值，以空格串成一行。
+===
+    best = 0
+    for value in values:
+        total += value
+        if total > best:
+            best = total
+            yield total
+
+values = map(int, input().split())
+print(" ".join(map(str, balances(values))) or "NONE")
+
+@@ PE01C|以雙端佇列維護固定長度的滑動視窗|正整數寬度 k，後接至少一個整數
+儀表板只顯示最近 k 次量測的總和。每多一筆就從頭加總會重做 k 次工作。這堂要讓生成器只保留最近的量測，並在一筆進、一筆出時更新總數。
+視窗滑動時改變哪兩件事|`deque` 能從左側快速移除最舊值，也能從右側加入新值。先加入目前值，如果長度超過 k 就扣掉最早的那一筆。每次迴圈結束時 total 恰好等於佇列內所有元素的總和，這個持續成立的關係叫不變量。
+何時才交出第一個結果|k 為 3，資料 2、1、5、4。前三筆湊齊才產生 8。第四筆先加 4 再減 2，變成 10。每筆最多進出各一次，更新成本共 O(n)，視窗額外空間 O(k)。若資料不足 k 項，根本沒有完整視窗。
+! `deque(maxlen=k)` 滿了會自動丟掉舊項，若未先讀出舊值，total 就不知道該扣多少。本例選擇明確移除以便同步更新。
+? 視窗寬 3 且資料有 5 筆，能產生幾個完整視窗？|3|5|2|第一個完整視窗在第三筆出現，之後第四、第五筆又各提供一個完整視窗。
++ 改成輸出各完整視窗的平均值，統一保留一位小數。若無完整視窗仍輸出 NONE。|延用現有的總和與長度判斷，產生值時再除以 k 並格式化。|每個完整視窗的長度相同，不需重新計算。維護整數總和可避免反覆修改已四捨五入的平均造成誤差。
+= 3 2 1 5 4|8 10|2.7 3.3|4 2 9|NONE|NONE|2 -3 1 6|-2 7|-1.0 3.5
+---
+from collections import deque
+
+def windows(source, k):
+    q = deque()
+    total = 0
+    for value in source:
+        q.append(value)
+        total += value #> 先讓數值進入視窗，總和也同步納入這一筆。
+        if len(q) > k:
+            total -= q.popleft() #> 從左邊拿掉離開視窗的舊值，讓佇列和總和一致。
+        if len(q) == k:
+>>>
+            yield total #> 只有達到指定寬度才算完整結果，開頭不足的部分先不產生。
+===
+            yield f"{total / k:.1f}"
+<<<
+
+raw = iter(map(int, input().split()))
+k = next(raw)
+print(" ".join(map(str, windows(raw, k))) or "NONE") #> 第一項指定寬度，將剩下的同一個來源交給生成器。
+
+@@ PE02A|動手包裝函式，分清建立與呼叫兩個時刻|任意一行非空文字
+遊樂園每一張票都想加上外框，但原本的名字格式已經有其他用途。你會寫一個接收函式、回傳新函式的工具，替現有結果加上外框。
+函式也能當資料|寫 `frame(label)` 時，label 沒有加括號，傳進去的是能被呼叫的物件。frame 建立內層 wrapped，讓它記得 fn，最後把 wrapped 本身交回去。這一刻只完成包裝，還沒有處理任何名字。
+跟著呼叫順序看結果|`ticket("lin")` 先進入 wrapped。它把 lin 傳給原本的 label，得到全大寫 LIN，再把中括號加到兩側。若在函式定義前使用 `@frame`，效果相當於定義完再寫 `label = frame(label)`，原名字就改指向包裝版。
+! return wrapped 和 return wrapped() 不同。後者會在建立包裝時立刻嘗試呼叫，這裡還沒有 text 可以傳，因而會發生缺少參數的錯誤。
+? 哪一行真正開始處理輸入文字？|ticket(text)|ticket = frame(label)|定義 frame 的那一行|建立包裝器只把原函式保留下來，直到有人提供 text 才會執行內層的運算。
++ 在包裝器裡先去除頭尾空白，再把大寫結果改成放在一對尖括號之間，例如`<LIN>`。不要修改 label。|先把 text.strip() 傳給 fn，再對回傳字串加框。|包裝器可在呼叫之前清理資料，之後再控制輸出。函式原本的大寫規則仍只有一份，字串中間的空白會被保留。
+= lin|[LIN]|<LIN>|a b|[A B]|<A B>|\sAda\s|[ ADA ]|<ADA>
+---
+def label(text):
+    return text.upper() #> 原函式只處理大小寫，不必知道任何外框樣式。
+
+def frame(fn):
+    def wrapped(text):
+>>>
+        return "[" + fn(text) + "]" #> 真正收到文字時才執行原函式，再包上外框。
+===
+        return "<" + fn(text.strip()) + ">"
+<<<
+    return wrapped
+
+ticket = frame(label)
+text = input()
+print(ticket(text)) #> 建立完成的 ticket 仍能像一般函式一樣接收一個字串。
+
+@@ PE02B|讓裝飾器接受設定，保留函式名稱|一個整數，代表今天的溫度讀值
+很多數值函式都要在輸出前限制範圍，溫度和音量又有不同上下限。這次將設定留在最外層，並用 wraps 保留內層函式原有的名稱，讓日後查詢更清楚。
+分辨三層在收什麼|最外層 `clamp(low, high)` 收到界線並製作裝飾器。中間那層 decorate 收到要包的函式。最內層 wrapped 才在每次呼叫時取得真正的資料。使用 `@clamp(0, 40)` 會先算出裝飾器，再由它接收下方的函式。
+先算原值，再套設定|原函式替感測值加 2。輸入 39 時校正後變成 41，包裝器把它壓到 40。`@wraps(fn)` 把原本的名稱、說明等中繼資料帶到包裝器，因此 `reading.__name__` 仍顯示 reading，除錯時容易辨認。
+! 把範圍處理移到原函式之前會改變規則。先把 39 限定在 0 到 40，再加 2，輸出仍可能超過上限。
+? 每次執行 reading(5) 時，會重新呼叫哪一層？|wrapped 及它呼叫的原函式|只呼叫最外層 clamp|重新建立整個裝飾器|兩層設定工作已在定義階段完成，平常呼叫才進入保留設定的包裝器。
++ 保留校正與原名稱，將超出上下限的校正值改成顯示 OUT，恰好在邊界仍回傳數字。|對已經求出的 value 使用包含兩端的連鎖比較。|修改包裝器決定結果的地方即可。先取值再比較可確保原函式每次只執行一次，等於上下限也不會誤報。
+= 39|reading 40|reading OUT|-3|reading 0|reading OUT|38|reading 40|reading 40
+---
+from functools import wraps
+
+def clamp(low, high):
+    def decorate(fn):
+        @wraps(fn)
+        def wrapped(*args, **kwargs):
+            value = fn(*args, **kwargs) #> 收集位置參數與關鍵字參數，原樣交給真正的函式運算。
+>>>
+            return min(high, max(low, value)) #> 先把過低的值往上拉，再把過高的值往下壓。
+===
+            return value if low <= value <= high else "OUT"
+<<<
+        return wrapped
+    return decorate #> 內層回傳可執行函式，外層回傳知道如何包裝的裝飾器。
+
+@clamp(0, 40)
+def reading(raw):
+    return raw + 2
+
+print(reading.__name__, reading(int(input()))) #> 同時觀察保留的名稱，以及套用校正和界線後的結果。
+
+@@ PE02C|比較 LRU 快取容量，追蹤命中和淘汰|依序查詢的整數鍵，至少一個
+同一個昂貴計算常被重複要求，但記憶體只能保留少量結果。這堂將親手觀察最近最少使用的項目何時被移除，練習用命中次數評估快取效果。
+先分清命中與未命中|`lru_cache(maxsize=2)` 在函式外保存至多兩個呼叫結果。已有相同參數的結果便是命中，否則必須執行原函式。參數要能當作雜湊鍵。範例用平方代替昂貴工作，只觀察快取行為，不聲稱平方本身需要快取。
+在紙上更新最近順序|讀 1、2、1，前兩次未命中，第三次讓 1 變成最近使用的鍵。接著讀 3，較久沒用的 2 被請走。再讀 2 又得重算，所以總計命中 1 次、未命中 4 次。`cache_info()` 能直接取得這些計數。
+! 時間、外部資料或其他隱藏狀態會改變答案時，相同參數未必代表相同結果。使用快取前要決定哪些資訊也必須放入鍵，以及何時清空舊結果。
+? 容量為 2，查詢順序為 4、5、4、6。加入 6 時哪個鍵會被移除？|5|4|6|第三次查詢重新使用了 4，當時 5 才是最久沒有再被使用的舊項目。
++ 將容量設成 3，印出命中次數、未命中次數及最後保存的項目數量，以空白分隔。|快取統計除了 hits 和 misses 外，還有 currsize 欄位。|容量只限制最多留幾項，不代表每次都能填滿。用 currsize 讀實際佔用量，搭配全都使用同一個鍵的案例確認。
+= 1 2 1 3 2|1 4|2 3 3|5 5 5|2 1|2 1 1|1 2 3 4 1|0 5|0 5 3
+---
+from functools import lru_cache
+
+keys = list(map(int, input().split())) #> 順序決定淘汰規則，所以不能先去重或排序。
+>>>
+@lru_cache(maxsize=2)
+def lookup(n):
+    return n * n #> 相同輸入永遠得到相同輸出，方便觀察重複呼叫是否能命中。
+
+for key in keys:
+    lookup(key)
+info = lookup.cache_info()
+print(info.hits, info.misses) #> 一次處理完整條查詢序列，再查看命中與重算的累計次數。
+===
+@lru_cache(maxsize=3)
+def lookup(n):
+    return n * n
+
+for key in keys:
+    lookup(key)
+info = lookup.cache_info()
+print(info.hits, info.misses, info.currsize)
+
+@@ PE04A|用 with 管理文字串流的開啟與關閉|一行以逗號分隔的非空品名
+假設一份小檔案裝有幾筆品名，你只想讀第一筆就離開。這堂使用記憶體裡的文字串流練習檔案介面，並親自確認離開區塊後資源的狀態。
+把資源有效範圍圈起來|`StringIO` 提供像文字檔一樣的讀取方式，不需要真的建立檔案。進入 `with` 區塊時會執行情境管理器的進入動作，離開時呼叫退出動作。這個串流會在退出時關閉，含提早 return 的一般離開方式也適用。
+讀到的字串能帶出去|把逗號換成換行，得到一串多行文字。`readline()` 取得一行，通常會包含末尾換行，`rstrip("\n")` 只移除換行。離開後 stream 這個名字仍存在，closed 會是 True。已經讀出的品名字串和串流是兩個不同物件。
+! stream 變數還能被看到，不代表串流仍可讀。離開 with 後再呼叫 read 會得到 ValueError，要在區塊內準備好所需資料。
+? 想在 with 結束後顯示內容，應該保留什麼？|區塊內已經讀出的字串|關閉後才要呼叫的 read 方法|只保留 closed 這個布林值|儲存讀取結果就不依賴仍然開著的資源，關閉串流不會清除已取出的字串。
++ 在區塊中讀取全部品名，離開後印出最後一個品名、品名總數和串流是否關閉。|逐行取值時去掉換行，再從完成的串列找最後一個元素。|先在 with 內完成走訪，才能保證每次讀取時資源有效。題目保證至少一筆，因此可以安全使用負一索引。
+= pen,cup,bag|pen True|bag 3 True|書|書 True|書 1 True|AA,BB|AA True|BB 2 True
+---
+from io import StringIO
+
+text = input().replace(",", "\n") #> 把單行測資轉成每行一個品名的虛擬文字檔。
+with StringIO(text) as stream:
+>>>
+    first = stream.readline().rstrip("\n") #> 只消耗第一行，先把需要的文字保存起來。
+print(first, stream.closed) #> 縮排已經結束，透過 closed 觀察串流的退出動作。
+===
+    names = [line.rstrip("\n") for line in stream]
+print(names[-1], len(names), stream.closed)
+
+@@ PE04B|實作情境管理器，失敗時也要恢復原狀|一個模式名稱，再接 ok 或 fail
+某段工作需要暫時切換顯示模式，完成後應回復原設定。請親手寫一個能和 with 一起使用的工具，並故意讓工作失敗一次，觀察清理動作。
+把 yield 當成借用的分界|套上 `@contextmanager` 的生成器會在進入時先執行到 yield。此時控制權交給 with 裡的程式。正常離開或發生例外時，生成器都會再取得控制。這類生成器必須恰好交出一次，和能連續產生多筆資料的普通生成器用途不同。
+為何要用 finally|進入之前先記住舊設定，將新模式寫入字典。把 yield 放在 try 內，恢復動作放在 finally。若工作拋出 ValueError，控制會先走過 finally，再由外面的 except 記錄失敗。因此即使中斷，後面工作仍看到原模式。
+! 若終止前只是把設定寫死回 normal，兩層巢狀借用就會出錯。每一層都要保存自己進入時的舊值，退出時才知道該還給誰。
+? 若內層工作發生 ValueError，範例會先做什麼？|先恢復舊模式，才進入外層 except|整個 finally 被略過|只恢復一半的文字|例外離開 with 時會交回管理器處理，finally 在控制權傳到外層處理器前執行。
++ 在原模式內再借用一次 preview 模式。依序記錄外層模式、內層模式、退回外層時的模式及最後狀態。失敗時在最後狀態前加 ERR。|在外層 with 內用 try 和 finally 記錄內層結束後的設定。|無論內層成功或失敗，內層管理器先還原，再由外層區塊內的 finally 讀值。之後外層管理器還原 normal，例外才傳至最外面。
+= dark ok|dark normal|dark preview dark normal|blue fail|blue ERR normal|blue preview blue ERR normal|ink ok|ink normal|ink preview ink normal
+---
+from contextlib import contextmanager
+
+config = {"mode": "normal"}
+@contextmanager
+def temporary(mode):
+    old = config["mode"]
+    config["mode"] = mode
+    try:
+        yield
+    finally:
+        config["mode"] = old #> 每次呼叫保留自己的 old，離開時對稱地還原設定。
+
+mode, action = input().split()
+log = []
+try:
+    with temporary(mode):
+        log.append(config["mode"]) #> 這一筆觀察的是借用期間，還不是工作結束後的值。
+>>>
+        if action == "fail":
+            raise ValueError("work failed") #> 主動製造中途錯誤，測試清理邏輯是否仍會執行。
+===
+        try:
+            with temporary("preview"):
+                log.append(config["mode"])
+                if action == "fail":
+                    raise ValueError("work failed")
+        finally:
+            log.append(config["mode"])
+<<<
+except ValueError:
+    log.append("ERR")
+print(*log, config["mode"]) #> 離開管理器之後才記錄最終狀態，與工作中看到的設定並列。
+
+@@ PE04C|用 ExitStack 管理數量未知的資源與回滾|以空白分隔的資源代號，遇到 X 代表取得失敗
+使用者可以一次挑選很多份資源。前兩份準備好了，第三份卻失敗，第一份和第二份該由誰清理？這次用事件紀錄觀察動態清理堆疊，並加入成功才保留成果的規則。
+成功取得一份就登記一次|`ExitStack` 能在迴圈內逐次登記離開時要做的事。每拿到一份就呼叫 `stack.callback`，提供清理函式和它需要的參數。後取得的資源可能依賴先前資源，所以離開時會依照登記的反方向執行。
+區分一定要關閉和失敗才要撤銷|`A B X` 先記 +A、+B。X 尚未完成，沒有清理動作。離開時得到 -B、-A，之後才記 FAIL。若清理代表撤銷暫存成果，成功時可呼叫 `pop_all()` 把已登記的動作移交出去，讓目前的堆疊退出時不再執行。
+! pop_all 不會替你關閉真實的檔案，只是把退出責任轉到另一個物件。此題只把它用在「成功後應取消」的模擬回滾事件。
+? A、B 取得成功，C 在登記前就失敗。正確清理順序是什麼？|先 B 再 A|先 A 再 B|先 C 再 B 再 A|只有成功取得並登記的資源才有清理動作，最後登記的 B 最先退出。
++ 將清理改成失敗才撤銷。全部成功時取消回滾並記錄 COMMIT。遇到 X 時保留原本的逆序清理與 FAIL。|用 for 的 else 或在迴圈正常跑完後執行 pop_all。|例外會跳過成功路徑，原堆疊退出時仍執行所有回滾。成功才清空原堆疊的責任，這裡的回呼只會寫入日誌。
+= A B|+A +B -B -A|+A +B COMMIT|A B X C|+A +B -B -A FAIL|+A +B -B -A FAIL|X|FAIL|FAIL
+---
+from contextlib import ExitStack
+
+log = []
+try:
+    with ExitStack() as stack:
+        for name in input().split():
+            if name == "X":
+                raise ValueError("not available")
+            log.append("+" + name) #> 完成取得才記事件，失敗的 X 不會被當成已持有。
+>>>
+            stack.callback(log.append, "-" + name) #> 先保存呼叫所需的參數，離開 with 時才會執行 append。
+===
+            stack.callback(log.append, "-" + name)
+        stack.pop_all()
+        log.append("COMMIT")
+<<<
+except ValueError:
+    log.append("FAIL")
+print(*log) #> 清理動作早於外層例外處理，因此 FAIL 會出現在還原紀錄之後。
+
+@@ PE03A|建立獨立實例，分開共用規則與各自狀態|兩個非負整數，分別是兩個櫃位今天賣出的杯數
+兩個櫃位賣相同飲料，單價相同，銷量各自記錄。你會把共有的單價放在類別，把每個櫃位會改變的銷量放進實例，再觀察改動的範圍。
+建立物件時初始化欄位|呼叫 `Booth()` 建立實例時，`__init__` 會拿到剛建立的 self。每一次都設定 `self.sold = 0`，不同物件就各有一份計數。類別本身的 `price = 30` 則只定義一次，沒有自訂價格的櫃位都能讀取。
+屬性要到哪裡找|對這裡的簡單整數欄位，讀 `a.price` 時若 a 沒有自己的 price，就會讀到 Booth 的 30。寫 `a.price = 25` 則會在 a 自己身上增加一個同名欄位，b 仍使用類別的 30。這叫屬性遮蔽。
+! 若把 `sold = []` 放在類別後，兩邊透過 append 修改同一個串列，就會看到彼此的明細。每個實例獨有的可變容器應該在初始化時建立。
+? 只有 a 設過自己的 price，之後更改 Booth.price，誰會直接看到新的共用價格？|沒有自訂價格的 b|只有 a|兩邊的銷量都會跟著變|a 先讀到自己的數值，b 才需要繼續查詢類別上的共用屬性。
++ 只把第一個櫃位的價格改成 25。印出兩個櫃位各自的收入和類別原價，依序用空白隔開。|把覆寫動作加在 a 實例上，保留類別和 b 的欄位。|用同一個收入方法分別查兩個實例。若誤改了 Booth.price，第二個收入和最後一個欄位都可能跟著變動。
+= 2 3|60 90|50 90 30|0 4|0 120|0 120 30|5 0|150 0|125 0 30
+---
+class Booth:
+    price = 30
+
+    def __init__(self):
+        self.sold = 0 #> 類別負責共用價格，每一個新櫃位則各自取得初始銷量。
+
+    def revenue(self):
+        return self.price * self.sold #> 同一份方法按照目前實例查找自己的單價和賣出數量。
+
+a, b = Booth(), Booth()
+a.sold, b.sold = map(int, input().split())
+>>>
+print(a.revenue(), b.revenue()) #> 沒有自訂價格時兩個櫃位都會讀到類別上面的價格。
+===
+a.price = 25
+print(a.revenue(), b.revenue(), Booth.price)
+
+@@ PE03B|用 property 守住庫存更新時的條件|起始非負整數庫存，後接一串有正負號的整數調整量
+庫存可以補貨、出貨，卻不該突然變成負數。你要保留 `stock.qty` 的讀寫形式，讓每次賦值都經過同一個檢查，失敗時也留下上一次合法的值。
+讀寫看似欄位，實際走不同函式|`@property` 將讀取 qty 接到一個方法。加上 `@qty.setter` 後，指定 `self.qty = value` 會呼叫另一個方法。真正的數值放在 `self._qty`，開頭底線表示這是類別內部使用的欄位，外部約定透過 qty 操作。
+先驗證再提交|起始 5，調整 -2 後為 3。再調整 -4 會先算出 -1，setter 拋出 ValueError，因此沒有寫入。最後調整 +1 應從 3 開始，結果為 4。`stock.qty += delta` 包含讀取、計算和寫回，會經過兩個方法。
+! setter 裡若再次寫 `self.qty = value`，就會呼叫自己直到遞迴過深。真正的儲存欄位必須和提供給外面的屬性分開。
+? 更改庫存被拒絕時，為什麼原值可以保留？|檢查在寫入 _qty 之前|Python 自動回復所有物件|except 一定會復原資料|例外只會中止後續指令。這段程式把唯一的寫入放在檢查之後，才有這項保證。
++ 初始庫存限定在 0 到 10。補上容量上限 10，超過時也拒絕該次變動。輸出最後庫存與被拒次數。|在 setter 使用連鎖比較，判斷是否落在閉區間內。|把上下限放到同一個檢查內，原本的呼叫端即可統一處理錯誤。被拒後下一次增減以最後一個合法庫存為準。
+= 5 -2 -4 1|4 1|4 1|9 3 -1|11 0|8 1|10 0 1 -10|1 0|0 1
+---
+class Stock:
+    def __init__(self, start):
+        self.qty = start
+
+    @property
+    def qty(self):
+        return self._qty #> 外面讀取 qty 時，實際取用的是內部的儲存欄位。
+
+    @qty.setter
+    def qty(self, value):
+>>>
+        if value < 0: #> 先決定候選值能否被接受，避免錯誤值先寫入物件。
+===
+        if not 0 <= value <= 10:
+<<<
+            raise ValueError("out of range")
+        self._qty = value
+
+start, *changes = map(int, input().split())
+stock = Stock(start)
+errors = 0
+for delta in changes:
+    try:
+        stock.qty += delta
+    except ValueError:
+        errors += 1 #> 拒絕本次調整並記下一次錯誤，下一筆仍可以繼續。
+print(stock.qty, errors) #> 以讀取屬性的方式確認最後一個成功寫入的庫存。
+
+@@ PE03C|用描述器重用欄位驗證，避免實例互相覆蓋|兩件物品的重量和件數，依序為四個非負整數
+商品的重量和件數都必須是非負數。若每個欄位都手寫 property，驗證規則會重複。這次要把規則寫成可重用的描述器，也要確認不同欄位和不同商品沒有共用數值。
+描述器知道自己掛在哪裡|一個物件若定義 `__get__` 或 `__set__` 等方法，放在類別欄位上就能參與屬性操作。類別建立時會呼叫 `__set_name__`，告知它所屬的類別和欄位名。本例由此產生 _weight 與 _count 兩個互異的儲存鍵。
+規則共用，數值分開存|讀取 `item.weight` 時，描述器收到 item，會查 `item.__dict__`。設定時也只寫回同一個 item。類別上只有一個 weight 描述器，若錯把數值直接放到描述器的 self，建立第二件物品就可能蓋掉第一件的數值。
+! 從類別本身讀 Item.weight 時，沒有具體商品可讀。此時 obj 是 None，讓描述器回傳自己，才可以檢視其規則和名稱。
+? 要避免兩件物品互相改到重量，通過驗證的值應寫到哪裡？|各自商品實例的儲存欄位|weight 描述器唯一的 value|Item 的共用重量常數|同一份 weight 描述器服務所有物件，只有使用傳來的 obj 才能把每筆值分開。
++ 保留描述器，將輸出改成兩件商品各自的總重量，再印兩件合計重量。總重量等於單件重量乘以件數。|新增一個 Item 方法，從 self 讀取兩個已經驗證的欄位。|描述器負責確認欄位範圍。針對單一商品的重量公式應放在商品實例上，最後才合計兩件結果。
+= 2 3 4 5|2 3 4 5|6 20 26|0 8 3 2|0 8 3 2|0 6 6|7 1 7 0|7 1 7 0|7 0 7
+---
+class NonNegative:
+    def __set_name__(self, owner, name):
+        self.key = "_" + name #> 不同描述器實例各自記住對應的欄位名，避免同個商品內兩個值互相覆蓋。
+
+    def __get__(self, obj, owner):
+        return self if obj is None else obj.__dict__[self.key]
+
+    def __set__(self, obj, value):
+        if value < 0:
+            raise ValueError("negative")
+        obj.__dict__[self.key] = value #> 透過收到的 obj 找到該件商品自己的欄位字典。
+
+class Item:
+    weight = NonNegative()
+    count = NonNegative()
+
+    def __init__(self, w, n):
+        self.weight, self.count = w, n #> 一般賦值就會觸發兩個欄位各自的設定方法。
+>>>
+
+w, n, x, y = map(int, input().split())
+a, b = Item(w, n), Item(x, y)
+print(a.weight, a.count, b.weight, b.count) #> 先建立第二件再讀第一件，才能發現共用值造成的覆蓋。
+===
+
+    def total(self):
+        return self.weight * self.count
+
+w, n, x, y = map(int, input().split())
+a, b = Item(w, n), Item(x, y)
+print(a.total(), b.total(), a.total() + b.total())
+
+@@ PE05A|讀懂型別註記，明確區分缺值與數字零|一串空白分隔的詞，可能為整數或其他文字
+輸入可能混有壞資料。與其讓解析函式失敗時也回傳零，這次用文字和型別註記約定「成功會回傳整數，失敗會回傳 None」，讓呼叫者知道要處理兩種情況。
+註記和實際驗證各有任務|`text: str` 是輸入的預期型別，箭頭後的 `Optional[int]` 表示回傳值可以是 int 或 None。它沒有表示參數可省略。一般 Python 執行時不會依註記自動驗證和轉換，真正的轉換仍要靠 int，失敗時會進入 except。
+在使用前縮小可能的類型|當 value 可能是整數或 None，直接相加可能失敗。用 `if value is not None` 後，這一支只剩整數。輸入 `0 bad 5` 時，成功兩筆、失敗一筆，數字零是有效的觀測。靜態型別檢查工具也可用此條件縮小型別。
+! `if value` 同時會排除 None 和 0。要分清楚缺值與真假，先列出每種可能的值，確認它們應該進入哪個分支。
+? Optional[int] 放在回傳註記時，代表什麼？|能回傳整數或 None|呼叫時可以不提供 text|自動把所有文字轉成整數|Optional 描述可能的值。函式參數能不能省略要看有沒有提供預設值。
++ 改成輸出所有合法整數的總和與無法解析的詞數。若都不合法就讓總和為零。|合法值可以留在原本的清單，另設一個失敗計數。|對 None 的分支只增加錯誤數，其他值加入串列。空串列的 sum 正好為零，與全部無效的需求一致。
+= 0 bad 5|2|5 1|a b|0|0 2|-3 1 2|3|0 0
+---
+from typing import Optional
+
+def number(text: str) -> Optional[int]:
+    try:
+        return int(text)
+    except ValueError:
+        return None #> 把無法解析的詞明確轉為缺值，讓合法的零可以保留。
+
+valid: list[int] = []
+>>>
+for word in input().split():
+    value = number(word)
+    if value is not None:
+        valid.append(value) #> 檢查後才使用整數，避免把 None 混入後續計算。
+print(len(valid)) #> 目前只關心解析成功幾筆，下一步再加上總和與失敗計數。
+===
+bad = 0
+for word in input().split():
+    value = number(word)
+    if value is None:
+        bad += 1
+    else:
+        valid.append(value)
+print(sum(valid), bad)
+
+@@ PE05B|用 Protocol 描述行為，替兩種輸出器共用介面|模式 normal 或 upper，後接至少一個英文單字
+同一份標籤要交給普通輸出器和大寫輸出器。報表真正需要的只是對方能接收一個字串並回傳格式化結果，不需要認識每一種類別的內部設定。
+從使用者需要反推介面|`Protocol` 可以宣告方法名稱、參數及結果型別。這裡的 Formatter 只有一個 `format` 方法。只要某類別提供相容的結構，即使沒有繼承 Formatter，靜態型別檢查工具也能把它當作符合需求的物件。這叫結構型別。
+由呼叫端挑選實作|`show` 逐個處理單字，只依賴 `style.format(word)`。輸入 `upper clean data` 時，先選出 Upper 實例，依序取得 CLEAN、DATA，最後用空白接起來。在網頁執行可以看到實際行為，是否符合完整型別簽章則需另外用型別檢查工具確認。
+! Protocol 裡的省略號描述介面，不會替其他類別實作方法。只寫了相同方法名也不能保證參數數量和回傳值一定符合約定。
+? 想增加小寫版本，哪個變動可以讓 show 維持不動？|提供相容的 format 方法並讓入口可選它|每種輸出器都改成不同方法名|在 show 裡印出類別名稱|show 只依賴共同的操作，新增實作後由外層負責選用即可。
++ 增加 normal 與 upper 之外的 tag 模式，把每個詞各自包進中括號，保留原大小寫。不能更改 show。|讓 Tag 實例提供和 Plain 相同參數及回傳型別的 format。|用新的實作滿足原本的協定，並把選擇放在字典。呼叫端無須加入字串特例，既有大寫與一般格式仍能運作。
+= tag Hi Joe|Hi Joe|[Hi] [Joe]|upper clean data|CLEAN DATA|CLEAN DATA|normal Test|Test|Test
+---
+from typing import Protocol
+
+class Formatter(Protocol):
+    def format(self, text: str) -> str: ... #> 只規定要能接收一個字串並回傳字串，沒有綁定某種基底類別。
+
+class Plain:
+    def format(self, text: str) -> str:
+        return text
+
+class Upper:
+    def format(self, text: str) -> str:
+        return text.upper() #> 兩個類別各自提供相同介面，內部的文字規則可以不同。
+
+def show(style: Formatter, words: list[str]) -> str:
+    return " ".join(style.format(w) for w in words) #> 接收者只根據協定呼叫方法，完全不問具體類別名稱。
+
+mode, *words = input().split()
+>>>
+style = Upper() if mode == "upper" else Plain() #> 現行選擇只辨認大寫模式，其他選項先原樣傳回。
+===
+class Tag:
+    def format(self, text: str) -> str:
+        return f"[{text}]"
+
+styles: dict[str, Formatter] = {"upper": Upper(), "normal": Plain(), "tag": Tag()}
+style = styles[mode]
+<<<
+print(show(style, words)) #> 在最外層將已選好的處理器和要格式化的資料一起送入。
+
+@@ PE05C|用型別變數保留輸入與輸出的關係|模式 num 或 text，再接一個以上同類型資料。num 模式提供整數
+你想寫一次工具，就能從整數或文字序列挑出一個元素，並讓呼叫者知道取出的型別會跟著輸入改變。這裡要用泛型表達這條關係。
+同一個 T 代表同一種選擇|`TypeVar("T")` 建立供型別註記使用的變數。`Sequence[T]` 接受支援長度和索引等操作的序列，回傳型別也用 T，表達結果是序列中的一個元素。比起籠統地回傳 object，檢查工具能保留更多資訊。
+資料轉換仍由實際程式決定|`num 10 2` 先轉成整數串列，取出的 10 能做算術。`text 10 2` 保持字串，印出的值看起來相同，實際型別卻不同。程式同時列印型別名，讓這個差異能用輸出驗證。空序列是另一種條件，必須另外處理。
+! 型別變數不會替你執行轉換，也不保證序列非空。使用輸入資料前，仍要定義不滿足前提時的明確行為。
+? 將同一個 T 用在參數元素和回傳註記，主要多表達了什麼？|傳回值與輸入元素型別的對應關係|保證傳回正整數|所有序列都會轉為串列|泛型讓同一份操作保有輸入與輸出的關係，具體值和長度仍由執行時資料決定。
++ 保留泛型與非空檢查，改成選出中央偏右的元素。奇數筆取中間，偶數筆取中間靠右。印出值和實際型別名。|以長度整除 2 取得零起算的位置，不必先排序。|這裡選的是原來順序的位置，不是中位數。長度 4 時索引 2，長度 5 時也是索引 2，回傳的仍是序列中的 T。
+= num 10 2|10 int|2 int|text 10 2|10 str|2 str|text a b c d e|a str|c str
+---
+from typing import Sequence, TypeVar
+
+T = TypeVar("T")
+def pick(data: Sequence[T]) -> T:
+    if not data:
+        raise ValueError("empty") #> 在讀取索引之前拒絕空序列，型別註記無法保證有第一格。
+>>>
+    return data[0] #> 回傳的是元素本身，這就是回傳型別能繼續使用 T 的原因。
+===
+    return data[len(data) // 2]
+<<<
+
+mode, *words = input().split()
+if mode == "num":
+    value = pick([int(w) for w in words])
+else:
+    value = pick(words)
+print(value, type(value).__name__) #> 值的文字外觀可能相同，另外印出型別才能看出兩種行為。
+
+@@ PE55A|把運算式拆成語法樹，讀出最外層運算|一個含數字、括號與加減乘法的合法 Python 運算式
+電腦如何判斷 `2 + 3 * 4` 應該先乘再加？這次只解析文字，不執行它。你將看到運算的層次如何直接反映在抽象語法樹裡。
+從原始文字到節點|`ast.parse(text, mode="eval")` 會把單一運算式整理成樹。頂端的 Expression 物件用 body 指到主體。對二元運算，主體是 BinOp，包含 left、op 和 right。這裡的 eval 只是解析模式名稱，不會把運算式算出來。
+括號改變樹形|在 `2+3*4` 中，最外層是 Add，右子樹是 Mult，因此要先取得乘法結果才能做加法。`(2+3)*4` 最外層改成 Mult，左子樹是 Add。孤立的一個常數則沒有左右子樹，應該另外處理。
+! 最外層運算通常最後才取得兩個運算元。單看第一個出現的符號判斷順序，會忽略括號和運算子優先順序。
+? `(1+2)*(3+4)` 的樹根運算符是什麼？|Mult|Add|Constant|左右兩個加法子樹的結果會交給乘法，所以乘法位於主體根節點。
++ 改成計算整棵樹裡所有二元運算節點數量，只印整數。單一數字應為零。|用 ast.walk 走訪 body 以下所有節點，用 isinstance 判斷 BinOp。|每個 BinOp 代表一次二元操作。運算子標記和數值常數也是節點，但不能重複算作另外一次運算。
+= 2+3*4|Add|2|(2+3)*4|Mult|2|17|Constant|0
+---
+import ast
+
+tree = ast.parse(input(), mode="eval")
+root = tree.body #> 解析得到 Expression 外殼，body 才是我們想看的運算主體。
+>>>
+if isinstance(root, ast.BinOp):
+    print(type(root.op).__name__) #> 二元運算的 op 告訴我們最外層是加、減還是乘。
+else:
+    print(type(root).__name__) #> 只有一個常數時沒有 op，因此改讀主體的節點型別。
+===
+print(sum(isinstance(node, ast.BinOp) for node in ast.walk(root)))
+
+@@ PE55B|用 NodeVisitor 走訪巢狀呼叫，分清函式與方法|一行可被解析的 Python 運算式，函式與方法皆以一般名稱呼叫
+你要替練習程式做一份呼叫清單。`show(sum(xs))` 有兩層呼叫，`obj.show(x)` 則是物件屬性上的呼叫。這次要保留兩者差別，不把字串內容當程式。
+讓節點型別選擇處理方法|`ast.NodeVisitor` 會依節點種類派送到相應的 visit 方法。`visit_Call` 收到一個呼叫，`node.func` 是被呼叫的對象。若它是 Name，就從 id 取出名稱。若是 Attribute，最後一段屬性名在 attr。
+走訪順序由自己決定|先記錄目前名稱再呼叫 `generic_visit(node)`，會先列出外層 show，才走到內層 sum。這叫先序走訪。程式真正執行時通常要先算引數，兩者順序不同。訪客描述的是語法結構，不必有真實的 show 或 xs。
+! 自己實作 visit_Call 後，如果忘記繼續走訪子節點，就只會看到最外面一層。字串裡即使有括號，也只是一個常數節點。
+? 遇到 `box.put(clean(x))`，範例只收集 Name 呼叫，結果是什麼？|clean|put clean|box|外層的 put 來自 Attribute，因此略過名稱，但仍繼續往引數裡找到 clean。
++ 同時收集方法呼叫，僅印最後一段屬性名並加上前綴點。保留由外向內的走訪順序。沒有呼叫印 NONE。|在處理 Name 的分支旁增加 Attribute 分支，最後仍要走訪子節點。|分別取 id 和 attr，點號讓方法不會與同名的一般函式混淆。先記錄父節點再遞迴，順序才能和範例一致。
+= box.put(clean(x))|clean|.put clean|f(g(1))|f g|f g|"log(x)"|NONE|NONE
+---
+import ast
+
+class Calls(ast.NodeVisitor):
+    def __init__(self):
+        self.names = []
+
+    def visit_Call(self, node):
+        if isinstance(node.func, ast.Name):
+            self.names.append(node.func.id) #> 只有能直接看見名稱的函式才先收進清單。
+>>>
+        self.generic_visit(node) #> 自訂訪客仍需要主動前往子節點，才不會漏掉巢狀呼叫。
+===
+        elif isinstance(node.func, ast.Attribute):
+            self.names.append("." + node.func.attr)
+        self.generic_visit(node)
+<<<
+
+visitor = Calls()
+visitor.visit(ast.parse(input(), mode="eval"))
+print(" ".join(visitor.names) or "NONE") #> 依照語法走訪的順序輸出，其中沒有執行任何呼叫。
+
+@@ PE55C|用 NodeTransformer 改寫名稱，保留原始碼位置|由變數、字串、整數及簡單函式呼叫組成的合法單行運算式
+想把範例裡名叫 old 的變數改成 fresh，但不希望改到字串和物件屬性。你將以節點為單位改寫文字，並用輸出重新觀察結構。
+訪客回傳的節點會被放回樹裡|`NodeTransformer` 允許處理方法回傳替代節點。`visit_Name` 可以只挑 id 等於 old 的名稱，建立新 Name 並沿用 ctx。ctx 記錄名稱是被讀取或寫入。`copy_location` 把行列位置複製過去，方便往後的診斷能指出舊位置。
+從樹轉回可閱讀的程式|`ast.unparse` 把樹轉回等價的原始碼，但空格、引號與括號可能被重新整理。`old + box.old` 的左側會改成 fresh，右側的 old 是 Attribute 的 attr 欄位，不是 Name 節點，所以保留原狀。這個練習不會執行轉換後的文字。
+! 直接把所有同名變數改掉沒有處理作用域，可能把不同函式的區域變數混在一起。正式重構還要檢查遮蔽與新名稱是否已經存在。
+? 為何 `"old"` 不會跟著改名？|字串是 Constant 節點|unparse 不輸出字串|Name 只代表整數|訪客只替換 Name 節點中的 id，字串常數並不會進入這個方法。
++ 改成只有直接呼叫 old(...) 時才換成 fresh(...)。一般變數 old、方法 box.old 和字串全部保持原狀。|改寫 visit_Call，先 generic_visit，再判斷 node.func 是不是指定的 Name。|從呼叫節點看接收者才能分辨「讀變數」與「直接呼叫」。先走訪內層讓巢狀的 old 也能被處理，再保留整個 Call。
+= old + box.old|fresh + box.old|old + box.old|old(old)|fresh(fresh)|fresh(old)|old(old(1))|fresh(fresh(1))|fresh(fresh(1))
+---
+import ast
+
+class Rename(ast.NodeTransformer):
+>>>
+    def visit_Name(self, node):
+        if node.id != "old":
+            return node
+        new = ast.Name(id="fresh", ctx=node.ctx)
+        return ast.copy_location(new, node) #> 指定名稱才建立替代節點，其他節點原樣放回去。
+===
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        fn = node.func
+        if isinstance(fn, ast.Name) and fn.id == "old":
+            new = ast.Name(id="fresh", ctx=fn.ctx)
+            node.func = ast.copy_location(new, fn)
+        return node
+<<<
+
+tree = ast.parse(input(), mode="eval")
+result = Rename().visit(tree) #> 將轉換規則套用到整棵運算式語法樹。
+print(ast.unparse(result)) #> 只顯示重新產生的文字，格式可能與輸入稍有不同。
+
+@@ PR04|整合專題，製作帶快取的運算式分析器|用分號隔開多個簡單數學運算式，允許其中有語法錯誤
+助教想一次檢查一批算式，標出每筆用了幾次二元運算。重複的算式只需分析一次，遇到壞語法則留下標記並繼續。你會把生成器、快取、型別註記和語法樹組成一個工具。
+從外向內拆解工作|`expressions` 逐一清除兩端空白。`inspect_text` 只負責解析一筆，回傳整數或 None。快取以清理後的文字為鍵，因此重複的 `1+2` 可以共用結果。語法錯誤在函式內轉為 None，這個正常回傳值也能被快取。
+分開衡量輸入與計算量|輸入 `1+2;3*4;1+2` 有三筆，真正需要解析的不同文字只有兩筆。第一版回報每筆的二元運算數，改寫版還要記錄一元正負號，另外交出快取命中數。相同數學結果和相同文字並不相等，`1+2` 與 `1 + 2` 仍是兩個鍵。
+! `ast.parse` 只判斷語法結構，不保證算式能成功求值。例如 `1/0` 有合法語法，也算一次二元運算。這裡完全不需要執行使用者寫的式子。
+? 同一個壞算式連續輸入兩次，為何第二次也能命中快取？|函式攔下語法錯誤並回傳 None|所有例外都會自動被 lru_cache 保存|語法錯誤會被當成零|解析失敗被轉換為正常的回傳值，因此下次相同文字能取回先前的缺值。
++ 將一元正負號也算作運算。每筆以空格分開，語法錯誤印 ERR，行末再加 hits=命中數。|判斷 UnaryOp 時檢查 op 是 UAdd 或 USub，最後讀 cache_info().hits。|分別計數二元運算和指定的一元運算，避免把 not 也當成正負號。輸出報表時才查快取計數，重複壞資料也應命中。
+= 1+2;3*4;1+2|1 1 1|1 1 1 hits=1|-a;1+;1+|0 ERR ERR|1 ERR ERR hits=1|-(2+3);8|1 0|2 0 hits=0
+& 讓每個輸入都有對應輸出位置，包含無運算、巢狀運算和語法錯誤。|以重複的正確與錯誤資料驗證快取，改變邊界空白觀察命中規則。|加上一元運算計數與統計，寫下分析器能判斷什麼，並舉出語法合法但執行會失敗的反例。
+---
+import ast
+from functools import lru_cache
+from typing import Iterator, Optional
+
+def expressions(text: str) -> Iterator[str]:
+    for part in text.split(";"):
+        yield part.strip() #> 先統一每一筆兩端的空白，讓快取接收一致的鍵。
+
+@lru_cache(maxsize=32)
+def inspect_text(expr: str) -> Optional[int]:
+    try:
+        root = ast.parse(expr, mode="eval")
+    except SyntaxError:
+        return None #> 留下一個可辨認也可快取的錯誤值，不讓壞資料中斷整批。
+>>>
+    return sum(isinstance(n, ast.BinOp) for n in ast.walk(root)) #> 使用語法樹直接計算二元運算節點，括號本身不算運算。
+
+result = []
+for text in expressions(input()):
+    count = inspect_text(text)
+    result.append("ERR" if count is None else str(count))
+print(*result) #> 逐筆保留結果的相對順序，合法的零次運算仍會顯示 0。
+===
+    count = 0
+    for n in ast.walk(root):
+        if isinstance(n, ast.BinOp):
+            count += 1
+        elif isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.UAdd, ast.USub)):
+            count += 1
+    return count
+
+result = []
+for text in expressions(input()):
+    count = inspect_text(text)
+    result.append("ERR" if count is None else str(count))
+print(*result, f"hits={inspect_text.cache_info().hits}")

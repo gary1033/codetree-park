@@ -1,0 +1,440 @@
+@@ PE16A|先認得路徑、主檔名和副檔名，再設計新檔名|一條含正斜線的相對路徑，檔名含非空副檔名
+整理觀測照片時，原本的資料夾路徑要保留，只把檔名空格改成底線並統一副檔名。這次只操作路徑字串，不開檔也不改動電腦上任何資料。
+用純路徑表達結構|`PurePosixPath` 將正斜線視為層級分隔。`parent` 取得所在資料夾，`name` 取得最後一段檔名，`stem` 去掉最後一個副檔名，`suffix` 則包含最後一個點。純路徑只處理字面規則，不會在磁碟查找它是不是存在。
+跟著多重副檔名走一次|`logs/Day One.tar.GZ` 的 stem 是 Day One.tar，suffix 是 .GZ。只改 suffix 能保留前面的 .tar。`with_name` 以新的最後一段重組路徑，前面的資料夾名稱即使也有空格，仍可以原樣留下。
+! 對整條路徑直接 `replace(" ", "_")` 會連資料夾一起改掉。若希望所有副檔名都轉成小寫，還需要另外定義 .tar.gz 等複合形式的處理規則。
+? `photos.v2/cat.big.JPG` 的 stem 是什麼？|cat.big|photos|cat|stem 從最後一段檔名移除最末副檔名，資料夾裡的點不參與這次分割。
++ 保留原資料夾與主檔名大小寫。把主檔名的每個空格改成底線，只將最後副檔名轉小寫，印完整新路徑。|先處理 path.stem 與 path.suffix，再把組合結果交給 with_name。|重組最後一段才能保護資料夾。使用 as_posix 固定輸出分隔符號，避免不同作業系統讓字串測試出現差異。
+= logs/Day One.tar.GZ|Day One.tar .GZ|logs/Day_One.tar.gz|Trip A/Two Cats.JPG|Two Cats .JPG|Trip A/Two_Cats.jpg|report.csv|report .csv|report.csv
+---
+from pathlib import PurePosixPath
+
+path = PurePosixPath(input()) #> 讀進整行保留空格，使用純路徑以便在不同平台得到相同解析。
+>>>
+print(path.stem, path.suffix) #> 先觀察檔名最後一個點如何切開兩段，暫時不做任何修改。
+===
+name = path.stem.replace(" ", "_") + path.suffix.lower()
+print(path.with_name(name).as_posix())
+
+@@ PE16B|建立批次預覽，查出正規化後的撞名|以空格分隔的多個不同檔名。只含英數、點、底線和連字號
+規則要求所有英文字母改成小寫、連字號改成底線。兩個原本不同的檔名可能被轉成完全一樣的目標。先產生完整預覽，才知道這批操作能不能進行。
+把規則寫成單一函式|`normalize` 是一個只把舊名字映成新名字的函式，重複執行相同規則仍會得到相同結果。`A-1.TXT` 與 `a_1.txt` 都會得到 a_1.txt，雖然第二個檔案本身不需要改名，仍然占用目標名稱。
+把映射反向整理|若只記 `原名 → 目標`，逐筆看不容易發現兩個人選中同一個名字。改將所有目標交給 Counter，每個次數大於一的目標都是一組衝突。若要請使用者處理，也可以把每個目標對應到全部來源清單。
+! 跳過不需要改名的項目會漏報碰撞。真實檔案系統還有大小寫、保留名稱和其他程序同時修改等條件。本題只驗證給定這批名稱的映射。
+? A.TXT 和 a.txt 同時存在於輸入，全部轉成小寫時，應回報什麼？|目標 a.txt 重複|因為第二個不改名所以沒有衝突|只需把第一個檔案移除|兩個來源都會占用相同的目標，動作預覽必須保留不需變更的檔案。
++ 改成只印出重複出現的目標名稱，每個名稱只印一次，按字典序排列。沒有重複就印 SAFE。|逐一看 Counter(targets).items() 中的名稱與次數，再過濾次數大於一。|先統計完整目標集合，然後才做過濾。若三個來源選到同一個名稱，也只需回報這一個受影響的目標。
+= A-1.TXT a_1.txt B.pdf|a_1.txt a_1.txt b.pdf|a_1.txt|D.txt X.md|d.txt x.md|SAFE|X-Y X_Y A a|x_y x_y a a|a x_y
+---
+from collections import Counter
+
+def normalize(name):
+    return name.lower().replace("-", "_") #> 所有來源一律使用同一份轉換規則，不需要改動的也要參與檢查。
+
+sources = input().split()
+targets = [normalize(name) for name in sources] #> 先做完整預覽，後面要比較的是預計占用的所有名字。
+>>>
+print(*targets) #> 列出每筆目標方便人眼核對，接下來再自動彙整衝突。
+===
+counts = Counter(targets)
+collisions = sorted(name for name, count in counts.items() if count > 1)
+print(" ".join(collisions) or "SAFE")
+
+@@ PE16C|用兩階段計畫處理交換檔名與循環依賴|空白分隔的單字母來源與目標，例如 A:B B:A。來源互異、目標互異，且都是大寫字母
+若 A 要改成 B，B 又要改成 A，照順序處理會先碰到仍有人使用的名字。這堂在記憶體建立虛擬檔案櫃，用原始內容識別每份資料，練習安全規劃交換順序。
+檔名和檔案內容是不同層次|字典的鍵代表目前檔名，值代表一開始的內容標記。初始 A 對應 a、B 對應 b。要交換成功，最後 A 必須對應 b，B 必須對應 a。只檢查最終有哪些名字不足以看出內容是否真的交換。
+先把一整批來源移到暫存區|第一階段將每份內容放到各自獨立的暫存位置，清出原本的名稱。第二階段再依映射一次填回。這樣 A、B 交換和 A 到 B、B 到 C、C 到 A 的循環都能處理。題目已保證目標互異且沒有額外的既有檔案。
+! 記憶體模擬沒有實作磁碟錯誤復原。真實檔案整理還要先預覽全體目標、避開原有檔名，並記錄中止後如何恢復，不能直接套用字典操作的假設。
+? 為何只驗證交換前後的檔名集合不夠？|檔名可能都在，內容卻沒有正確移動|字典不能保存名稱|相同集合必定代表資料已遺失|交換前後本來就有相同的兩個名字，必須用另一個欄位核對每份內容的去向。
++ 改成先暫存所有來源再填回目標，按新檔名字典序印出 名字=內容。就算形成交換或三個名字的循環也要成功。|新增一個獨立字典，暫存時以原名索引，第二輪再依照 pairs 填回。|兩輪中間全部舊位置都已經空出，避免新資料先占用尚未讀取的來源。目標唯一才保證第二輪不再互相覆蓋。
+= A:B B:A|BUSY|A=b B=a|A:C B:D|C=a D=b|C=a D=b|A:B B:C C:A|BUSY|A=c B=a C=b
+---
+pairs = [tuple(word.split(":")) for word in input().split()]
+files = {source: source.lower() for source, target in pairs} #> 只操作字典，內容以小寫標記來源，方便最後追蹤資料的位置。
+
+def listing():
+    return " ".join(f"{k}={v}" for k, v in sorted(files.items())) #> 以新名字排序，但仍列出內容，避免只驗證到名稱。
+>>>
+for source, target in pairs:
+    if target in files:
+        print("BUSY")
+        break
+    files[target] = files.pop(source)
+else:
+    print(listing()) #> 依序處理遇到目標尚未空出就停，無法直接處理互換。
+===
+staging = {source: files.pop(source) for source, target in pairs}
+for source, target in pairs:
+    files[target] = staging[source]
+print(listing())
+
+@@ PE17A|把欄位分成代碼與數量，讀取有標題的 CSV|一行 CSV 資料，依序是數字組成的代碼、品名、整數件數
+圖書館給你的試算表可以匯出成 CSV。匯入時發現 007 和 7 被合併。這堂先替每一欄決定資料意義，再處理可能含逗號的品名。
+CSV 裡的數字不一定拿來計算|CSV 主要保存欄位文字，`csv.reader` 會依逗號及引號規則分欄。`007` 是識別代碼，需要完整保留，數量 `03` 則表示數值三，可以轉成 int。欄位是否適合轉換，應由資料規格決定，而非只看它是否長得像數字。
+讓引號負責欄內逗號|輸入 `007,"Pen,Blue",03`，品名裡也有逗號。直接 split 會拿到四段，CSV 解析器能正確讀成三欄。`DictReader` 讀取第一列標題，接著讓你用 code、name 和 qty 取得對應內容。
+! 若原本的試算表已把 007 存成數值 7，僅靠輸出的文字 7 無法還原它本來有幾個前導零。需要回去確認來源欄位或明確的固定位數規格。
+? 哪一欄最適合轉成 int 再做加總？|qty 的件數|code 的識別碼|name 的品名|數量有可加總的數值語意，代碼的每個字元則可能參與識別。
++ 保留 code 原始文字，只把 qty 正規化為整數。依序輸出代碼、品名和數量，用空白隔開。|拿掉 code 上的 int，品名仍交由 CSV 模組切欄。|將欄位型別決策集中在讀取之後。代碼不強制補到固定位數，才能真正區分來源中的 007 與 7。
+= 007,"Pen,Blue",03|7 Pen,Blue 3|007 Pen,Blue 3|7,Cup,2|7 Cup 2|7 Cup 2|0001,Map,0|1 Map 0|0001 Map 0
+---
+import csv
+from io import StringIO
+
+sheet = StringIO("code,name,qty\n" + input())
+row = next(csv.DictReader(sheet)) #> 在輸入上方補入固定標題，讓 DictReader 按欄位名稱取值。
+>>>
+code = int(row["code"]) #> 原版把所有看似數字的代號都轉型，這一步會丟掉前導零。
+===
+code = row["code"]
+<<<
+print(code, row["name"], int(row["qty"])) #> 數量是用來計算的值，所以顯示前可轉成整數。
+
+@@ PE17B|逐列檢核試算表，留下錯誤列號與可用小計|多筆 品項:數量:單價，冒號內可留空。有效數量須為正整數，單價為非負整數
+一張請購表有十幾列，可能缺欄位或打錯數量。把壞資料直接跳過，雖然能看到小計，送表的人卻不知道有哪些地方要補。你將練習把可計算的資料和需要回頭修正的列分開。
+把列號當作來源證據|假設第一列是標題，資料就從第二列開始。`enumerate(rows, 2)` 讓錯誤能對回原始位置。本題用一行輸入模擬工作表資料。日後使用 openpyxl 可以從 `sheet.iter_rows(min_row=2, values_only=True)` 取得資料列，再套用相同的逐列檢查思路。
+先完整驗證，再增加小計|品項不能缺，數量和單價都要能轉為整數。數量 0 不允許，但價格 0 可以代表贈品。只有整列通過才執行數量乘單價，且避免把前面不完整的數字加到總額。每筆失敗都記位置後繼續。
+! 真實工作表空格可能是 None，金額也可能帶小數。這份練習只接受整數文字。移植到工作簿前，應先確認儲存格型別，避免用 int 將不合法的小數直接截去。
+? 第二筆資料有錯，而第一列是標題，應回報哪個工作表列號？|3|2|1|第一筆資料位於第二列，第二筆便是第三列。位置應該對回使用者看到的表格。
++ 在有效小計後印出所有錯誤的工作表列號，用逗號串接。全部正確時印 OK。|保留原本的列號清單，將每一項轉成字串再 join。|可用資料的小計不應因輸出增加欄位而變化。檢查連續錯誤、位於中間的錯誤，以及數量合法但單價為零的贈品。
+= A:2:10 B::4 C:1:2|22|22 3|A:0:4 B:3:-1|0|0 2,3|A:4:0 B:2:7|14|14 OK
+---
+rows = input().split()
+total, bad = 0, []
+for row_no, text in enumerate(rows, 2):
+    try:
+        name, qty, price = text.split(":")
+        qty, price = int(qty), int(price)
+        if not name or qty <= 0 or price < 0:
+            raise ValueError("invalid row") #> 欄位完整性和業務規則都先檢查，未通過不會動到小計。
+    except ValueError:
+        bad.append(row_no)
+    else:
+        total += qty * price #> 只有整列解析成功才在 else 更新有效金額。
+>>>
+print(total) #> 現有報告看得出有效金額，還看不出需要修正的實際列號。
+===
+print(total, ",".join(map(str, bad)) or "OK")
+
+@@ PE17C|核對兩份報表，分辨缺單、金額不符與重複鍵|兩組空白分隔的訂單清單，每組以逗號分開 代號:整數金額
+平台訂單和倉庫報表沒有相同排序，有些代碼甚至重複。你要先處理識別問題，才能回答每一張單是否對得上。這堂以兩張工作表匯出的資料建立雙向對帳。
+先知道一個鍵出現幾次|若用普通字典最後一筆蓋掉前一筆，兩筆金額不同的同號訂單就可能消失。改用 `defaultdict(list)` 讓同一代碼累積一串金額。對照前先看任一端是否重複，不能任意挑其中一筆當正確版本。
+從兩邊鍵的聯集逐一判定|兩份表所有代碼聯集才能看見只在右側出現的單。優先順序訂為重複 DUP、缺一側 MISS、金額不同 DIFF，剩下才是 OK。代碼按文字順序排序，保留前導零，讓每次核對都可以得到一致的明細。
+! 金額總和相同不代表每筆資料吻合。A 少 10、B 多 10 時總額仍一樣，只有逐筆按鍵對帳才看得出兩個差異。
+? 左表 A 有兩筆相同金額，右表 A 一筆相同金額，依照本題要回報什麼？|DUP|OK|MISS|這份規格要求兩邊每個代號都只有一筆，金額相同也必須優先揭露重複鍵。
++ 依代碼順序印出各筆 代碼:狀態。任一端重複先印 DUP，其次缺一側為 MISS，再檢查 DIFF 或 OK。|先看兩邊串列長度，再判斷空串列，最後比較單筆內容。|讓重複和缺漏在進入金額比較之前先被辨識。若直接以串列相等決定正確，兩份表重複得一模一樣時也會誤報。
+= A:1,A:2,B:3 A:2,C:8|A:DIFF B:DIFF C:DIFF|A:DUP B:MISS C:MISS|007:5,7:6 7:6,007:5|007:OK 7:OK|007:OK 7:OK|X:8 X:9|X:DIFF|X:DIFF
+---
+from collections import defaultdict
+
+def group(text):
+    out = defaultdict(list)
+    for entry in text.split(","):
+        code, value = entry.split(":")
+        out[code].append(int(value))
+    return out #> 同一代碼的每一列都留下，避免後來資料蓋掉早先的異常。
+
+left, right = map(group, input().split())
+report = []
+for key in sorted(set(left).union(right)):
+    a, b = left.get(key, []), right.get(key, []) #> 從兩張表全部的鍵出發，任一側沒有都會收到空串列。
+>>>
+    status = "OK" if a == b else "DIFF" #> 目前只能說兩側內容是否完全一樣，還不能說明差異的來源。
+===
+    if len(a) > 1 or len(b) > 1:
+        status = "DUP"
+    elif not a or not b:
+        status = "MISS"
+    else:
+        status = "OK" if a == b else "DIFF"
+<<<
+    report.append(f"{key}:{status}")
+print(*report) #> 保留每一張單的狀態，便於回頭查找需要修正的列。
+
+@@ PE18A|用 HTMLParser 辨認標籤與文字事件|一行簡單且標籤配對正確的 HTML 片段，文字節點不含多餘空白
+從自己做的商品頁取得標題，先分清哪些是標籤、哪些是讀者看到的文字。這堂只解析你在測資欄輸入的片段，不會連線到外部網站。
+讓解析器通知你讀到什麼|`HTMLParser.feed` 依序讀入 HTML。遇到開頭標籤時可以呼叫 `handle_starttag`，遇到實際文字則交給 `handle_data`。你可以繼承 HTMLParser，只實作關心的事件。本例把每段文字放進 list，最後再接成字串。
+一段標題可能分成很多片|`<h1>Blue<b>Sky</b></h1>` 會出現 Blue 與 Sky 兩段資料。若只保存最後一次文字，標題就缺了前半部。要把兩段都收進來，並記住目前是否還在 h1 的範圍內。這裡假設 h1 不互相巢狀。
+! HTMLParser 讀的是輸入文字，不會執行網頁程式或推算樣式是否藏起來。抽到的文字未必和真正瀏覽器畫面完全相同。
+? 文字 Blue 被粗體標籤和後面的 Sky 分開時，想取得完整標題應該怎麼做？|累加 h1 範圍內所有文字片段|只讀第一個文字事件|遇到任何開頭標籤就清空已有文字|同一個標題能有多層行內標籤，保留整個範圍的文字才能避免漏掉一部分。
++ 只收集所有 h1 裡的文字，保留內層粗體等標籤中的內容，按原順序直接相接。沒有標題文字印 NONE。|進入 h1 開啟旗標，遇到 h1 的結尾才關閉，其他標籤不要改動旗標。|把範圍狀態放在解析器實例上。文字事件只在範圍內才加入，外部段落與標題前後的文字就會被排除。
+= <h1>Blue<b>Sky</b></h1><p>7</p>|BlueSky7|BlueSky|<p>Only</p>|Only|NONE|<h1>A&amp;B</h1>|A&B|A&B
+---
+from html.parser import HTMLParser
+
+class Reader(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = [] #> 父類別處理 HTML 解析狀態，我們另外保留取到的文字片段。
+>>>
+    def handle_data(self, data):
+        self.parts.append(data) #> 原版會收進任何位置的文字，包括標題以外的內容。
+===
+        self.in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "h1":
+            self.in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "h1":
+            self.in_title = False
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.parts.append(data)
+<<<
+
+reader = Reader()
+reader.feed(input())
+reader.close()
+print("".join(reader.parts) or "NONE") #> 整份片段讀完才合併各次回呼的結果，空內容有固定標記。
+
+@@ PE18B|從連結屬性取得網址，還原相對路徑|一行含 a 標籤的簡單 HTML，href 僅含站內相對路徑或片段
+書目頁嵌在 /books/index.html，裡面同時有 ./new、../help 和 #top。你要擷取每個連結真正指向的位置，並決定同一頁不同段落要不要算成不同頁面。
+屬性不在文字事件裡|連結上的文字可能是「下一頁」，實際目標卻寫在 href 屬性。`handle_starttag` 收到標籤名稱和由名稱、值組成的清單，轉成字典後即可取得 href。對沒有 href 或空值的標籤，這份練習選擇略過。
+讓網址規則負責拼接|基準頁為 `https://example.org/books/index.html`，`urljoin` 能把 ../help 還原成根目錄的 /help，把 next 還原成 /books/next。`urldefrag` 可拆掉代表同一頁內位置的片段。如此 x#one 和 x#two 便會指向同一頁。
+! 字串直接相加容易得到 index.htmlnext 這種不正確的路徑。此處輸入限定為站內相對連結，結果只供顯示，不會發出請求。
+? 名為 next 的相對連結，搭配 /books/index.html 做基準，結果是哪個路徑？|/books/next|/books/index.htmlnext|/next|不以斜線開頭的相對檔名會取代基準網址最後一段，保留父目錄。
++ 解析相對網址後去除片段，重複目標只保留第一次，依順序印完整網址，沒有有效連結印 NONE。|每個 href 先經 urljoin，再取 urldefrag 回傳值的 url，最後穩定去重。|不同的相對寫法和不同片段都可能指向同一頁。先把表示方式統一，再比對完整目標，避免同一頁出現兩次。
+= <a href="x#one">A</a><a href="./x#two">B</a>|x#one ./x#two|https://example.org/books/x|<a href="../help">H</a>|../help|https://example.org/help|<a>empty</a>|NONE|NONE
+---
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urldefrag
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.refs = []
+
+    def handle_starttag(self, tag, attrs):
+        href = dict(attrs).get("href")
+        if tag == "a" and href:
+            self.refs.append(href) #> 檢查標籤名稱與屬性，畫面顯示的連結文字不一定是真正目標。
+
+page = Links()
+page.feed(input())
+page.close()
+base = "https://example.org/books/index.html" #> 指定文件原本所在的位置，整段程式只處理字串。
+>>>
+print(" ".join(page.refs) or "NONE") #> 先印原始屬性，便能與解析後的完整目標逐筆對照。
+===
+urls = [urldefrag(urljoin(base, ref)).url for ref in page.refs]
+print(" ".join(dict.fromkeys(urls)) or "NONE")
+
+@@ PE18C|按商品區塊擷取資料，保留缺值所在的那一列|簡化 HTML，每個 article 有唯一 id，最多一個 price 標籤，內容是整數或空白
+商店有三個商品，第二個沒有價格。若各抓一串品號和一串價格再 zip，第三個價格可能被錯放到第二個商品。你要讓每個欄位只屬於它自己的商品。
+把一筆紀錄的生命週期畫出來|遇到 article 時啟動一筆新紀錄，先把價格片段初始化為空。只有在這個 article 內的 price 標籤才接受文字。讀到結尾時，不論有沒有擷取到價格，都要交出一筆結果，之後清除狀態再讀下一張卡片。
+讓缺值和零元各有意義|`<price>0</price>` 表示免費，可以正常保留 0。完全沒有 price 或只有空白，才標記 NA。只在 article 結束時輸出一次，能讓每個 id 的位置和它的價格一起移動，不會被前一張卡片影響。
+! 本例使用自己定義的簡化標籤，假設 article 不會互相巢狀且結尾完整。若來源可能缺少結尾，必須另外設計未完成紀錄的處理與驗證。
+? A 有價格 5、B 缺價格、C 有價格 9，分開整理兩串再 zip 可能發生什麼事？|B 被錯配成 9，C 沒有列出|C 一定保留 9|zip 會自動插入缺值|zip 只按位置配對且預設遇到短序列就停止，不知道哪個商品原本缺資料。
++ 改成每張 article 都輸出 代號:價格，缺少或全空白時填 NA。各張卡片以空白分隔，保留零元。|在 handle_endtag 遇到 article 時一律 append，缺少價格時使用文字 NA。|空字串和字串 0 具有不同真假值。先 strip，再把沒有文字的結果替換成 NA，既可保留免費商品，也可保留原列數。
+= <article id="A"><price>5</price></article><article id="B"></article><article id="C"><price>9</price></article>|A:5 C:9|A:5 B:NA C:9|<article id="X"></article>|NONE|X:NA|<article id="Z"><price>0</price></article>|Z:0|Z:0
+---
+from html.parser import HTMLParser
+
+class Cards(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.key = None
+        self.reading = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            self.key = dict(attrs)["id"]
+            self.price = []
+        elif tag == "price" and self.key is not None:
+            self.reading = True #> 新商品開始時重建欄位，進入價格標籤才接收文字。
+
+    def handle_data(self, text):
+        if self.reading:
+            self.price.append(text)
+
+    def handle_endtag(self, tag):
+        if tag == "price":
+            self.reading = False
+        elif tag == "article":
+            value = "".join(self.price).strip() #> 等到一張卡片完全讀完，才對自己的所有價格片段做合併。
+>>>
+            if value:
+                self.rows.append(f"{self.key}:{value}") #> 這個版本只保存有價格的商品，缺值的列會被整筆略掉。
+===
+            self.rows.append(f"{self.key}:{value or 'NA'}")
+<<<
+            self.key = None
+
+parser = Cards()
+parser.feed(input())
+parser.close()
+print(" ".join(parser.rows) or "NONE") #> 直接輸出已經配好的紀錄，不用另外猜哪個價格屬於哪一個商品。
+
+@@ PE19A|以角色和名稱找按鈕，拒絕不明確的目標|每個元件為 角色:名稱，以空白隔開。角色可為 button 或 link
+自己的網頁多了一個「說明」按鈕，原本點第一顆按鈕的測試就跑錯地方。這堂用簡化的元件清單，觀察按出現次序定位和依照操作意圖定位有什麼差別。
+角色說明用途，名稱說明是哪一個|人看到的「新增」可能是連結，也可能是按鈕。Playwright 可用 `page.get_by_role("button", name="新增", exact=True)` 找符合角色與可及名稱的控制項。可及名稱是輔助技術用來辨認元件的名稱，可能由按鈕文字或標籤提供。
+要求目標唯一|清單 `button:說明 link:新增 button:新增` 的第 3 個才符合兩個條件。若零個符合，應清楚指出找不到。若有兩個，還需要縮小查找區域。這裡用事先列好的角色資料驗證定位規則，不會真的啟動瀏覽器。
+! 使用第一個匹配結果雖然能讓動作執行，卻可能遮住畫面裡有兩個同名控制項的問題。重複時先找能辨認的區域或表格列。
+? 頁上有一個名稱為新增的連結和一個名稱為新增的按鈕，如何只指定按鈕？|同時指定 button 角色和新增名稱|只找文字新增|只取所有元素第一個|名稱相同不代表角色相同，兩個條件一起使用才能描述本次要操作的控制項。
++ 找到唯一一個 button:新增 時印一開始算的位置。若沒有印 MISSING，若超過一個則印 MANY。|先收集所有同時符合角色和名稱的位置，再按清單長度分三種情況。|遍歷時保留原始頁面順序，不能從篩過的按鈕重新編號。多筆匹配時也不要默默選第一個。
+= button:說明 link:新增 button:新增|1|3|button:新增 button:新增|1|MANY|link:新增|MISSING|MISSING
+---
+controls = [word.split(":") for word in input().split()]
+>>>
+matches = [i for i, (role, name) in enumerate(controls, 1) if role == "button"] #> 原版只查角色，任何用途的按鈕都可能被選中。
+print(matches[0] if matches else "MISSING") #> 多筆符合時一律取第一筆，容易受到頁面順序影響。
+===
+matches = [i for i, (role, name) in enumerate(controls, 1)
+           if role == "button" and name == "新增"]
+if len(matches) == 1:
+    print(matches[0])
+else:
+    print("MANY" if matches else "MISSING")
+
+@@ PE19B|在指定列內定位，核對動作前的可用狀態|第一個詞是目標列，後接若干 列名:操作:狀態，狀態是 on 或 off
+每本書旁邊都有一個借閱按鈕。光是名稱相同還不足以選出正確的那一本。這次先找到指定書籍所在的列，再確認該列的控制項是否可以使用。
+查找範圍也是定位條件|Playwright 的定位器可以接續查找。假設某一列已經由穩定的識別資料選出，再寫 `row.get_by_role("button", name="借閱", exact=True)`，就只會在該列後代中查找。這裡用三欄資料模擬這個層級，假設每列至多一個借閱按鈕。
+找到和可以點擊不同|若目標列目前是 off，代表找到了按鈕但尚未可用。沒有該列或該列根本沒有借閱按鈕，則屬於找不到目標。真實瀏覽器點擊還會檢查可見、穩定和能接收事件等條件。本練習只抽出範圍和啟用狀態兩項。
+! 不要遇到目標停用就改點其他列中可點的按鈕。自動化最重要的是操作到預期的那筆資料，改變目標會改變工作本身。
+? A 可以借閱，B 的借閱按鈕停用。要求操作 B 時，應該回報什麼？|B 的按鈕尚未可用|改選 A|把 B 當成不存在|範圍已經指定 B，A 是否可用和本次任務無關。B 有控制項，只是狀態尚未允許操作。
++ 只在目標列找借閱。若啟用印該列代號，若停用印 DISABLED，若沒有借閱按鈕就印 MISSING。|定位需要同時符合列名和動作，找到後再分辨狀態。|先套用範圍，再決定控制項是否存在和是否可操作。用 for 的 else 可以把沒有找到目標的情況和停用分開。
+= B A:借閱:on B:借閱:on|A|B|B A:借閱:on B:借閱:off|A|DISABLED|C C:詳情:on|MISSING|MISSING
+---
+target, *items = input().split()
+controls = [item.split(":") for item in items] #> 先保留每個操作所屬的列，方便在同一份資料上比較定位條件。
+for row, action, state in controls:
+>>>
+    if action == "借閱" and state == "on":
+        print(row)
+        break #> 原版找第一個可用的借閱按鈕，完全沒有看指定的列名。
+===
+    if row == target and action == "借閱":
+        print(row if state == "on" else "DISABLED")
+        break
+<<<
+else:
+    print("MISSING") #> 搜尋走到結尾仍沒有目標，才會執行迴圈的 else。
+
+@@ PE19C|用狀態條件取代固定等待，區分逾時與失敗|最多觀察幾次的正整數，再接一串狀態。L 載入、R 完成、E 失敗
+測試固定等待兩秒，在快速機器上浪費時間，慢速機器卻可能還沒準備好。你將改用可重播的觀察序列，讓等待策略可以用輸入驗證，避免反覆猜秒數。
+先定義真正要等的結果|若需求是「儲存後出現成功訊息」，按鈕能點擊只代表動作可以開始。真實測試可在觸發操作後驗證狀態元件，例如 `expect(status).to_have_text("已儲存")`。這裡用 L、R、E 三種記號代表每次觀察到的畫面，沒有真的睡眠或嘗試操作其他網站。
+給等待設定上限|輸入 `4 LLRR`，第三次就已完成，應立刻返回。若是 `2 LLR`，完成落在上限之後，本次只能回報逾時。若看見明確失敗，繼續等待也無法把該次提交變成成功。三種結果需要各自的訊息。
+! 範例計算的是觀察次數，實際秒數要由計時機制或工具的 timeout 設定決定。真實測試還要避免把上一次操作留下的成功訊息誤認為本次結果。
+? 觀察序列 LER，上限為三次，遇到 E 應終止。結果應是什麼？|第二次觀察回報失敗|第三次觀察回報完成|第一筆仍在載入就逾時|E 在本題是明確的終止狀態，不能繼續向後搜尋一個看起來成功的片段。
++ 由第一筆開始，最多觀察指定次數。首見 R 印 READY 和次數，首見 E 印 ERROR 和次數，否則印 TIMEOUT 和已觀察筆數。|用切片限制最多讀到哪裡，再以 enumerate 從一開始計次。|檢查每一筆而非最後一筆，找到了就停止。若輸入比預算短也只能回報真正讀到的筆數，用切片的實際長度即可。
+= 4 LLRR|READY 4|READY 3|3 LER|READY 3|ERROR 2|2 LLR|TIMEOUT 2|TIMEOUT 2
+---
+budget, stream = input().split()
+samples = stream[:int(budget)] #> 只保留觀察預算以內的資料，之後才出現的成功不能計入。
+>>>
+last = samples[-1]
+print("READY" if last == "R" else "TIMEOUT", len(samples)) #> 固定等到最後只看一次，會錯過先前出現的失敗或提早完成。
+===
+for i, value in enumerate(samples, 1):
+    if value in "RE":
+        print("READY" if value == "R" else "ERROR", i)
+        break
+else:
+    print("TIMEOUT", len(samples))
+
+@@ PE20A|替每頁留下擷取紀錄，不讓空文字頁消失|用斜線分頁的擷取文字，底線代表空結果，內容不含斜線
+一本四頁的講義只有三頁擷取出文字。你要先讓報表保留四頁的對應關係，再找出需要人工檢查的頁面。這堂從 PDF 擷取後的文字開始，不需要上傳文件。
+分開看頁面和文字層|PDF 可能包含可選取文字、整頁掃描影像，或兩者混合。本機使用 pypdf 時可以依次讀 `reader.pages`，呼叫每一頁的 `extract_text()`。若頁面只有影像，通常需要另外做光學字元辨識，簡稱 OCR。沒有擷取到文字也可能是空白頁或編碼問題。
+先標原始頁碼再過濾|`Start/_/End` 代表第 1 和 3 頁有字，第 2 頁待查。若先刪除空字串再編號，End 就被當成第 2 頁，後續引用會整批錯位。用 `enumerate(..., 1)` 先記下在檔案中的頁次，它不一定等同頁面印刷的頁碼。
+! 文字擷取結果非空也不保證閱讀順序正確。多欄文件和表格可能有跳行問題；實務上要保留原頁與抽查紀錄。
+? 對空文字頁最保守的第一步是什麼？|保留原頁次並排入檢查|直接判定掃描頁|把後面頁次全部往前移|沒有文字只是一個觀察，還需要對照原始頁面才能判斷是不是掃描、空白或其他問題。
++ 依序印文件總頁數、可讀頁數、所有待查頁次。頁次用逗號分隔，沒有待查頁就印 OK。|用保留空字串的完整串列估算總頁數，逐頁取得空值位置。|缺頁清單和可讀數量必須來自同一組原始頁次。全部空白時保留完整頁數，不能因為沒有可讀資料就回報零頁。
+= Start/_/End|2|3 2 2|_/_|0|2 0 1,2|Intro/Text|2|2 2 OK
+---
+pages = ["" if v == "_" else v.strip() for v in input().split("/")]
+readable = sum(bool(text) for text in pages) #> 底線還原成空字串，其他頁去掉外側空白，總列數始終沒有改變。
+>>>
+print(readable) #> 單一可讀數字無法指出漏了哪幾頁，因此下一步要補回來源位置。
+===
+missing = [str(i) for i, text in enumerate(pages, 1) if not text]
+print(len(pages), readable, ",".join(missing) or "OK")
+
+@@ PE20B|用座標重建文字列，處理同一列的微小偏移|多個 x,y,文字 片段，以空格隔開。座標為整數，y 往下增加
+同一份表格的文字片段可能以奇怪的次序出現。一列的品名 y=10，數量 y=11，若逐點比對就會被拆成兩列。這堂用簡化的已正規化座標還原列和欄。
+先處理座標慣例|本題把原點放在左上，越往下 y 越大，越往右 x 越大。實際擷取文件時要確認頁面旋轉、單位與原點方向，再統一座標。有了共同基準便能先依 y 大小找出上方的列，接著在每列裡按 x 排出閱讀次序。
+替每列選穩定的錨點|以第一個片段的 y 當該列基準，和基準差距在 2 以內視為同列。若 y 依序為 10、12、14，前兩個可放一列，14 應該另開新列。若每次都和上一個片段比較，兩兩距離都是 2，可能一路接成一條長鏈。
+! 容許值 2 只屬於這個已正規化的範例。不同字級、頁面縮放或垂直文字都可能需要另一套規則，應該拿已標註頁面核對。
+? y 值 5、7、9，容許與列首相差 2。應分成幾列？|2|1|3|7 仍落在 5 到 7 的範圍內，但 9 距離基準 5 已超過兩個單位，必須開新列。
++ 把嚴格相同 y 的分列條件改成與本列第一筆相差至多 2。列內按 x 遞增，欄以逗號、列以斜線相接。|保留第一次建立該列時的 y，只有另開一列才更換基準。|排序之後 y 不會倒退，所以只需判斷是否超過基準加二。每列選完後仍須重排 x，才能還原左右欄方向。
+= 7,10,B 1,11,A 2,30,C|B/A/C|A,B/C|1,5,X 2,7,Y 3,9,Z|X/Y/Z|X,Y/Z|8,0,R 1,0,L|L,R|L,R
+---
+parts = []
+for item in input().split():
+    x, y, text = item.split(",")
+    parts.append((int(y), int(x), text)) #> 先放 y 再放 x，使用元組預設順序就能由上往下掃描。
+
+rows = []
+for y, x, text in sorted(parts):
+>>>
+    if not rows or y != anchor: #> 原版遇到任何高度差都開新列，輕微歪斜就會拆開同一筆資料。
+===
+    if not rows or y > anchor + 2:
+<<<
+        anchor = y
+        rows.append([])
+    rows[-1].append((x, text)) #> 只有另開一列才重設錨點，並將片段附到目前的最後一列。
+
+lines = [",".join(word for x, word in sorted(row)) for row in rows]
+print("/".join(lines)) #> 按各列內的水平座標重排，讓品名與數量恢復由左至右的次序。
+
+@@ PE20C|辨識重複頁首，避免誤刪正文中的相同詞|至少兩頁，每頁各行用逗號隔開，各頁以斜線分隔。每頁至少兩行
+多頁報告每頁可能都印一樣的標題。全文搜尋取代很快，卻可能把正文同樣的標題也移除。你要結合跨頁出現次數與頁內位置，讓清理規則更精確。
+把假設寫成規則|這份練習假設出現在至少三分之二頁面第一行的相同文字，是候選頁首。用 Counter 只統計每頁的第一行。若有 3 頁，至少出現在 2 頁才符合；若有 4 頁，至少需要 3 頁。用 `3 * count >= 2 * pages` 就不需要處理浮點數。
+保留其他位置的原文|`H,A/H,H/B,C` 中有兩頁以 H 開頭，因此第一、二頁開頭的 H 可被視為候選頁首。第二頁正文也有 H，它的角色不同，應留下。把「判斷哪些詞」和「哪些位置能移除」分開，才能在不動其他行的情況下處理。
+! 多份表格的第一列也可能剛好相同。這是需要抽查的啟發式規則，不能據此覆蓋原始文件。保留清理前後的頁次與差異，有助於回頭複查。
+? 四頁中只有兩頁以同一字串開頭，是否滿足三分之二門檻？|否，至少要三頁|是，兩頁就足夠|取決於頁面文字總長|分母是頁面數，兩頁只占一半，小於三分之二。門檻應向上取整。
++ 只移除符合門檻且在每頁第一行的候選頁首。正文保留原順序和原字串，仍用逗號分行、斜線分頁。|使用索引或 row[1:]，避免對整頁所有同名文字套過濾。|候選集合由統計決定，實際處理時只檢查 row[0]。不符合門檻的頁面連第一列都要保留。
+= H,A/H,H/B,C|A//B,C|A/H/B,C|Top,A/Top,B|A/B|A/B|X,A/Y,B|X,A/Y,B|X,A/Y,B
+---
+from collections import Counter
+
+pages = [part.split(",") for part in input().split("/")]
+counts = Counter(row[0] for row in pages)
+heads = {text for text, n in counts.items() if 3 * n >= 2 * len(pages)} #> 每頁只貢獻一個開頭，不能把正文相同詞的頻率也算進來。
+result = []
+for row in pages:
+>>>
+    clean = [line for line in row if line not in heads] #> 目前會把候選字串在正文的出現位置也一起刪去，形成資料遺失。
+===
+    clean = row[1:] if row[0] in heads else row
+<<<
+    result.append(",".join(clean))
+print("/".join(result)) #> 每頁都保留自己的位置，方便和原來的片段逐一比對。
+
+@@ PR07|整合專題，建立保留來源的報表匯入器|空格分隔的多筆 檔名,代碼,數量。欄位不含空格，數量欄可為壞資料
+多個部門交來銷售報表。你要讀出所有列，略過不合規的數量和重複匯入，並留下足夠資訊供同事回查。這次以每一份檔案都只有一筆同代碼資料為前提。
+先決定哪兩欄合起來代表一筆|檔名以小寫統一，代碼保持原始文字，所以 `A.csv,007,3` 和 `a.csv,007,3` 代表同一筆。若來自 B.csv，就可以再出現一次 007。用二元組當鍵，不能只拿代碼或只拿檔名去重。
+檢核順序也會改變結果|先驗證數量必須是正整數，再確認有沒有成功匯入過。第一次是錯誤資料，第二次補正就應該能成功。真正接納後才把鍵寫進 seen。失敗時以輸入序號記錄 BAD 或 DUP，讓人能回頭找到那一筆。
+! 本題把同一來源和代碼的第二筆都當重複。若業務允許同檔多次交易，就需要增加交易序號，否則合法數量也會被低估。
+? 第一筆 A.csv,7,x，第二筆 A.csv,7,2。依照本題規格第二筆應該如何處理？|接受並增加二|拒絕成重複|把兩筆都算成零|無效的第一筆沒有成功入帳，不應該先占住該來源和代碼的識別鍵。
++ 同一正規化檔名與原代碼只接受第一筆有效數量。印總數及異常清單，格式為 位置:BAD 或 位置:DUP，逗號分隔。全正常時印 OK。|在通過數量檢查之後建立組合鍵，檢查成功才加入集合並累加。|先篩掉有問題的資料，避免錯誤列占位。保留代碼文字以區分前導零，異常按讀入先後加入清單，才能按序核對來源。
+= A.csv,007,3 a.csv,007,3 B.csv,007,2|8 OK|5 2:DUP|a,7,x a,7,2 b,3,0|2 1:BAD,3:BAD|2 1:BAD,3:BAD|a,007,2 a,7,4|6 OK|6 OK
+& 先寫下來源識別規則，手算不同檔案、大小寫不同檔名與前導零代碼的預期結果。|用數量錯誤和重複混在一起的資料測試，確認無效列不會遮蔽下一筆正確資料。|交付程式、有效合計與含序號的異常報表。用交換順序的案例說明為什麼需要先決定保留第一或最後一筆。
+---
+import csv
+
+total, errors = 0, []
+seen = set()
+for i, row in enumerate(csv.reader(input().split()), 1):
+    source, code, raw = row
+    try:
+        qty = int(raw)
+        if qty < 1:
+            raise ValueError("not positive")
+    except ValueError:
+        errors.append(f"{i}:BAD")
+        continue #> 先處理無效數量，跳過後續動作，讓日後補正的資料仍可以被接納。
+>>>
+    total += qty #> 目前只要數量合法就會加進去，同一份檔案再次匯入就會重複計算。
+===
+    key = (source.lower(), code)
+    if key in seen:
+        errors.append(f"{i}:DUP")
+        continue
+    seen.add(key)
+    total += qty
+<<<
+
+print(total, ",".join(errors) or "OK") #> 讓合計和異常明細一起輸出，除了數值也能核對錯誤來源。

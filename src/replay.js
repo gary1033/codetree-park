@@ -2,15 +2,16 @@
 const PythonReplay=(()=>{
   function selector(s){
     return '<label class="walk-input"><span>'+esc(s.knob)+'</span><select data-walk-input>'+
-      s.inputs.map((input,i)=>'<option value="'+i+'">'+esc(input)+'</option>').join('')+'</select></label>'
+      s.inputs.map((input,i)=>'<option value="'+i+'">'+(s.showInput?'第 '+(i+1)+' 組':esc(input))+'</option>').join('')+'</select></label>'
   }
   function render(s,key){
-    const concurrent=['P15','P17','P18','PE09'].includes(key);
+    const concurrent=['P15','P16','P17','P18','PE09','PR08'].includes(key);
     return '<details class="replay" id="replay"><summary>'+ic('play',19)+'<span>逐步看變數怎麼變</span>'+
       '<small>點行號跳到那一步，也能一次走到下一次輸出</small></summary>'+
       '<div class="walk-panel"><div class="walk-controls">'+selector(s)+
       '<div class="walk-actions"><button data-walk-start>重頭看</button><button data-walk-prev>'+ic('back',15)+'上一步</button>'+
       '<button data-walk-next>下一步'+ic('arrow',15)+'</button><button data-walk-print>下一次輸出</button></div></div>'+
+      (s.showInput?'<div class="walk-case"><span>輸入</span><pre aria-live="polite"></pre></div>':'')+
       '<div class="walk-seek"><span></span><input type="range" min="0" step="1" value="0" aria-label="移到執行步驟"></div>'+
       '<div class="walk-grid"><div class="walk-code"><div class="walk-line" role="status"></div>'+
       '<pre tabindex="0" aria-label="範例程式，按行號跳到該行"><code></code></pre></div>'+
@@ -47,7 +48,7 @@ const PythonReplay=(()=>{
       slider.setAttribute('aria-valuetext',progress+(n?'，即將執行第 '+n+' 行':'，執行結束'));
       q('[data-walk-start]').disabled=q('[data-walk-prev]').disabled=!index;
       q('[data-walk-next]').disabled=index===rows.length-1;
-      q('[data-walk-print]').disabled=count===3;
+      q('[data-walk-print]').disabled=count>=s.cases[v].length;
       const at=positions.get(n);
       const visits=at?.length>1?' · 第 '+(at.indexOf(index)+1)+' 次停在這行':'';
       status.textContent=n?'下一行　'+n+visits:'執行結束';
@@ -80,6 +81,8 @@ const PythonReplay=(()=>{
       selectors.forEach(x=>x.value=String(next));
       if(next===v)return;
       v=next;index=0;rows=s.walks[v];
+      const example=q('.walk-case pre');
+      if(example)example.textContent=s.inputs[v];
       positions=new Map();
       const prior=new Map();
       previousByScope=rows.map(([line,scope,count,values],i)=>{
@@ -116,7 +119,8 @@ const PythonReplay=(()=>{
         set(hits.find(i=>i>index)??hits[0])
       }
     });
-    el.querySelector('[data-open-replay]').onclick=()=>{
+    const jump=el.querySelector('[data-open-replay]');
+    if(jump)jump.onclick=()=>{
       root.open=true;draw();
       q('summary').focus({preventScroll:true});
       root.scrollIntoView({block:'start'})

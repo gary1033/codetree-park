@@ -46,6 +46,11 @@ for name,d in tracks.items():
     classes = [p for p in valid if p.startswith(('week/','elective/'))]
     valid.update(p+'/run' for p in classes)
     if name=='python':
+        valid.update(('courses','terms','path/all'))
+        valid.update(route+'/'+land['id'] for route in ('courses','path','terms') for land in d['trails']['lands'])
+        for uid in d['coursebook']:
+            valid.add('path/'+uid)
+            valid.update('learn/'+uid+suffix for suffix in ('','/run','/task','/predict','/replay'))
         valid.update(p+'/replay' for p in classes)
         valid.update(p+'/fix' for p in classes)
         valid.update(p+'/project' for p in classes)

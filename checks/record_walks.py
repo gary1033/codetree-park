@@ -151,7 +151,7 @@ def record(key, source, expected):
         frames.clear()
     assert stdout.getvalue().splitlines() == expected, (key, stdout.getvalue(), expected)
     rows = trim(events)
-    assert rows[-1][:3] == [0, "主程式", 3], key
+    assert rows[-1][:3] == [0, "主程式", len(expected)], key
     return rows
 
 

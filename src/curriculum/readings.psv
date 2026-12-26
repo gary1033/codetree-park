@@ -1,0 +1,115 @@
+# 代號|閱讀重點|教學文件
+input|Python · 內建函式 input、int 和 print|https://docs.python.org/zh-tw/3.13/library/functions.html#input
+intro|Python · 數字、文字和串列|https://docs.python.org/zh-tw/3.13/tutorial/introduction.html
+flow|Python · 條件、迴圈和函式|https://docs.python.org/zh-tw/3.13/tutorial/controlflow.html
+lists|Python · 串列、元組、集合和字典|https://docs.python.org/zh-tw/3.13/tutorial/datastructures.html
+typ|Python · 內建型別和常用操作|https://docs.python.org/zh-tw/3.13/library/stdtypes.html
+func|Python · 定義函式與傳回值|https://docs.python.org/zh-tw/3.13/tutorial/controlflow.html#defining-functions
+scope|Python · 作用域和命名空間|https://docs.python.org/zh-tw/3.13/tutorial/classes.html#python-scopes-and-namespaces
+obj|Python · 類別、實例與方法|https://docs.python.org/zh-tw/3.13/tutorial/classes.html
+exc|Python · 錯誤與例外處理|https://docs.python.org/zh-tw/3.13/tutorial/errors.html
+csv|Python · CSV 讀寫、方言與欄位名稱|https://docs.python.org/zh-tw/3.13/library/csv.html
+io|Python · 格式化字串和檔案|https://docs.python.org/zh-tw/3.13/tutorial/inputoutput.html
+it|Python · itertools 迭代器工具|https://docs.python.org/zh-tw/3.13/library/itertools.html
+mod|Python · 模組、套件及匯入|https://docs.python.org/zh-tw/3.13/tutorial/modules.html
+math|Python · 數學函式與整數平方根|https://docs.python.org/zh-tw/3.13/library/math.html
+test|Python · unittest 測試案例與清理|https://docs.python.org/zh-tw/3.13/library/unittest.html
+data|Python · 資料類別與欄位|https://docs.python.org/zh-tw/3.13/library/dataclasses.html
+sort|Python · 多層排序與排序穩定性|https://docs.python.org/zh-tw/3.13/howto/sorting.html
+closures|Python · 函式式程式設計與產生器|https://docs.python.org/zh-tw/3.13/howto/functional.html
+arg|Python · 命令列選項與子命令|https://docs.python.org/zh-tw/3.13/library/argparse.html
+toml|Python · 解析 TOML 設定檔|https://docs.python.org/zh-tw/3.13/library/tomllib.html
+bisect|Python · 二分搜尋的左右界|https://docs.python.org/zh-tw/3.13/library/bisect.html
+heap|Python · 最小堆與優先佇列|https://docs.python.org/zh-tw/3.13/library/heapq.html
+collections|Python · Counter、defaultdict 和 deque|https://docs.python.org/zh-tw/3.13/library/collections.html
+fn|Python · 快取與包裝函式|https://docs.python.org/zh-tw/3.13/library/functools.html
+context|Python · 以 contextlib 管理資源|https://docs.python.org/zh-tw/3.13/library/contextlib.html
+types|Python · 型別提示與泛型|https://docs.python.org/zh-tw/3.13/library/typing.html
+property|Python · property 與屬性存取|https://docs.python.org/zh-tw/3.13/library/functions.html#property
+ast|Python · 語法樹、節點走訪與轉換|https://docs.python.org/zh-tw/3.13/library/ast.html
+mock|Python · 呼叫紀錄和模擬回覆|https://docs.python.org/zh-tw/3.13/library/unittest.mock.html
+th|Python · 執行緒、鎖、事件與屏障|https://docs.python.org/zh-tw/3.13/library/threading.html
+jobs|Python · 取得和取消背景工作結果|https://docs.python.org/zh-tw/3.13/library/concurrent.futures.html
+task|Python · 協程、任務和任務群組|https://docs.python.org/zh-tw/3.13/library/asyncio-task.html
+que|Python · 非同步佇列|https://docs.python.org/zh-tw/3.13/library/asyncio-queue.html
+sema|Python · asyncio 的鎖、事件和信號量|https://docs.python.org/zh-tw/3.13/library/asyncio-sync.html
+urls|Python · 拆解網址與查詢參數|https://docs.python.org/zh-tw/3.13/library/urllib.parse.html
+sql|Python · sqlite3 參數與交易|https://docs.python.org/zh-tw/3.13/library/sqlite3.html
+path|Python · 路徑成分和純路徑操作|https://docs.python.org/zh-tw/3.13/library/pathlib.html
+zip|Python · ZIP 檔案和中繼資料|https://docs.python.org/zh-tw/3.13/library/zipfile.html
+textio|Python · 文字串流與二進位串流|https://docs.python.org/zh-tw/3.13/library/io.html
+stats|Python · 平均數、中位數與變異數|https://docs.python.org/zh-tw/3.13/library/statistics.html
+rnd|Python · 亂數物件與狀態|https://docs.python.org/zh-tw/3.13/library/random.html
+float|Python · 浮點表示與捨入誤差|https://docs.python.org/zh-tw/3.13/tutorial/floatingpoint.html
+unicode|Python · Unicode 碼位與 UTF-8 編碼|https://docs.python.org/zh-tw/3.13/howto/unicode.html
+json|Python · JSON 編碼、解碼與型別|https://docs.python.org/zh-tw/3.13/library/json.html
+
+prefix|USACO Guide · 一維前綴和與區間查詢|https://usaco.guide/silver/prefix-sums
+bag|CP-Algorithms · 背包問題與狀態轉移|https://cp-algorithms.com/dynamic_programming/knapsack.html
+bfs|CP-Algorithms · 廣度優先搜尋與路徑重建|https://cp-algorithms.com/graph/breadth-first-search.html
+dijkstra|CP-Algorithms · Dijkstra 演算法與鬆弛|https://cp-algorithms.com/graph/dijkstra.html
+greedy|USACO Guide · 貪心法、排序和活動排程|https://usaco.guide/silver/greedy-sorting
+interval|pandas · 區間交集與開閉端點|https://pandas.pydata.org/docs/reference/api/pandas.Interval.overlaps.html
+matrix|GitHub Actions · 測試環境矩陣|https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+http|MDN · HTTP 回應狀態碼|https://developer.mozilla.org/zh-TW/docs/Web/HTTP/Reference/Status
+method|MDN · HTTP 請求方法|https://developer.mozilla.org/zh-TW/docs/Web/HTTP/Reference/Methods
+idem|MDN · HTTP 冪等性|https://developer.mozilla.org/en-US/docs/Glossary/Idempotent
+select|SQLite · 查詢、連接、分組與排序|https://sqlite.org/lang_select.html
+savepoint|SQLite · 儲存點與局部回復|https://sqlite.org/lang_savepoint.html
+wait|Playwright · 自動等待與可操作條件|https://playwright.dev/python/docs/actionability
+memory|Python · 記憶體檢視 memoryview|https://docs.python.org/3.13/library/stdtypes.html#memory-views
+graph|Python · 圖的拓樸排序與相依性|https://docs.python.org/zh-tw/3.13/library/graphlib.html
+
+builtin|Python · divmod 及其他內建函式|https://docs.python.org/zh-tw/3.13/library/functions.html#divmod
+bucket|AWS · 令牌桶的持續速率與突發容量|https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
+missing|pandas · 缺值的辨認與處理方式|https://pandas.pydata.org/docs/user_guide/missing_data.html
+mad|SciPy · 中位數絕對偏差|https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.median_abs_deviation.html
+avg|NumPy · 加權平均的權重和分母|https://numpy.org/doc/stable/reference/generated/numpy.average.html
+std|NumPy · 標準差和自由度|https://numpy.org/doc/stable/reference/generated/numpy.std.html
+haversine|scikit-learn · 球面距離與座標順序|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.haversine_distances.html
+bar|Matplotlib · 長條圖的分類與高度|https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.bar.html
+layer|Docker · 快取失效與建置順序|https://docs.docker.com/build/cache/invalidation/
+deploy|Kubernetes · 滾動更新與副本數量|https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+label|Prometheus · 指標名稱與標籤基數|https://prometheus.io/docs/practices/naming/
+water|Apache Flink · 事件時間與浮水位|https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/
+beam|Apache Beam · 資料轉換與合併操作|https://beam.apache.org/documentation/programming-guide/
+
+dot|NumPy · 內積的定義和維度|https://numpy.org/doc/stable/reference/generated/numpy.dot.html
+derivative|SciPy · 用有限差分估計導數與誤差|https://docs.scipy.org/doc/scipy/reference/generated/scipy.differentiate.derivative.html
+timecv|scikit-learn · 依時間向前切分，保留間隔|https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html
+mae|scikit-learn · 平均絕對誤差|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.mean_absolute_error.html
+base|scikit-learn · 建立簡單的分類基準|https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html
+loo|scikit-learn · 每次只留一筆的驗證|https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneOut.html
+group|scikit-learn · 群組不重疊的交叉驗證|https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html
+prec|scikit-learn · 精確率、召回率與 F 分數|https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_fscore_support.html
+cut|scikit-learn · 分類分數的決策門檻|https://scikit-learn.org/stable/modules/classification_threshold.html
+grid|scikit-learn · 搜尋候選參數與選擇準則|https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html
+qlearn|PyTorch · 折扣回報與動作價值的更新|https://docs.pytorch.org/tutorials/intermediate/reinforcement_q_learning.html
+relu|PyTorch · ReLU 的輸入與輸出|https://docs.pytorch.org/docs/2.16/generated/torch.nn.ReLU.html
+attn|PyTorch · 縮放內積注意力與因果遮罩|https://docs.pytorch.org/docs/2.16/generated/torch.nn.functional.scaled_dot_product_attention.html
+blobs|SciPy · 標記連通區域和指定鄰接結構|https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.label.html
+bpe|Hugging Face · 位元組對編碼的訓練與合併|https://huggingface.co/learn/llm-course/chapter6/5
+close|NumPy · 數值接近的條件與容許誤差|https://numpy.org/doc/stable/reference/generated/numpy.isclose.html
+argmax|NumPy · 取得最大值所在的索引|https://numpy.org/doc/stable/reference/generated/numpy.argmax.html
+idf|scikit-learn · TF-IDF 的權重與平滑設定|https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfTransformer.html
+fusion|Elasticsearch · 倒數排名融合的計分過程|https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion
+generate|Hugging Face · 文字生成和取樣參數|https://huggingface.co/docs/transformers/en/main_classes/text_generation
+softmax|SciPy · 將多個分數化為機率|https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.softmax.html
+hann|SciPy · Hann 窗的定義與頻率響應|https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.hann.html
+
+res|Python · 套件內資源的存取|https://docs.python.org/zh-tw/3.13/library/importlib.resources.html
+archive|Reproducible Builds · 封存檔欄位與固定排序|https://reproducible-builds.org/docs/archives/
+timing|Python · 重複計時與環境干擾|https://docs.python.org/zh-tw/3.13/library/timeit.html
+corr|SciPy · 多維陣列的互相關運算|https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.correlate.html
+quant|ONNX Runtime · 模型量化及精度比較|https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
+interp|NumPy · 一維線性插值|https://numpy.org/doc/stable/reference/generated/numpy.interp.html
+codec|Python · 分段編解碼和內部狀態|https://docs.python.org/zh-tw/3.13/library/codecs.html
+
+ngram|NLTK · 用相鄰的詞估計機率並生成文字|https://www.nltk.org/api/nltk.lm.html
+toi|Box2D · 掃過的形狀與首次碰撞時間|https://box2d.org/documentation/md_collision.html
+pct|NumPy · 百分位數與取值方法|https://numpy.org/doc/stable/reference/generated/numpy.percentile.html
+frametime|Pygame · 時鐘與毫秒間隔|https://www.pygame.org/docs/ref/time.html
+qos|ROS 2 · 發布、訂閱和服務品質策略|https://design.ros2.org/articles/qos.html
+queue|Python · 同步佇列與容量限制|https://docs.python.org/zh-tw/3.13/library/queue.html
+
+lag|scikit-learn · 用過去特徵預測時間序列|https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html

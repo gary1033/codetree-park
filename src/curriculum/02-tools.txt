@@ -1,0 +1,347 @@
+@@ P07A|拆開輸入、計算和輸出，讓函式可以重用|一行整數，代表每日觀測值，至少一個
+一個工具既要在終端機顯示平均值，也要把同一個數值標到圖上。第一步是讓計算不必知道使用者從哪裡輸入，以及最後要畫圖或印文字。
+辨認三種責任|把字串切成數字是解析，把一串數字變成一個數字是計算，決定小數位數是呈現。讓 `average` 只接收非空數列並回傳數值，測試就可以直接呼叫 `average([2, 4])`，不需要假裝有人在鍵盤前。
+算完才決定顯示精度|輸入 `1 2 4`，總和是 7，除以 3 得到約 2.333。格式 `:.1f` 要求用小數點後一位呈現，產生字串 2.3。原本的數值仍可參加下一次計算。若將 format 塞進計算函式，下一個使用者要先解析字串才能乘法。
+! 空數列的平均沒有定義。正式工具可以在入口回報缺少資料，直接回傳 0 會讓「沒有紀錄」和「確實量到零」無法區分。
+? 想測試平均函式，哪個寫法能隔離終端機的行為？|直接傳入數列並比對回傳值|把答案印出後用眼睛看|在函式裡用 input 取得資料|參數和回傳值構成可獨立檢查的界面，測試無須控制輸入裝置。
++ 另寫 spread 函式回傳最大值減最小值，保留平均值，最後同一行印平均值與整數全距。|重用 values，單一觀測值的最大與最小相同。|全距和平均互不依賴，兩個函式都只讀取數列。把兩個結果放在 print 的不同參數，中間自然會有空格。
+= 1 2 4|2.3|2.3 3|-4 2|-1.0|-1.0 6|9|9.0|9.0 0
+---
+def average(values):
+    return sum(values) / len(values) #> 計算層只使用參數，不會主動讀取或顯示資料。
+
+values = [int(item) for item in input().split()]
+mean = average(values) #> 先讀取一整行並解析，接著把整理好的數列交給函式。
+>>>
+print(f"{mean:.1f}") #> 直到輸出才指定保留幾位小數，計算沒有被截斷。
+===
+def spread(values):
+    return max(values) - min(values)
+
+print(f"{mean:.1f}", spread(values))
+
+@@ P07B|用資料類別表達一筆商品的規則|商品代號、非負整數單價、正整數件數，用空白分隔
+三個欄位塞進串列後，程式裡到處都是索引 1 和 2。你要建立能說出每個欄位意義的商品紀錄，讓小計公式也有固定的家。
+從藍圖建立實例|類別定義可以有哪些欄位與行為，實例是照這份定義建立的一筆具體資料。`@dataclass` 會依型別註記產生初始化等方法。`Line("A", 40, 3)` 建立一筆紀錄，之後用 `line.qty` 讀出數量，不必記索引。
+讓方法使用自己的欄位|呼叫 `line.subtotal()` 時，Python 把這筆 line 傳給第一個參數 self。單價 40 乘上數量 3 就是 120。`frozen=True` 可以阻止一般的欄位重新賦值，適合這種需要保留當下單價的紀錄。
+! `price: int` 是型別註記，執行時不會自動把輸入字串轉成整數。凍結欄位也不會使欄位裡的可變物件一起凍結。
+? 對兩筆不同紀錄呼叫 subtotal，方法裡的 self 指向誰？|正在呼叫該方法的實例|永遠是第一筆資料|dataclass 模組|方法透過傳入的實例讀取資料，才有辦法讓同一份公式計算不同商品。
++ 新增 payable 方法，件數滿 3 件時折抵一件單價，只折一次。印出商品代號與應付金額。|保留 subtotal 原本意義，在新方法內再決定要扣多少。|每筆訂單達門檻只減一次單價。讓 payable 呼叫 subtotal，未來調整原價計算方式只需改一處。
+= A 40 3|A 120|A 80|M 15 2|M 30|M 30|T 8 7|T 56|T 48
+---
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Line:
+    code: str
+    price: int
+    qty: int #> 類別宣告一筆明細的形狀，三個欄位都必須在建立時提供。
+
+    def subtotal(self):
+        return self.price * self.qty #> 每次都從收到的實例取出這一筆的單價與件數。
+>>>
+
+sku, price, count = input().split()
+line = Line(sku, int(price), int(count))
+print(line.code, line.subtotal()) #> 建立實例前轉換數值，最後把輸出格式留在類別外面。
+===
+
+    def payable(self):
+        discount = self.price if self.qty >= 3 else 0
+        return self.subtotal() - discount
+
+sku, price, count = input().split()
+line = Line(sku, int(price), int(count))
+print(line.code, line.payable())
+
+@@ P07C|用依賴注入替換資料去向，讓報表可以單獨測試|一行至少一個整數，代表各次工作耗時
+報表本來只寫入檔案，現在希望測試能直接觀察它產生的每一行。這次把「把文字送去哪裡」交給呼叫者決定，日後就能換掉檔案的寫入方式。
+先約定最小介面|依賴是函式完成工作時需要的外部能力。這裡只要求 `emit(text)` 接收一段字串。呼叫者把這個能力傳進 report，稱為依賴注入。函式裡不用知道 emit 是檔案寫入器、畫面顯示器，還是串列的 append 方法。
+把副作用收集起來|傳入 `lines.append` 時沒有括號，代表把方法本身送進去。第一次 emit 會加入 `n=3`，第二次加入 `sum=14`。測試可以比對完整串列，正式執行才選擇用換行或逗號串起來。若改傳 print，每次呼叫便即時輸出。
+! 若把 `lines.append("x")` 當參數，傳出去的是該次呼叫的回傳值 None。report 之後試著呼叫它，會得到 TypeError。
+? 要把輸出改成逐行顯示而不改 report，應該傳入什麼？|print 本身|print() 的結果|字串 "print"|函式物件可以延後呼叫。字串只是文字，呼叫結果也未必能再次被呼叫。
++ 在 report 外寫一個只保留 sum 那一行的接收函式，最後只印 sum 欄位。保留原本的 report。|接收函式應接受單一文字，判斷開頭後才 append。|用一個轉接函式實作相同的呼叫方式。過濾條件留在外側，就能讓其他使用者繼續收到完整報表。
+= 4 8 2|n=3,sum=14|sum=14|0|n=1,sum=0|sum=0|10 9|n=2,sum=19|sum=19
+---
+def report(values, emit):
+    emit(f"n={len(values)}")
+    emit(f"sum={sum(values)}") #> 每個欄位只發送一次，欄位順序也是介面的一部分。
+
+values = list(map(int, input().split()))
+lines = [] #> 建立可供檢查的收件匣，避免必須實際開檔。
+>>>
+report(values, lines.append) #> 把方法當參數交出去，由 report 決定何時呼叫。
+===
+def totals_only(text):
+    if text.startswith("sum="):
+        lines.append(text)
+
+report(values, totals_only)
+<<<
+print(",".join(lines)) #> 用固定分隔符顯示收件匣，可用相同測資檢查過濾前後的差別。
+
+@@ P08A|挑選排序鍵，保留同分資料的原始次序|以空白分隔的名字，至少一個
+櫃檯想把短名字先印在票根上，同樣長度要維持原本報到順序。你會練習區分「要搬動的資料」以及「拿來比較的數值」。
+把比較依據交給 sorted|`sorted(names, key=len)` 會算出每個名字的長度當排序鍵，由小排到大，再回傳重新排列的名字。它不會把結果變成一串長度。原始串列仍保留舊順序，方便之後對照。
+用相同鍵檢查穩定性|`Bo May Li` 的長度依序為 2、3、2，於是結果為 Bo、Li、May。相同鍵的 Bo 和 Li 保留原次序，這種性質叫穩定排序。若另加姓名字典序當第二個鍵，同長度的人就可能換位置。
+! `key=len(names)` 會先取得整份名單的長度，交給 sorted 的只剩整數。排序需要一個能接收每一項的函式。
+? 輸入 Zoe Ann Jo，依名字長度遞增排序後的結果為何？|Jo Zoe Ann|Jo Ann Zoe|Ann Jo Zoe|Zoe 和 Ann 長度都為三，穩定排序保留先報到的 Zoe 在前。
++ 改成名字越長越先印，同長度仍依輸入順序。輸出以空格分隔。|找 sorted 的反向參數，注意不要把整個結果反轉。|reverse=True 保有穩定性。若先做遞增排序，再把結果整體反向，同長度的名字也會一起顛倒。
+= Bo May Li|Bo Li May|May Bo Li|Zoe Ann Jo|Jo Zoe Ann|Zoe Ann Jo|西 東 南|西 東 南|西 東 南
+---
+names = input().split() #> 依空白拆成一個個完整名字，保留讀入順序。
+>>>
+ordered = sorted(names, key=len) #> 每個名字各用 len 取得一個鍵，依照鍵的大小決定位置。
+===
+ordered = sorted(names, key=len, reverse=True)
+<<<
+print(*ordered) #> 星號把串列拆成多個參數，print 預設用空格連起來。
+
+@@ P08B|組合多欄排名，指定每一欄的方向|若干組 姓名:分數，分數為整數，姓名不含冒號或空格
+選手先比分數，同分再依代號字典序。你要讓第一個條件從大排到小，第二個條件從小排到大，並保持輸出只含代號。
+元組按欄位逐一比較|`(-score, name)` 建立兩欄的元組。比較時先看第一欄，只有相同才看第二欄。分數 90 轉為 -90，比 -70 小，因此一般的遞增排序便會把高分者排在前面。
+從一筆資料推導整體名次|輸入 `B:90 A:90 C:70`，前兩個鍵是 `(-90, "B")` 和 `(-90, "A")`。第一欄相同時 A 排在 B 前，C 雖然代號較大，真正讓它排第三的是分數。鍵函式回傳的欄位順序就是規則優先順序。
+! 直接對 `(score, name)` 設定 reverse=True，兩個欄位都會反向，同分時 Z 會跑到 A 前面。先用刻意同分的案例查方向。
+? 第一順位是姓名、第二順位才是高分優先，應回傳哪個鍵？|name, -score|-score, name|score, name|元組先比較姓名，只有姓名相同時才以取負後的數字決定高分在前。
++ 把排名改成先看分數與 80 的距離，越接近越前，同距離時分數高者優先，最後比較姓名遞增。|先用 abs 計算與目標差多少，鍵要有三欄。|第一欄是非負距離，第二欄用負分數解決兩側同距離，第三欄保留代號。80 本身距離零，必然先於其他分數。
+= B:90 A:90 C:70|A B C|A B C|K:100 J:81 M:80|K J M|M J K|Y:77 X:83 P:88|P X Y|X Y P
+---
+rows = []
+for item in input().split():
+    name, raw = item.split(":")
+    rows.append((name, int(raw))) #> 把每一筆文字變成一組代號與數字分數，避免按字串比較。
+
+def ranking(row):
+    name, score = row
+>>>
+    return -score, name #> 較高分得到較小的第一欄，只有同分才比較名字。
+===
+    return abs(score - 80), -score, name
+<<<
+
+ordered = sorted(rows, key=ranking)
+print(*(name for name, score in ordered)) #> 排名保留整列，直到輸出時才取出名字。
+
+@@ P08C|建立策略表，讓新報表透過註冊加入|第一個詞為模式 low、high、mid 或其他字，後接一個以上整數
+報表工具已經有最低值和最高值兩種統計。現在要多一種統計，未來可能還會繼續加。你會把模式名稱和計算函式配在一起，避免新增選項就得改整段流程。
+讓函式遵守同一份約定|把所有策略設計成「接收非空整數串列，回傳一個數值」。`min`、`max` 都能接受這種呼叫方式。字典把文字鍵對到函式物件，主流程先依名稱取得函式，接著只呼叫一次。
+把錯誤和合法結果分開|使用 `get` 查未知模式會得到 None，這代表查不到策略。合法的執行結果可以是 0，所以要在呼叫之前判斷策略是否存在。需要新統計時只要增加一個函式，再把它登記進字典。
+! 不要把 `min(values)` 放入策略表。這會在建立表格時立即計算，即使使用者選的是其他模式，也已經付出成本。
+? 若要加入一個需要額外參數的函式，最容易維持介面的方法為何？|包成只收數列的函式並在裡面提供設定|讓每種模式自行讀取鍵盤|把所有結果都轉成文字再計算|用包裝函式預先決定額外參數，就可以保持主流程呼叫方式固定。
++ 在策略表增加 mid，先排序後取靠左的中位值。偶數筆取中間兩個之中較小者。保留其他模式行為。|零起算的中央偏左位置是 (筆數減一) 整除二。|長度 4 時取索引 1，長度 5 時取索引 2。先排序才有大小關係，mid 仍然符合只收一份串列的約定。
+= mid 9 2 5 1|UNKNOWN|2|high 0 -7|0|0|avg 1 4|UNKNOWN|UNKNOWN
+---
+mode, *raw = input().split()
+values = list(map(int, raw)) #> 第一個詞指定動作，其他詞全部轉為待計算的數字。
+>>>
+operations = {"low": min, "high": max} #> 字典存函式本身，建立時還未計算任何統計值。
+===
+def middle(items):
+    ordered = sorted(items)
+    return ordered[(len(ordered) - 1) // 2]
+
+operations = {"low": min, "high": max, "mid": middle}
+<<<
+action = operations.get(mode)
+print("UNKNOWN" if action is None else action(values)) #> 只有確定找到處理函式後才進行呼叫，未知模式有固定回應。
+
+@@ P09A|從模組取用工具，分清名稱空間|一個非負整數，代表可以鋪設的方磚總數
+要把方磚鋪成最大正方形，想找一個邊長，平方後仍不超過磚數。Python 已經提供整數平方根，這堂練習如何在模組中正確找到它。
+用模組名稱指明來源|模組是一組可以匯入的名稱。`import math` 讓目前程式能用 math 這個名字指向數學模組。接著 `math.isqrt` 會查詢模組的屬性。若用 `from math import isqrt`，當前範圍就能直接寫 `isqrt(n)`，但也要留意名稱是否重複。
+用完全平方數做夾擠|共有 27 塊磚，5 的平方為 25，6 的平方為 36，因此邊長只能取 5。`isqrt` 在非負整數上會直接給出符合條件的最大整數。這條路徑不必先把很大的數轉成浮點數，也不必自己試每個邊長。
+! 取最接近的整數可能向上取整。以 15 塊為例，四捨五入會得到 4，實際鋪設卻需要 16 塊，已經超出庫存。
+? 只寫 import math 之後，如何取 8 的整數平方根？|math.isqrt(8)|isqrt(8)|8.isqrt()|import 在目前範圍建立的是模組名稱，函式仍放在模組的名稱空間。
++ 改用 from math import isqrt，印出最大正方形邊長和未使用的磚數，以空白分隔。|剩餘磚數要扣掉的是面積，也就是邊長乘以自身。|直接匯入函式後使用短名稱。記住原本的 n，以 n 減去最大正方形使用量，恰為平方數時餘量為零。
+= 27|5|5 2|15|3|3 6|0|0|0 0
+---
+>>>
+import math #> 先綁定模組名稱，讓接下來的程式知道工具的來源。
+
+n = int(input())
+side = math.isqrt(n) #> 取得不會用掉過多方磚的最大整數邊長。
+print(side) #> 目前只交付邊長，還沒有回報用完剩下幾塊。
+===
+from math import isqrt
+
+n = int(input())
+side = isqrt(n)
+print(side, n - side * side)
+
+@@ P09B|看見模組快取，分清兩個名字和兩份物件|兩個模組名稱，限定 math、json、csv、statistics
+工具的兩個功能各自匯入相同模組。你想知道這樣會不會產生兩份獨立的狀態。這堂透過物件身分與標準模組快取來觀察。
+一次匯入留下什麼|`import_module("csv")` 接收文字名稱，回傳找到的模組物件。在同一個直譯器裡，一般匯入會先檢查 `sys.modules`。若名字已經對應到一個載入完成的模組，通常直接重用該物件。變數 a 和 b 只是接收結果的名字。
+用 is 做身分檢查|輸入 `json json`，兩個變數都指向快取裡的 json，`a is b` 為 True。若第二個名稱改成 math，就會得到不同模組。用 `__name__` 能查出模組在這次匯入中的名稱，比較的是物件身分，不靠物件的文字外觀。
+! 不同執行程序有各自的模組狀態。本網站每次執行都從新程序開始，請在一次執行裡完成兩次匯入。這堂只允許固定的標準模組。
+? 把同一模組分別命名為 a 和 b，是否因此建立新的模組物件？|正常重複匯入會共用原物件|每個變數都複製整個模組|只有兩個名字一樣才共用|一般匯入依模組名稱查詢快取，接收物件時用哪個變數名稱並不影響查詢。
++ 印出兩次匯入的模組名稱，最後再印兩者是否各自與 sys.modules 對應的項目相同。三個欄位用空格隔開。|先分別用 left 和 right 查快取，兩個身分條件以 and 串起。|不同模組可以同時各自存在快取。兩者彼此相同和兩者各自命中自己的快取，是不同的問題。
+= json json|True|json json True|csv math|False|csv math True|statistics statistics|True|statistics statistics True
+---
+from importlib import import_module
+import sys
+
+left, right = input().split()
+allowed = {"math", "json", "csv", "statistics"}
+if not {left, right} <= allowed:
+    raise ValueError("unknown module") #> 先檢查輸入是否在這堂課固定的選項內。
+
+a = import_module(left)
+b = import_module(right) #> 在同一個程序裡依序查找兩次，讓快取能被觀察。
+>>>
+print(a is b) #> is 在這裡問兩個名稱是否指向同一個模組。
+===
+both = a is sys.modules[left] and b is sys.modules[right]
+print(a.__name__, b.__name__, both)
+
+@@ P09C|用 TOML 檢查套件入口與可支援版本|所需最低次版本、執行環境次版本、入口，入口格式為模組:函式
+把工具交付給同學之前，先讀懂 pyproject.toml 裡的兩個欄位。這堂會解析一份記憶體內的設定，判斷指定的 Python 3 環境是否符合專案宣告的最低需求。
+從區段走到欄位|TOML 的 `[project]` 標出區段，`[project.scripts]` 在其中再放一份命令對照表。`tomllib.loads` 把文字轉成巢狀字典。`report = "park.cli:main"` 表示安裝工具要建立名為 report 的命令，它將呼叫 park.cli 裡的 main。
+明確限定可比較的版本|本題只處理形如 `>=3.10` 的下限，且兩邊都是 Python 3。去掉固定前綴後，把 10 與 9 當整數比較，3.9 應判為不符。正式套件還有上限、排除版號和預發行版本等規則，不能用這個簡化比較器概括。
+! 宣告入口不會自動產生對應的 Python 檔案。這裡只讀設定，不會安裝或呼叫套件。正式發佈要在乾淨環境實際安裝後測命令。
+? 為什麼不要把版本 3.10 直接轉成浮點數？|末尾零會失去版本欄位的意義|Python 沒有浮點數|所有版本號都只能逐字排序|次版本 10 是一個完整的整數欄位，浮點數 3.10 和 3.1 的值相同。
++ 若環境符合下限，印出入口模組與函式，用空格分隔。否則印 NEED 和所需版本，例如 NEED 3.10。|從 project 的 scripts 取得 report 字串，以冒號分成兩段。|先判斷版本，再解析可用入口。未達需求時應回報設定的下限，避免把當前版本誤當成所需版本。
+= 10 9 park.cli:main|NO|NEED 3.10|11 11 run:start|OK|run start|9 13 app.report:run|OK|app.report run
+---
+import tomllib
+
+low, current, target = input().split()
+text = f'[project]\nrequires-python = ">=3.{low}"\n'
+text += f'[project.scripts]\nreport = "{target}"\n' #> 兩個區段放入同一段 TOML，本例只用合法入口名稱。
+project = tomllib.loads(text)["project"]
+required = int(project["requires-python"].removeprefix(">=3.")) #> 只在題目已限定為固定前綴的條件下擷取次版本。
+>>>
+print("OK" if int(current) >= required else "NO") #> 在同一主版本內比較兩個整數，保留下限也能使用的語意。
+===
+if int(current) >= required:
+    module, function = project["scripts"]["report"].split(":")
+    print(module, function)
+else:
+    print("NEED", f"3.{required}")
+
+@@ P10A|用 argparse 讀取位置參數與旗標|一個名字，可在最後加 --loud 或 --twice
+希望同一支工具可以印出 Hello Lin，也能應要求改成全大寫。要讓程式知道哪些字是資料，哪些字在改變行為，可以先定義命令列介面。
+把命令拆成詞|一般終端機會先把一行命令拆成參數，Python 程式再從命令列取得這些詞。這裡用 `input().split()` 模擬沒有引號的簡單情形，把結果主動傳給 `parse_args`，便能在網頁裡多次改變選項。
+名稱與開關的差別|`name` 是位置參數，沒有額外標記。`--loud` 是旗標，使用 `action="store_true"` 後，出現代表 True，省略代表 False。解析器回傳的物件把結果分別放在 `args.name` 和 `args.loud`，字串的組合放在解析之後。
+! 本例的 split 不理解引號，姓名只允許一個詞。想測試真實程式可以在本機讓 parse_args 不帶參數，直接讀取命令列。
+? 如果使用者只輸入 Mia，args.loud 會是什麼？|False|文字 Mia|True|store_true 旗標預設為關閉，只有選項有出現才會切換為 True。
++ 讓已解析的 --twice 旗標生效，指定時輸出兩行相同的問候。和 --loud 同時使用時，兩行都要大寫。|大寫轉換做完後，依旗標決定要印幾次。|先決定文字內容，再決定重複次數，兩個選項彼此獨立。用迴圈逐次 print，自動保留行與行的分隔。
+= Lin --twice|Hello Lin|Hello Lin\nHello Lin|Bo --loud --twice|HELLO BO|HELLO BO\nHELLO BO|Kai|Hello Kai|Hello Kai
+---
+import argparse
+
+parser = argparse.ArgumentParser(prog="hello")
+parser.add_argument("name")
+parser.add_argument("--loud", action="store_true")
+parser.add_argument("--twice", action="store_true") #> 先說明命令接受哪些資料和旗標，此時還沒有處理輸入。
+args = parser.parse_args(input().split())
+message = f"Hello {args.name}"
+if args.loud:
+    message = message.upper() #> 只在 loud 開啟時轉成大寫，原本的問候格式可以共用。
+>>>
+print(message) #> 範例先印一次，twice 已可辨認但還沒有接到輸出行為。
+===
+for i in range(2 if args.twice else 1):
+    print(message)
+
+@@ P10B|替數字選項設定預設值和可接受範圍|一串整數，可附加 --top 正整數及 --unique
+實作排行榜命令，沒有指定時顯示前兩名，有指定時只印指定筆數。學會把參數的合法性和排序工作分開，錯誤就能在計算之前說清楚。
+把一個詞轉成合法數量|`type` 可接受轉換函式。positive 先呼叫 int，接著檢查至少為 1。數字可轉型卻不符合條件時拋出 `ArgumentTypeError`，讓解析器提供參數名稱與錯誤訊息。沒有 --top 時，預設使用整數 2。
+先排序才知道哪幾筆最大|`nargs="+"` 允許一個以上的位置參數。輸入 `7 9 9 5 --top 3` 時，排序後是 9、9、7、5，切片 `[:3]` 只拿前三筆。若指定的數量超過項目總數，切片會取到結尾，不會產生多餘的名次。
+! 負數用在切片可能有合法但出乎意料的結果，例如 `[:-1]` 會拿掉最後一項。因此不要把 --top 的有效性留給切片處理。
+? 只輸入 4 9 3 且沒有選項時，輸出為何？|9 4|4 9|9 4 3|先由大到小排列，沒有明示數量時使用兩筆的預設值。
++ 啟用 --unique 時只計不同分數，再取指定筆數。省略此旗標時保留重複分數。|去重的時機要比取前幾名早，否則新名單可能過短。|先依旗標決定使用集合或完整串列，之後重新排序。集合不替你保證大小次序，不能直接拿來輸出。
+= 7 9 9 5 --top 3 --unique|9 9 7|9 7 5|5 5 2|5 5|5 5|4 4 --unique|4 4|4
+---
+from argparse import ArgumentParser, ArgumentTypeError
+
+def positive(text):
+    n = int(text)
+    if n < 1:
+        raise ArgumentTypeError("top must be positive")
+    return n #> 自訂轉換同時檢查門檻，後續計算可以相信 top 已經合法。
+
+p = ArgumentParser(prog="rank")
+p.add_argument("scores", type=int, nargs="+")
+p.add_argument("--top", type=positive, default=2)
+p.add_argument("--unique", action="store_true")
+args = p.parse_args(input().split()) #> 將位置參數收集成整數串列，選項各自存入不同屬性。
+>>>
+ranked = sorted(args.scores, reverse=True) #> 排序只決定大小次序，此時仍保留所有重複分數。
+===
+values = set(args.scores) if args.unique else args.scores
+ranked = sorted(values, reverse=True)
+<<<
+print(*ranked[:args.top]) #> 取出要求的筆數並用空白分隔，無須自行補齊數量。
+
+@@ P10C|用子命令分派工作，分離資料輸出和結束狀態|sum 或 mean，後接零個以上整數
+同一套工具要支援加總和平均。自動執行時，呼叫者還想知道究竟是「答案為零」或「根本算不出來」。你將練習建立子命令並明確回報狀態。
+選完命令再找處理函式|`add_subparsers` 讓每個動作有自己的解析設定。`set_defaults` 把選中的函式放在 handler 欄位，之後 `args.handler(args.values)` 就能執行對應動作。要加入新品項，可以在指令表登記另一個同介面的函式。
+先約定沒有資料的行為|空數列的總和可定為 0，平均則沒有定義。範例以文字 EMPTY 表示後者。實際命令列工具常把資料寫到標準輸出，診斷寫到標準錯誤，另用結束碼通知呼叫者。本課將狀態碼也印在畫面上，方便用測資比較。
+! 成功得到零的情況不能用 `if not value` 判成錯誤。這裡用 None 代表缺值，成功的 0 和 0.0 都應保留。
+? 若輸入 mean -2 2，應該如何表示這項工作？|成功，結果為 0.0|沒有輸入資料|缺少子命令|輸入包含兩筆數字，平均有定義。值剛好為零不能用來推斷資料不存在。
++ 改成先印狀態再印結果。成功為 0，沒有平均值為 2 且結果顯示 EMPTY。兩個欄位相隔一格。|用 is None 判斷，再選擇一組狀態和結果。|狀態 2 是這個練習自行約定的回報。真正要回傳程序狀態時，需在入口以 SystemExit 傳出，這裡只印出供核對。
+= mean|EMPTY|2 EMPTY|mean -2 2|0.0|0 0.0|sum|0|0 0
+---
+import argparse
+
+def mean(items):
+    return sum(items) / len(items) if items else None #> 讓空資料得到明確的缺值訊號，不與零混在一起。
+
+tool = argparse.ArgumentParser(prog="numbers")
+commands = tool.add_subparsers(required=True)
+for name, action in [("mean", mean), ("sum", sum)]:
+    sub = commands.add_parser(name)
+    sub.add_argument("values", type=int, nargs="*")
+    sub.set_defaults(handler=action) #> 各個命令用相同欄位儲存不同的處理函式。
+
+args = tool.parse_args(input().split())
+value = args.handler(args.values) #> 被選到的子命令決定要執行哪個函式。
+>>>
+print("EMPTY" if value is None else value) #> 先觀察只有結果的版本，接著加入機器能判讀的狀態。
+===
+if value is None:
+    print(2, "EMPTY")
+else:
+    print(0, value)
+
+@@ PR02|整合專題，完成可切換格式的耗時報表工具|一個以上非負整數毫秒，可附加 --min 門檻及 --format csv 或 text
+監測工具需要從一批工作耗時中留下慢的項目，回報筆數和最大值。請把命令選項、不可變摘要與格式化分開，讓後續增加格式時不會碰到統計規則。
+先約定摘要的內容|資料類別 Report 只有 count 和 peak。前者可以為零，後者用 None 表示沒有符合資料。`max(values, default=None)` 在輸入為空時能給出這個結果。輸入 `4 8 6 --min 6` 保留 8 和 6，因此筆數 2，最高 8。
+格式只處理已算出的結果|同一份摘要可以切換成 `count=2 peak=8` 或 `2,8`。用字典選擇輸出函式，兩種格式都先約定空值寫作 NA。這裡的 CSV 欄位都是整數或固定文字，若支援含逗號的名稱，請換成 csv.writer 處理引號。
+! 觀測時間真的可以是零。若寫成 `r.peak or "NA"`，會把有效的零改成缺值。務必用只含零的測資驗收。
+? 下次要增加另一種呈現方式，哪一層應該不必改？|整理計數與最大值的函式|命令列允許的選項|格式對應表|輸出格式會影響選項和格式函式，摘要的統計規則不受顯示方式影響。
++ 讓 --format csv 輸出兩個用逗號分隔的欄位，順序是筆數、最大值，不要標題。text 保持舊格式。|新增 csv_line 並用函式表選擇輸出，共用缺值轉換函式。|保留 collect 和 text_line。字典把同一份 Report 交給指定函式，從測資確認空集合、恰好達標、零值三種行為。
+= 4 8 6 --min 6 --format csv|count=2 peak=8|2,8|1 2 --min 4 --format csv|count=0 peak=NA|0,NA|0 --format text|count=1 peak=0|count=1 peak=0
+& 先直接傳入數列與門檻測 collect，至少涵蓋未達門檻、等於門檻和多筆達標。|以同一份 Report 分別測試兩個格式函式，驗證空值與零的差異。|交付可執行程式和一份命令範例。下載到本機後讓 parse_args() 讀真正的命令列，並試用 --help。
+---
+import argparse
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Report:
+    count: int
+    peak: int | None
+
+def collect(values, limit):
+    kept = [v for v in values if v >= limit]
+    return Report(len(kept), max(kept, default=None)) #> 先定義資料結構，統計函式只產生摘要，不知道命令列長相。
+
+def peak_text(r):
+    return "NA" if r.peak is None else str(r.peak)
+
+def text_line(r):
+    return f"count={r.count} peak={peak_text(r)}" #> 顯示規則只需要知道 Report 的欄位，沒有再次統計。
+
+p = argparse.ArgumentParser(prog="times")
+p.add_argument("values", type=int, nargs="+")
+p.add_argument("--min", type=int, default=0)
+p.add_argument("--format", choices=("text", "csv"), default="text")
+args = p.parse_args(input().split())
+report = collect(args.values, args.min) #> 解析選項後一次算好摘要，兩種輸出方式都使用同一物件。
+>>>
+print(text_line(report)) #> 先核對文字版，待完成格式選擇就能交給其他程式讀取。
+===
+def csv_line(r):
+    return f"{r.count},{peak_text(r)}"
+
+formats = {"text": text_line, "csv": csv_line}
+print(formats[args.format](report))

@@ -1,0 +1,187 @@
+@@ P23A|分辨工作目錄與套件位置，替每種路徑找對起點|啟動目錄、套件目錄、資料參數，以空白分開。前兩者是絕對 POSIX 路徑，資料參數為相對路徑、絕對路徑或 -
+在程式所在目錄裡執行一切正常，換到另一個資料夾就找不到內附範例。先把路徑和資料的擁有者連起來，再決定該相對於哪個位置解讀。
+同一個字串可以指向不同檔案|啟動目錄是使用者執行命令時所在的位置，套件目錄是程式本身的位置。假設啟動目錄是 `/work`，套件放在 `/app/report`。使用者指定 `day.csv` 時，通常希望開 `/work/day.csv`。程式內附的 `sample.csv` 則應該跟著套件走。
+用純路徑先驗證規則|`PurePosixPath` 能在不同作業系統上演練以斜線分隔的路徑，不會實際開啟檔案。使用斜線運算子接上相對元件時會保留起點，接上完整絕對路徑時會改採新的根。這樣能把輸入解析與真正的檔案操作分開測試。
+! 若套件裝在壓縮檔中，內附資源甚至不一定有實體目錄。此題先以已知套件路徑示範選擇起點，下一堂改用能讀取非實體檔案的資源介面。
+? 啟動目錄是 /tmp，套件位於 /opt/pkg，使用者明確輸入 log.txt，應該從哪裡取用？|/tmp/log.txt|/opt/pkg/log.txt|/log.txt|明確指定的相對檔名屬於呼叫端，依約定從它的啟動目錄開始解析。
++ 當資料參數為 - 時選套件下的 data/sample.csv。其他輸入依啟動目錄解讀，已是絕對路徑的輸入應保留。印最後的路徑。|分開處理內附資料和使用者輸入，讓 PurePosixPath 負責路徑組合。|不要把所有檔案都固定在套件目錄。有明確路徑時遵從使用者指定，只有預設範例才跟著套件位置走。
+= /work /opt/pkg -|/work/data/sample.csv|/opt/pkg/data/sample.csv|/tmp /opt/pkg day.csv|/tmp/day.csv|/tmp/day.csv|/home /app /data/in.txt|/data/in.txt|/data/in.txt
+---
+from pathlib import PurePosixPath
+cwd, package, user = input().split()
+work, root = PurePosixPath(cwd), PurePosixPath(package) #> 用兩個名稱表達不同起點，這一步不會讀寫電腦上的任何檔案。
+>>>
+source = work / ("data/sample.csv" if user == "-" else user) #> 不論誰提供資料都從工作目錄找，換地方執行時預設範例就會失聯。
+===
+source = root / "data" / "sample.csv" if user == "-" else work / user
+<<<
+print(source) #> 只輸出解析結果，可以先測試路徑規則再接到實際讀檔流程。
+
+@@ P23B|從記憶體壓縮檔讀取資源，讓讀取函式只依賴所需介面|欲取得的資源名，接一組以上 名稱:整數,整數 的資源。名稱唯一、只含英文字母，數字至少一個
+發布套件後，資源可能存在壓縮檔中。若讀取函式只接受硬碟上的路徑字串，就得先把所有內容解出來。這堂直接在記憶體建一個小壓縮檔，讓同一個讀取步驟能在封裝內工作。
+改問物件能做什麼|`zipfile.Path` 能以 `joinpath` 尋找壓縮檔中的成員，並提供 `is_file`、`read_text`。如果分析函式只需要讀文字，就可以接收具備這些操作的物件。正式套件可以從 `importlib.resources.files` 取得資源根，再逐層找同一份資料。
+先確認存在，再依格式解析|在壓縮檔寫入 `pkg/data/a.txt`，內容為 3、5、8 三個逗號分隔的數。讀取時先取得 pkg 底下的 data，再查 a.txt，指定 UTF-8 解碼，接著交給純數值函式計算總和。缺少檔案和內容加起來等於零是兩種不同的結果。
+! 資源所屬的壓縮檔必須仍在開啟期間。少數工具只接受實體路徑時，可在套件中使用 `importlib.resources.as_file` 的上下文取得暫時路徑，不要把它當作永遠存在的位置保存。
+? 函式只需要讀 UTF-8 文字，下列哪種依賴能同時處理目錄檔案與壓縮成員？|提供 read_text 的資源物件|硬寫固定安裝位置|靠工作目錄裡的同名檔案|兩種來源都能提供讀取文字的操作，分析函式不必知道實際存放介質。
++ 從 pkg/data 找指定名稱的 txt，找不到印 MISSING。找到時直接從資源物件讀出逗號分隔的整數，印筆數與總和。|在壓縮檔仍開啟時建立 zipfile.Path，先用 is_file 確認目標。|只檢查指定成員，不要在沒有命中的情況改讀第一份資料。讀到零仍要保留真實筆數。
+= a a:3,5,8 b:7|2|3 16|z b:0|1|MISSING|b a:7 b:0,-2,2|2|3 0
+---
+from io import BytesIO
+from zipfile import ZipFile, Path
+name, *files = input().split()
+buffer = BytesIO()
+with ZipFile(buffer, "w") as archive:
+    for item in files:
+        key, values = item.split(":")
+        archive.writestr(f"pkg/data/{key}.txt", values) #> 將測試資料放到記憶體中的套件目錄，不用建立臨時實體檔案。
+with ZipFile(buffer) as archive:
+>>>
+    print(len(archive.namelist())) #> 成員總數只能證明有東西被打包，無法確認指定資源存在且內容可讀。
+===
+    entry = Path(archive).joinpath("pkg", "data", name + ".txt")
+    if not entry.is_file():
+        print("MISSING")
+    else:
+        numbers = list(map(int, entry.read_text(encoding="utf-8").split(",")))
+        print(len(numbers), sum(numbers))
+
+@@ P23C|建立可重現的發布檔，控制檔案順序和時間戳|兩組套件清單，以空白分組，每組由逗號分隔的 檔名:年份:內容 組成。檔名唯一，年份介於 1980 到 2099，名稱與內容只含英數
+同一組原始檔打包兩次，使用者看到的內容一樣，檔案位元組卻不同。想檢查發布流程能否重現，先找出壓縮格式還保存了哪些和程式內容無關的資訊。
+相同內容可以有不同容器表示|ZIP 不只保存每份檔案的內容，也保存寫入順序、時間戳和屬性。假設第一次先放 a 再放 b，第二次順序相反，兩個目錄中的檔名和內容相同，但資料段與目錄記錄的排列已經不同。來源修改時間也會跟著影響結果。
+讓不屬於產品的變數固定|此題先依檔名排序，再用 `ZipInfo` 明確指定相同日期、來源系統和檔案權限，採用不壓縮的儲存方式，隔離壓縮器差異。最後比較整個記憶體緩衝區。若內容真的不同，這些正規化不應該把差異消掉。
+! 固定時間與順序只處理這個示範封裝。實際 Python wheel 還要考慮建置工具、相依版本、產生的中繼資料和平台差異。二進位相等與功能驗收也應分開報告。
+? 只把檔案清單排序，仍保留各自最後修改時間，相同內容一定得到相同 ZIP 嗎？|不一定，時間紀錄仍會改變|一定，排序後必然相同|只要檔案很小就相同|壓縮格式的時間欄位也是檔案的一部分，內容相同仍可留下不同位元組。
++ 依檔名排序，所有成員固定使用 2000 年 1 月 1 日零時。比較兩份封裝的完整位元組，相同印 SAME，不同印 DIFF。|建立 ZipInfo 前排序並替換日期，不能直接略過內容比較。|只有非產品的時間與順序可以固定。第三組改動實際內容，仍應被完整位元組比對抓到。
+= b:2020:x,a:2021:y a:2022:y,b:2023:x|DIFF|SAME|x:2001:one x:2001:one|SAME|SAME|a:2020:one a:2020:two|DIFF|DIFF
+---
+from io import BytesIO
+from zipfile import ZipFile, ZipInfo
+def pack(group):
+    buf = BytesIO()
+    files = [item.split(":") for item in group.split(",")]
+    with ZipFile(buf, "w") as z:
+>>>
+        for name, year, data in files:
+            meta = ZipInfo(name, (int(year), 1, 1, 0, 0, 0)) #> 沿用輸入順序與來源年份，即使內容一樣也可能產生不同封裝。
+===
+        for name, year, data in sorted(files):
+            meta = ZipInfo(name, (2000, 1, 1, 0, 0, 0))
+<<<
+            meta.create_system = 3
+            meta.external_attr = 0o100644 << 16
+            z.writestr(meta, data) #> 一致設定檔案屬性，並保留真正要交付的資料內容。
+    return buf.getvalue()
+
+first, second = map(pack, input().split())
+print("SAME" if first == second else "DIFF") #> 在同一執行環境下直接比較成品的每一個位元組。
+
+@@ P24A|將 JSON 報告分成穩定內容與每次都會變的紀錄|兩份以空白分隔的緊湊 JSON 物件，各自含整數 count、total、ms，欄位順序不限
+第一次執行花 18 毫秒，第二次花 21 毫秒。如果把整份報告當文字比較，即使統計結果相同也會標記成失敗。先寫下哪些項目描述計算結果，哪些項目本來就會變動。
+格式一致和內容一致各問一件事|JSON 物件的鍵順序不同，解析成字典後仍可能表示同一份資料。耗時 ms 是這次執行的附加資訊，筆數 count、總和 total 才是需要重現的結果。使用 `json.loads` 先把字串轉為值，再依規格挑選要檢查的欄位。
+讓比較規則可以審查|將固定欄位明列成一個序列，逐欄比較，最後輸出不同的欄名。若兩邊總和相同但筆數不同，仍然需要報告。耗時沒有納入內容比較，仍應另外保存，供後面的效能實驗使用。
+! 不能為了讓報告一致，就在看到差異後任意增加忽略欄位。缺少必要欄位、欄位型別不符或重複鍵也應有個別檢查，本小題先約定輸入格式有效。
+? 兩份報告只有 ms 不同，依這次的結果規格應怎麼處理？|內容相同，耗時另外分析|整份結果一定失敗|把所有數字都忽略|固定結果只包含筆數和總和，耗時另有自己的分析流程，仍然需要保存。
++ 解析兩份 JSON，只比較 count 和 total。依該順序列出不相同的欄名，若這兩欄都相同印 SAME。|使用清單保留固定欄位的順序，字典讀值時不需要依賴 JSON 的鍵排列。|逐欄檢查能指出精確的差異，不能只比較兩個數的加總。時間與鍵順序改變時，輸出仍應為 SAME。
+= {"count":2,"total":7,"ms":18} {"ms":21,"total":7,"count":2}|DIFF|SAME|{"count":1,"total":3,"ms":1} {"count":1,"total":9,"ms":1}|DIFF|total|{"count":0,"total":0,"ms":2} {"count":0,"total":0,"ms":2}|SAME|SAME
+---
+import json
+first, second = input().split() #> 使用兩份不含空格的報告文字，鍵的排列可能來自不同版本的輸出工具。
+>>>
+print("SAME" if first == second else "DIFF") #> 文字逐字相等會連同欄位順序與每次都可能改變的執行時間一起比較。
+===
+a, b = json.loads(first), json.loads(second)
+diff = [key for key in ("count", "total") if a[key] != b[key]]
+print(" ".join(diff) or "SAME")
+
+@@ P24B|依識別碼檢查遺漏、重複和內容改變|兩份以空白分隔的結果，每份用逗號分隔多筆 代號:整數值。第一份代號唯一，第二份允許重複，代號為單一大寫字母
+報告列數一樣、總和一樣，仍可能有一列被複製，另一列整個消失。這堂先檢查資料身份，再檢查每個身份底下的內容，讓差異表能指引你回到真正出錯的紀錄。
+字典會把重複項目藏起來|把第二份資料直接轉成字典，若 A 先出現 3、後來出現 4，舊值就會被覆蓋。先以每個代號對應一列清單，才能看見它出現幾次。只有在剛好一筆且原來也存在時才適合做一對一的內容比較。
+先分類再輸出|原本 A:2、B:2，新版 A:2、A:2。總和和列數全部相同，對照鍵集合卻會發現 B 遺漏、A 重複。這裡將新增、遺漏、重複、值不同分開登記。新出現的代號若也重複，可以同時觸發兩種問題。
+! 本題約定代號穩定。如果每次執行都重新發流水號，排序後的位置不能替代真實識別欄。應以來源中能唯一辨認資料的鍵作為跨次比對依據。
+? 第二份報告 A:2、A:3 直接轉成一般字典，哪一項資訊會遺失？|第一筆 A 的值和重複事實|所有 A 的值|第二筆 A 的值|同一鍵再被設定時會以後面的值覆蓋前面的值，字典中只剩一項。
++ 印遺漏、新增、重複、值改變的代號清單，四欄以空格分隔。各欄升冪連寫，空欄印 -。重複代號不再列入值改變。|用字典保存新版每個代號的所有值。用鍵的差集取前兩項，再走訪對應清單。|先處理身份和唯一性，最後只比較具有唯一新版值的共同鍵。不能用最後一筆替重複的鍵推斷唯一結果。
+= A:2,B:2 A:2,A:2|SAME|B - A -|A:1,B:2 B:3,C:4|DIFF|A C - B|A:0,Z:3 Z:3,A:0|SAME|- - - -
+---
+from collections import defaultdict
+def read(group):
+    return [(k, int(v)) for k, v in (t.split(":") for t in group.split(","))]
+
+original, current = map(read, input().split()) #> 保留完整清單，讓第二份資料中的重複代號仍然可以被看見。
+>>>
+def summary(rows):
+    return len(rows), sum(v for k, v in rows)
+print("SAME" if summary(original) == summary(current) else "DIFF") #> 總筆數和總和相同只能通過兩項摘要檢查，仍可能漏列或重複。
+===
+old = dict(original)
+new = defaultdict(list)
+for key, value in current:
+    new[key].append(value)
+missing = old.keys() - new.keys()
+added = new.keys() - old.keys()
+repeated = [k for k in new if len(new[k]) > 1]
+changed = [k for k in old.keys() & new.keys() if len(new[k]) == 1 and old[k] != new[k][0]]
+print(*("".join(sorted(group)) or "-" for group in (missing, added, repeated, changed)))
+
+@@ P24C|先驗結果再談速度，保留成對量測與失敗次數|多個同輸入的對照實驗，每組為 舊耗時:新耗時:舊答案:新答案，耗時皆為正整數，答案為不含空白和冒號的字串
+把查詢時間由一秒變成十毫秒很吸引人，但如果是因為程式漏算了一整段資料，就不能算成功的最佳化。先驗證每一輪的答案，再選擇要怎麼描述速度差距。
+固定同一筆工作做比較|在相同輸入上以舊版耗時除以新版耗時，得到倍速。200 毫秒縮短到 100 毫秒是兩倍，反過來就是 0.5 倍。先逐筆算比值再取中位數，描述典型的配對倍率。直接將全部耗時相加再求比則偏重耗時較大的工作。
+錯誤結果必須另外揭露|若一輪新版答錯，那個很短的耗時不能當作完成相同工作的比較數據。本題保留失敗筆數，並把整體狀態標示為 FAIL。仍可對通過的配對提供描述性中位數，但不能用它宣稱整個版本已經通過驗收。
+! 真正基準測試還要固定輸入、環境、快取和暖機政策，交替量測多輪。效能剖析工具能協助找到時間花在哪裡，帶有剖析額外成本的數字要和正式計時分開。
+? 有一輪答案不符，另外兩輪都快兩倍，能直接宣布版本符合本題的正確性門檻嗎？|不能，有未通過的結果|可以，只要中位數超過一|可以，只要正確輪數過半|效能只描述相同工作，任何答案不一致都需要獨立追查，不能以速度抵銷。
++ 依序印 PASS 或 FAIL、答案不一致的筆數、相同答案配對的中位倍速，保留兩位小數並接 x。沒有可比資料印 NA。|用兩個集合或計數分開保存可比倍率和錯誤筆數，呼叫 median 前先確認非空。|奇數筆取中央，偶數筆取中間兩筆的平均。只要有答案不同就標示 FAIL，即使其他配對的中位倍率很高也不例外。
+= 200:100:A:A 50:1:B:X 60:40:C:C|2.00x|FAIL 1 1.75x|10:20:a:a 12:6:b:b|1.25x|PASS 0 1.25x|100:2:x:y|50.00x|FAIL 1 NA
+---
+from statistics import median
+runs = [p.split(":") for p in input().split()]
+ratios = []
+for old, new, a, b in runs:
+>>>
+    ratios.append(int(old) / int(new)) #> 這裡連沒有完成相同工作的耗時都納入了，錯誤版本可能看起來特別快。
+print(f"{median(ratios):.2f}x") #> 摘要數字沒有附帶失敗資訊，讀者無從知道有哪些結果不一致。
+===
+    if a == b:
+        ratios.append(int(old) / int(new))
+failed = len(runs) - len(ratios)
+speed = f"{median(ratios):.2f}x" if ratios else "NA"
+print("FAIL" if failed else "PASS", failed, speed)
+
+@@ PR18|畢業專題，交付可重播的分析工具與驗收報告|工具版本及以空白分隔的 測試代號:輸入數列:預期加總。輸入數列用逗號分隔整數，空數列寫 -，代號可重複
+把一個簡單分析函式做成可以交給別人複查的成品。你會建立一個記憶體 ZIP，裝入版本、測試輸入與預期結果，再從封裝讀回，重新計算並回報通過數、重複識別碼和錯誤答案。
+保存能重算的資料|一份只有成功字樣的報告，無法讓下一位使用者重現計算。這裡以 JSON 清單保存每個測試的 ID、原始整數陣列和預期總和。將清單寫入 ZIP 後關閉寫入端，再重新開啟讀取，確保驗收實際使用交付內容。空陣列的加總依本題規格為零。
+把身份檢查放在結果檢查前|如果案例 A 出現兩次，不知道應以哪一筆為準。規格將 A 視為一個失敗代號，兩筆都不算通過。其他唯一代號再逐筆重算總和。如果 B 的預期為 7 但實測 8，就另列 B 失敗。報告的分母是不同代號數，方便從結果反查原始資料。
+! 這份小型驗收器檢查的是封裝內容能讀回、代號唯一、計算符合提供的預期值。它沒有證明預期答案本身正確，也沒有驗證在每個作業系統都能安裝。提交正式專題時，還要提供獨立算例與乾淨環境的安裝紀錄。
+? 兩筆同名測試都得到正確總和，依交付規格該怎麼算？|該代號失敗一次|通過兩次|只保留最後一次並通過|重複的識別碼使結果無法唯一追溯，先處理身份問題，再談個別答案。
++ 從讀回的報告檢查每一個不同的案例代號。重複或答案錯誤都列為失敗。依序印版本、通過數/不同代號數、失敗代號升冪逗號串，皆通過印 PASS。|用 Counter 數代號，再以集合收集不合格者。分母與失敗數都以不同代號計算。|全部判定只使用重新讀出的 JSON。識別碼重複時即使每次都算對仍須報告，最後以唯一代號數扣除失敗代號數得到通過數。
+= v1 A:1,2:3 B:-:0|v1 2/2|v1 2/2 PASS|v2 A:1:1 A:2:2 C:3:8|v2 2/3|v2 0/2 A,C|v3 X:-:7 Y:0,-2:-2|v3 1/2|v3 1/2 X
+& 建立一份含正常、空輸入、負數與錯誤預期的測試清單，附手算結果。|封裝後從全新的讀取動作重算，證明報告不依賴原本記憶體裡的案例清單。|將任一大區的專題函式替換進來，提交版本、使用說明、測試報告及一份失敗後修正再驗的紀錄。
+---
+from collections import Counter
+from io import BytesIO
+from zipfile import ZipFile
+import json
+
+def analyze(values):
+    return sum(values) #> 分析核心只接收一般數列，讓同一套交付流程可以換成其他題目的函式。
+
+version, *cases = input().split()
+rows = []
+for case in cases:
+    key, data, expected = case.split(":")
+    values = [] if data == "-" else list(map(int, data.split(",")))
+    rows.append([key, values, int(expected)]) #> 將輸入和參考答案一併保存，暫時不要用字典覆蓋重複代號。
+package = BytesIO()
+with ZipFile(package, "w") as z:
+    z.writestr("tests.json", json.dumps({"version": version, "cases": rows}))
+with ZipFile(package) as z:
+    report = json.loads(z.read("tests.json")) #> 寫入完成後重新打開成品，接下來只使用交付檔內真正讀到的內容。
+
+records = report["cases"]
+>>>
+passed = sum(analyze(xs) == expected for name, xs, expected in records)
+print(report["version"], f"{passed}/{len(records)}") #> 只逐列檢查加總，會把同一代號重複列為多個已完成的案例。
+===
+counts = Counter(name for name, xs, expected in records)
+bad = {name for name, xs, expected in records
+       if counts[name] != 1 or analyze(xs) != expected}
+passed = len(counts) - len(bad)
+print(report["version"], f"{passed}/{len(counts)}", ",".join(sorted(bad)) or "PASS")

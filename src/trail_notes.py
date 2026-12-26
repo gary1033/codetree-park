@@ -146,7 +146,8 @@ def install_addenda(tracks, regions_only=False):
     new=({k:v for d in tracks.values() for k,v in regional_files(d).items()}
          if regions_only else addenda(tracks))
     assert all(expected[k]==v for k,v in new.items())
-    if not all((DEST/name).is_file() for name in expected if name not in new):
+    from coursebook import FOLDER
+    if not all((DEST/name).is_file() for name in expected if name not in new and not name.startswith(FOLDER+'/')):
         raise RuntimeError('Install the original course first.')
     for name in new:
         path=DEST/name

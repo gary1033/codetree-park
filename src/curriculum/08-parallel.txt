@@ -1,0 +1,625 @@
+@@ P15A|提交第一份背景工作，用 Future 取回結果|一行一個整數，代表要交給工作池處理的數值
+想把一件計算交給另一個執行緒，主程式要怎麼取回答案？從一個只有一位工作者的執行緒池開始，分清提交工作、拿到憑據和讀回結果這三個時刻。
+把函式和引數分開交出去|`ThreadPoolExecutor` 管理可重用的工作執行緒。`pool.submit(square, n)` 交出函式物件和要傳入的引數。submit 回傳 Future，代表一份工作將來的結果。它不是平方數本身，不能直接拿來加減。
+讀取結果也可能需要等待|`job.result()` 會在結果尚未完成時等待，完成後交出回傳值。若工作拋出例外，呼叫 result 的人就會看到該例外。離開工作池的 with 區塊時會整理資源並等候已提交工作結束。本例驗證控制流程，不用微小的平方計算推估加速。
+! `submit(square(n))` 會先在目前執行緒算完平方，再試圖把整數當作工作函式。提交時要傳 square，讓工作者在收到任務後才呼叫它。
+? 哪個動作會取得已提交工作真正算出的數值？|job.result()|建立 pool|把 job 轉成字串|Future 是工作狀態與結果的代表，result 等候必要時間後才會取得回傳值或重拋工作例外。
++ 在讀取任何結果之前，先依序提交 n 和 n+1 兩個平方工作。按提交順序印出兩個結果，以空白分隔。|要先保存兩個 Future，再分別呼叫 result。|先提交兩份工作再取值，才能把「安排工作」和「收集答案」分開。即使池中只有一位工作者，兩份工作仍各有獨立的結果。
+= 4|16|16 25|-3|9|9 4|0|0|0 1
+---
+from concurrent.futures import ThreadPoolExecutor
+
+def square(n):
+    return n * n #> 背景工作只接收一個數值並回傳計算結果，不自行列印。
+
+n = int(input())
+with ThreadPoolExecutor(max_workers=1) as pool:
+    job = pool.submit(square, n) #> 傳入函式與參數，主程式立刻取得代表工作的 Future。
+>>>
+    print(job.result()) #> 需要使用數值時才等待並讀回結果，工作失敗也會在這裡顯現。
+===
+    other = pool.submit(square, n + 1)
+    print(job.result(), other.result())
+
+@@ P15B|按完成順序收件，按原始順序整理成功和錯誤|以空白分隔的一到八個詞，可能為整數或無法轉換的文字
+一批資料轉換同時送出，有的先完成、有的甚至失敗。你要讓整份報表仍照輸入次序排列，而且能指出哪一筆失敗。這堂練習將排程與顯示順序分離。
+讓每個 Future 帶著來源索引|`as_completed` 會逐一交出已經完成的 Future，順序不保證和提交時相同。把每一個 Future 放進字典，值是原始位置。讀取任何一個完成品時，都可以透過它找回來源，即使兩筆原始文字完全一樣也不會互相覆蓋。
+逐筆攔截可以預期的錯誤|輸入 `7 x 2` 時，三個工作中有一個轉型會拋出 ValueError。若在整個收集迴圈外面只包一層 try，遇到第一個錯誤就會跳出，後面結果無法整理。把 try 放在每次 result 周圍，就能逐格回填錯誤或答案。
+! 通過排程的工作不一定成功。完成的 Future 也可能保存例外。反過來，只看失敗數也無法把錯誤對回原本的資料列。
+? 若兩筆文字相同，為什麼不適合用文字當唯一的字典鍵？|同名鍵會蓋掉先前的位置|字串不能當字典鍵|相同資料一定同時完成|不同提交即使內容相同，仍是獨立的工作。Future 能維持提交與位置的一對一關係。
++ 成功時在原位置寫入轉換後整數的兩倍，失敗則填 ERR。所有工作結束後按輸入順序印出每一欄。|配置和輸入等長的結果串列，用 jobs[future] 找到要寫入的位置。|取回結果的順序交給 as_completed，報表則用索引維持穩定。無效的詞只影響自己的格子，不能擠掉其他結果。
+= 7 x 2|2 1|14 ERR 4|5 5|2 0|10 10|a b -1|1 2|ERR ERR -2
+---
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+words = input().split()
+with ThreadPoolExecutor(max_workers=2) as pool:
+    jobs = {pool.submit(int, word): i for i, word in enumerate(words)} #> 同時保存每一份工作和它最初的位置，重複輸入也有不同 Future。
+>>>
+    success = failed = 0
+    for future in as_completed(jobs):
+        try:
+            future.result()
+        except ValueError:
+            failed += 1
+        else:
+            success += 1 #> 逐一讀取結果，讓轉型失敗只影響當前一筆的統計。
+print(success, failed) #> 這份摘要不受完成順序影響，但不能找回個別資料的結果。
+===
+    output = [""] * len(words)
+    for future in as_completed(jobs):
+        index = jobs[future]
+        try:
+            output[index] = future.result() * 2
+        except ValueError:
+            output[index] = "ERR"
+print(*output)
+
+@@ P15C|取消尚未開始的工作，辨認執行中和等待中的差別|輸入待排隊的工作數 n，範圍為 1 到 8
+一個耗時工作正在執行，剩下幾份工作還在佇列。你想取消不再需要的部分。這堂用事件控制唯一工作者的時機，讓取消的結果不必靠猜執行速度。
+如何確定工作已經開始|使用兩個 Event。正在執行的第一份工作呼叫 started.set 告知主程式已取得唯一的工作者，再等待 release。主程式收到 started 後才加入其他工作。只要尚未放行，這些後續工作就只能處於等待狀態。
+取消 Future 能做什麼|對已經開始運行的工作呼叫 cancel 通常回傳 False，無法強制終止正在執行的函式。尚未被取走的 Future 則可以取消。若想讓執行中工作停下來，通常由該工作定期檢查停止訊號並自行清理返回。
+! 放行動作必須在離開工作池的 with 之前完成，否則主程式可能等工作者、工作者又等主程式。本例用 finally 確保放行，並用逾時避免永久等待。
+? 為什麼這個實驗把 max_workers 設成一？|讓第一份工作占住唯一工作者，使其他工作確實排隊|為了讓所有工作同時完成|因為兩位工作者不能建立 Future|先把執行中的位置占住，再觀察等待中的工作，能固定取消實驗需要的先後條件。
++ 改成只取消編號為偶數的等待工作，編號從 1 開始。放行後印成功取消數和其餘等待工作回傳值的總和，不含第一份阻擋工作。|取結果前先排除 cancelled() 的項目，否則 result 會拋出 CancelledError。|工作仍被擋住時先取消指定項目，再用 finally 放行。未被取消的 Future 可安全等待完成，回傳值正好是它們原來的編號。
+= 4|False 4|2 4|1|False 1|0 1|5|False 5|2 9
+---
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
+n = int(input())
+started, release = Event(), Event()
+def hold():
+    started.set()
+    if not release.wait(3):
+        raise TimeoutError("release") #> 第一個工作先通知主程式，再等明確放行，沒有使用固定睡眠。
+
+with ThreadPoolExecutor(max_workers=1) as pool:
+    active = pool.submit(hold)
+    try:
+        if not started.wait(3):
+            raise TimeoutError("start")
+        pending = [pool.submit(int, i) for i in range(1, n + 1)] #> 只有一位工作者且正在等待，因此這些 Future 都還沒有開始。
+>>>
+        stopped = active.cancel()
+        count = sum(f.cancel() for f in pending)
+    finally:
+        release.set()
+    active.result()
+    print(stopped, count) #> 先釋放等待再讀取第一份工作結果，同時比較兩種狀態的取消效果。
+===
+        count = sum(f.cancel() for i, f in enumerate(pending, 1) if i % 2 == 0)
+    finally:
+        release.set()
+    active.result()
+    print(count, sum(f.result() for f in pending if not f.cancelled()))
+
+@@ P16A|用同一把鎖保護共用計數器|兩個非負整數，分別為兩個櫃位的處理次數，皆不超過一百
+兩個櫃位各自處理一批票券。每完成一張，總數要加一。這次以真正的兩個執行緒共用同一把鎖，確認最後的總數與分開手算的結果一致。
+找出不能被拆開的操作|從共享計數器讀舊值、算新值、寫回，是一個完整的更新動作。如果兩人讀到同一個舊值又各寫一次，就可能遺失其中一次。將整段放在 `with gate` 內，使用同一把鎖的其他人就必須等這次更新結束才能進入。
+主程式也要等待成果|`start` 讓兩個工作有機會開始執行，`join` 等指定工作結束。主程式等兩位都完成才查看總數。輸入 3 和 2 時，雖然不規定哪一位先做完，因為每一步都把當前值增加一，結果必須等於 5。
+! 每個工作自己建立 Lock 會得到不同的鎖，彼此無法協調。鎖只對願意使用同一把鎖的程式碼形成互斥保護。
+? 為什麼使用 with gate 後，主程式仍要 join？|鎖保護更新，join 則等待全部工作結束|鎖會自動建立另一個櫃位|join 會替每一筆加一|互斥可以避免同時修改，卻沒有保證主程式查看結果時所有工作都已經完成。
++ 讓第一個櫃位每次處理 2 張，第二個每次處理 3 張。把每次張數當參數傳入工作函式，印總張數。|把原本固定的加一改為使用 unit，建立執行緒時提供對應參數。|每份工作各自帶入固定的次數與張數，總數仍在同一把鎖保護下更新。答案可用兩個櫃位的次數分別乘 2 和 3 來核對。
+= 3 2|5|12|0 4|4|12|1 0|1|2
+---
+from threading import Lock, Thread
+
+left, right = map(int, input().split())
+counter = [0]
+gate = Lock() #> 在工作函式外只建立一把共用鎖，兩個執行緒都會使用它。
+>>>
+def sell(times):
+    for _ in range(times):
+        with gate:
+            counter[0] += 1 #> 每一次讀取和寫回都在同一個互斥區段內完成。
+
+jobs = [Thread(target=sell, args=(n,)) for n in (left, right)]
+===
+def sell(times, unit):
+    for _ in range(times):
+        with gate:
+            counter[0] += unit
+
+jobs = [Thread(target=sell, args=(left, 2)), Thread(target=sell, args=(right, 3))]
+<<<
+for job in jobs:
+    job.start()
+for job in jobs:
+    job.join()
+print(counter[0]) #> 等到兩邊都已經離開工作函式，才查看最終總數。
+
+@@ P16B|用 Event 發布準備完成訊號，區分空資料和未完成|一串以空白分隔的整數，或單一連字號表示空批次
+主程式正在準備一批資料，另一個執行緒要在資料就緒後才讀取。不能把串列非空當成準備完成，因為一批有效結果可能真的有零筆。
+把資料與通知分開|`Event` 有一個開關狀態。初始化是尚未設定，生產者呼叫 `set()` 後就變成已就緒。消費者呼叫 `wait(timeout)`，若已設定可直接往下走，尚未設定則等到通知或逾時。即使 set 先發生，這次訊號也不會憑空消失。
+發布順序很重要|先把所有數值放入共享資料，再 set。這份例子只發布一次，發布後不再改動，因此消費者拿到的是完整批次。輸入連字號時，雖然 batch 是空的，生產者仍可以清楚表示工作已完成。把 wait 的布林結果和資料長度分開判斷。
+! Event 只能表示目前的狀態，連續呼叫三次 set 不會讓消費者得到三份獨立訊息。每份都要保留時應考慮佇列。
+? 生產者先 set，消費者稍後才 wait，中間沒有 clear，會發生什麼？|消費者看到已設定並可繼續|消費者一定逾時|資料自動被清空|Event 的已設定狀態會持續保留，直到有人主動清除，因此晚來的消費者仍能看見。
++ 讓消費者回報資料筆數和總和。合法空批次印 0 0。保留逾時的獨立處理，不要在收到訊號前讀資料。|等待結果為真才對 batch 計算 len 和 sum，用 extend 存放兩個欄位。|資料發布動作不用改。消費者對空串列計算長度與總和都會得到零，因此不會與表示等待失敗的 TIMEOUT 混淆。
+= 4 -1 3|3|3 6|-|0|0 0|9|1|1 9
+---
+from threading import Event, Thread
+
+text = input()
+ready = Event()
+batch, output = [], []
+def consume():
+    if not ready.wait(3):
+        output.append("TIMEOUT")
+        return #> 等待失敗和批次為空是不同結果，這個分支不會讀取資料。
+>>>
+    output.append(len(batch)) #> 已經收到通知才讀取一整份完成的資料。
+===
+    output.extend([len(batch), sum(batch)])
+<<<
+
+reader = Thread(target=consume)
+reader.start()
+if text != "-":
+    batch.extend(map(int, text.split()))
+ready.set()
+reader.join()
+print(*output) #> 先完成寫入才發布，一次性批次送出後不再更改，最後等待讀者回覆。
+
+@@ P16C|為多個共用資源固定取鎖順序，保護轉移操作|兩個介於 0 到 10 的整數，分別代表 A 移到 B 和 B 移到 A 的數量
+兩個存放區各有 10 個零件，兩位工作者負責相反方向的移動。每次都得同時更新兩個數量。你要讓方向相反的工作也遵守一致的取鎖規則。
+如何避免相互等待|若工作一先拿 A 再等 B，工作二先拿 B 再等 A，就可能各自拿著對方需要的資源。先給所有存放區唯一且固定的編號，無論移動方向，一律先取小編號再取大編號。在所有參與者遵守相同規則時，就能排除這兩把鎖形成的循環等待。
+用不變量驗證每次轉移|A 到 B 移動 3 個，反向移動 1 個，最後是 A 有 8、B 有 12。兩者相加始終應為 20。只驗總數還不夠，兩次操作都沒做也能得到 20。因此要把各自的預期數量與總和一起核對。
+! 本題兩個存放區保證不同。如果允許從 A 移到 A，對同一把一般 Lock 連續取得兩次可能導致自己等待自己，需要先明確處理同一資源。
+? B 移到 A 的工作應先取得哪一把鎖？|先取 A，因為編號較小|先取 B，因為它是來源|只需要取得目的地鎖|取鎖順序根據固定的資源編號，移動方向只影響哪個數量增加或減少。
++ 在保留固定順序與兩個工作者的情況下，每次最多搬 4 個。印出最後 A、B 數量和合計，依序空白分隔。|在轉移前將需求量限制為至多 4，扣除和增加使用同一個實際數量。|先為本次轉移求出一致的 actual，再同時更新兩側。測試應檢查每個數量和總和，避免只驗守恆卻沒發現搬運方向錯了。
+= 3 1|8 12|8 12 20|8 2|4 16|8 12 20|0 9|19 1|14 6 20
+---
+from threading import Lock, Thread
+
+ab, ba = map(int, input().split())
+stock = [10, 10]
+locks = [Lock(), Lock()]
+
+def move(source, target, count):
+    first, second = sorted((source, target))
+    with locks[first], locks[second]: #> 固定用資源編號決定取鎖次序，方向相反時也先取同一把。
+>>>
+        stock[source] -= count
+        stock[target] += count #> 兩個變動都放在同時持有兩把鎖的範圍，避免只改到一側。
+
+jobs = [Thread(target=move, args=(0, 1, ab)), Thread(target=move, args=(1, 0, ba))]
+for job in jobs:
+    job.start()
+for job in jobs:
+    job.join()
+print(*stock) #> 兩次移動都結束後逐一查看各存放區，便能核對移動方向。
+===
+        actual = min(count, 4)
+        stock[source] -= actual
+        stock[target] += actual
+
+jobs = [Thread(target=move, args=(0, 1, ab)), Thread(target=move, args=(1, 0, ba))]
+for job in jobs:
+    job.start()
+for job in jobs:
+    job.join()
+print(*stock, sum(stock))
+
+@@ P17A|從 async def 到 await，追蹤協程真正開始的位置|一個非負整數 n
+你可能看過函式明明被呼叫，裡面的第一行卻沒有立刻執行。這次用事件文字記下協程建立、開始和完成的順序，理解 await 究竟在等什麼。
+建立協程物件還沒有執行本體|用 `async def` 定義協程函式，呼叫 `double(n)` 會交出協程物件。範例先把 created 寫入紀錄，再用 await 開始等待它。這時 double 才將 start 加進紀錄，計算完成後 return 數值給呼叫者。
+交出執行機會的地方|`await asyncio.sleep(0)` 會讓目前工作暫停，讓事件迴圈有機會安排其他已就緒工作。`asyncio.run` 在這支獨立程式建立並管理事件迴圈。只有一份工作時，讓出執行權並不會憑空產生第二份工作。
+! 同一個已經等待完成的原始協程物件無法再 await 第二次。需要同樣計算兩次時，請呼叫協程函式兩次，建立兩份不同的物件。
+? pending = double(n) 之後，尚未排程或 await 時，double 裡的 start 已加入紀錄了嗎？|還沒有|已經加入並完成|會隨電腦速度不同|直接呼叫 async def 得到的是待執行的協程物件，直到被等待或排程後才執行本體。
++ 依序等待原本的 double(n) 和新建立的 double(n+1)，保留 created 及兩次 start、end 的順序，最後只印兩次結果的和。|第二次應重新呼叫 double，不能把 pending 再拿來等待。|先等第一個結果再建立第二份協程，所以事件順序固定。兩次結果分別為 2n 和 2n 加 2，合計是 4n 加 2。
+= 3|created start end 6|created start end start end 14|0|created start end 0|created start end start end 2|1|created start end 2|created start end start end 6
+---
+import asyncio
+
+log = []
+async def double(n):
+    log.append("start")
+    await asyncio.sleep(0)
+    log.append("end")
+    return n * 2 #> 執行進入和結束各留下一筆紀錄，中間讓出一次排程機會。
+
+async def main(n):
+    pending = double(n)
+    log.append("created") #> 協程已存在但還沒有被等待，所以第一個出現的是 created。
+>>>
+    result = await pending #> 此時才真正進入 double，完成後取回它的 return 值。
+===
+    first = await pending
+    second = await double(n + 1)
+    result = first + second
+<<<
+    print(*log, result)
+
+asyncio.run(main(int(input()))) #> 以單一事件迴圈驅動最外層協程，直到整個練習完成。
+
+@@ P17B|用 gather 收集多份結果，保留個別失敗|一到八個整數，正數和零有效，負數視為錯誤
+有三個互相獨立的工作，即使其中一個出錯，仍需要另外兩個結果。你將比較「整批中止」和「逐項留下成功或錯誤」兩種處理目標，實作後者。
+一起排程，依傳入次序收回|`asyncio.gather` 可以接收多個可等待物件。它會安排這些協程往前執行，全部正常時把結果按傳入次序放入串列。這裡刻意讓奇數多交出一次執行權，仍然不應按照誰先完成來猜資料位置。
+把例外留在原本的位置|使用 `return_exceptions=True` 後，一般工作例外會成為結果串列中的對應元素。輸入 3、-1、2，結果依序是 9、ValueError、4。顯示時要明確區分錯誤與真正的數字零，才不會把失敗當成有效觀測。
+! 預設 gather 遇到第一個例外會將它交給等待者，其他工作並不因此一律自動取消。若要求任一失敗便取消同批相關工作，應另外理解 TaskGroup 的行為。
+? 工作 3 比工作 2 晚完成，依序以 3、2 傳入 gather，結果應該怎麼排列？|仍為 9、4|變成 4、9|只得到 4|gather 的回傳位置依照傳入的可等待物件次序，和實際完成時間是兩個不同概念。
++ 保留逐項輸出，錯誤顯示 ERR。最後加上所有成功數值的總和，全部出錯時總和為 0。|先讓錯誤和整數分開，只把真正的整數放進 sum。|把位置報表和加總視為兩個需求，前者不能移除失敗欄位，後者不能把例外物件當數值相加。零是成功的數字。
+= 3 -1 2|9 ERR 4|9 ERR 4 13|-2 -3|ERR ERR|ERR ERR 0|0 4|0 16|0 16 16
+---
+import asyncio
+
+async def work(n):
+    if n % 2:
+        await asyncio.sleep(0)
+    if n < 0:
+        raise ValueError("negative")
+    return n * n #> 工作可能在不同時機完成，也可能以 ValueError 結束。
+
+async def main(values):
+    results = await asyncio.gather(*(work(v) for v in values), return_exceptions=True)
+    labels = ["ERR" if isinstance(v, ValueError) else v for v in results] #> 把本題已知的工作例外轉成報表記號，不移動其他項目的位置。
+>>>
+    print(*labels) #> 每一項都有輸出，方便與輸入次序逐一核對。
+===
+    total = sum(v for v in results if isinstance(v, int))
+    print(*labels, total)
+<<<
+
+asyncio.run(main(list(map(int, input().split())))) #> 解析完所有數字，才交給事件迴圈安排獨立工作。
+
+@@ P17C|用 TaskGroup 讓失敗取消同伴，確認清理已完成|輸入 ok 或 fail，再接一個正整數工作代號
+兩份工作屬於同一個匯出作業。檢查失敗時，還在等候資料的工作應該停止並歸還資源。這堂用兩個事件固定先後，讓你能重現取消和清理的順序。
+界定哪些任務要一起收尾|`asyncio.TaskGroup` 會等群組內的工作結束，若其中一份出現一般例外，會要求其他尚未完成的工作取消。此例先讓 worker 進入等待，再由 check 選擇放行或丟出 ValueError。失敗模式下 worker 在可中斷的 await 收到取消。
+例外在哪裡被觀察|worker 的 finally 在成功、取消時都會執行，所以可以在裡面記錄清理。群組等工作結束後，會將相關失敗組成例外群組。本例用 `except* ValueError` 處理其中這一種例外。當外面記錄 failed 時，worker 的清理應已完成。
+! 不要為了讓畫面看起來成功而吞掉 CancelledError。若要記錄取消，可捕捉後重新 raise，讓依賴取消狀態的群組管理器正確收尾。
+? fail 時，為何需要 started 這個事件？|確保被取消的工作已經進入可以清理的區段|使例外永遠不會拋出|使兩份工作同時取得結果|尚未開始的協程可能連 try 都沒進入，先對齊進入時機才能穩定觀察 finally。
++ 在 worker 收到取消時先加一筆 cancel，接著重新拋出，再由 finally 清理。成功情況不加 cancel，保留工作代號和原有順序。|在 try 和 finally 之間加入 except asyncio.CancelledError，再用單獨的 raise。|只有取消路徑會先留下 cancel，兩條路徑都必須留下 clean。重新拋出可以讓群組正確辨別子工作被取消。
+= fail 3|3 clean failed|3 cancel clean failed|ok 1|1 done clean|1 done clean|fail 9|9 clean failed|9 cancel clean failed
+---
+import asyncio
+
+async def main(mode, code):
+    ready, proceed = asyncio.Event(), asyncio.Event()
+    log = [code]
+
+    async def worker():
+        try:
+            ready.set()
+            await proceed.wait()
+            log.append("done") #> 工作先宣布已進入，再等待另一份工作決定是否放行。
+>>>
+        finally:
+            log.append("clean") #> 不論正常完成還是被取消，這份清理都要執行。
+===
+        except asyncio.CancelledError:
+            log.append("cancel")
+            raise
+        finally:
+            log.append("clean")
+<<<
+
+    async def check():
+        await ready.wait()
+        if mode == "fail":
+            raise ValueError("invalid")
+        proceed.set() #> 等待第一份工作就緒才開始檢查，失敗不需要手動放行。
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(worker())
+            group.create_task(check())
+    except* ValueError:
+        log.append("failed")
+    print(*log) #> 群組離開後再回報，觀察例外處理和子工作清理的實際順序。
+
+asyncio.run(main(*input().split())) #> 從輸入選擇正常或出錯路徑，兩條路徑使用相同的工作群組。
+
+@@ P18A|用 Semaphore 限制同時進行的工作，量出峰值|總工作數 n 與正整數上限 k，兩者都在 1 至 20 之間
+一共有十份請求，不代表要十份同時進行。你要在協程裡放一道有 k 張許可證的入口，並實際計算同一時間最多有幾份工作身在其中。
+區分總量與同時在場的數量|`asyncio.Semaphore(k)` 可以想成有 k 份可借用的名額。`async with gate` 進入時取得一份，離開時歸還。當所有名額用完，其他協程必須等候。計數器 active 只記目前進入區間的工作，peak 則保留曾經出現過的最大值。
+讓工作有重疊機會|範例進入後先更新計數，再 `await asyncio.sleep(0)` 暫時讓出控制。其他工作便能在第一份離開之前進來。n=5 且 k=2 時五份都會完成，但同時在場最多兩份。若拿掉唯一的暫停點，可能只觀察到一份在場。
+! 同時上限不等於每秒上限。若每件事很快就做完，同一個名額在一秒內能交給很多份工作。需要每秒配額時還要另外處理時間。
+? 只有兩件工作，上限為五，這次能觀察到的最大同時數是多少？|2|5|10|在場數同時受總工作數和名額限制。沒有第三份工作就不會用到第三個名額。
++ 改成保留一個名額給維護作業，一般工作可用 k 減一個名額，但至少保留一個可用名額。輸出峰值和結束時的在場數。|用 max(1, k-1) 建立閘門，最後回傳兩個計數器。|名額若降到零又沒有其他人釋放，就會永遠等待。用下限避免這個狀態，全部完成後確認 active 已回到 0。
+= 5 2|2|1 0|3 8|3|3 0|4 1|1|1 0
+---
+import asyncio
+
+async def batch(n, k):
+>>>
+    gate = asyncio.Semaphore(k) #> 設定同時允許的工作數，其他工作仍能建立並在入口排隊。
+    active = peak = 0
+    async def job():
+        nonlocal active, peak
+        async with gate:
+            active += 1
+            peak = max(peak, active)
+            try:
+                await asyncio.sleep(0)
+            finally:
+                active -= 1 #> 把在場數量更新限制在許可證有效期間，離開時還原。
+
+    await asyncio.gather(*(job() for _ in range(n)))
+    print(peak) #> 等所有請求都離場，再看曾經同時在場的最大數量。
+===
+    gate = asyncio.Semaphore(max(1, k - 1))
+    active = peak = 0
+    async def job():
+        nonlocal active, peak
+        async with gate:
+            active += 1
+            peak = max(peak, active)
+            try:
+                await asyncio.sleep(0)
+            finally:
+                active -= 1
+
+    await asyncio.gather(*(job() for _ in range(n)))
+    print(peak, active)
+<<<
+
+asyncio.run(batch(*map(int, input().split()))) #> 把工作總量與名額當作兩個獨立變因，調整其中一項觀察峰值。
+
+@@ P18B|用有界佇列讓生產者等候，分清取走和完成|以空白分隔的一到十個整數，負數代表需要退回的項目
+資料來源不停提交，處理者一次只能接一件。你要限制待處理清單的容量，並讓主程式確定所有工作都已完成再列印結果。
+讓等待發生在生產端|`asyncio.Queue(maxsize=2)` 只能存兩筆尚未取走的項目。`await q.put(value)` 若遇到滿載就暫停，等消費者拿走一筆再繼續。這種讓前面產生資料的速度受到後面處理速度限制的作法，常稱為背壓。
+建立完成的記帳規則|`get` 只是把一筆交給工作者，處理可能尚未完成。每次成功的 put 會增加未完成數，接收端要在處理結束時呼叫一次 `task_done`。`await q.join()` 等的是未完成數歸零。用 None 當停止訊號時，它也要配對一次 task_done。
+! 如果錯誤分支用 continue 提早離開卻略過 task_done，最後 join 可能一直等下去。使用 finally 可以讓一般分支、略過和結束都維持同一份記帳約定。
+? 當 q.empty() 為真時，是否就表示所有工作已處理完畢？|不一定，工作者可能剛取出最後一筆|一定，只要沒東西排隊就結束|一定，因為 queue 只允許一個消費者|佇列內部已空和未完成數已清零是兩個狀態，取出後仍需要完成處理並回報。
++ 讓負數只計入退回筆數，不加入總和。最後印有效數字總和與退回筆數，停止訊號不能算成退回。|先判斷 None，再判斷負數。確保 task_done 留在 finally。|使用另一份清單收集退回資料，正常工作仍加到原本 output。處理結束後確認兩份數量合起來就是輸入筆數。
+= 4 -2 1|3|5 1|-3 -1|-4|0 2|0 8|8|8 0
+---
+import asyncio
+
+async def main(items):
+    q = asyncio.Queue(maxsize=2)
+    output, rejected = [], []
+    async def worker():
+        while True:
+            item = await q.get()
+            try:
+                if item is None:
+                    return #> 停止訊號也來自一次 put，離開之前仍會走過 finally。
+>>>
+                output.append(item) #> 範例先接納全部數值，尚未實作負數退回條件。
+            finally:
+                q.task_done()
+
+    task = asyncio.create_task(worker())
+    for value in items:
+        await q.put(value)
+    await q.put(None) #> 生產結束才放停止訊號，因此它會排在全部真實資料後面。
+    await q.join()
+    await task
+    print(sum(output)) #> 等已提交工作全部回報，再確認工作協程正常結束。
+===
+                if item < 0:
+                    rejected.append(item)
+                else:
+                    output.append(item)
+            finally:
+                q.task_done()
+
+    task = asyncio.create_task(worker())
+    for value in items:
+        await q.put(value)
+    await q.put(None)
+    await q.join()
+    await task
+    print(sum(output), len(rejected))
+<<<
+
+asyncio.run(main(list(map(int, input().split())))) #> 一次提交整批整數，工作排程則由事件迴圈推進。
+
+@@ P18C|用可重播的時鐘實作令牌桶，限制長期速率|數個非遞減整數秒數，皆從 0 起算，每筆代表一次請求
+服務允許短時間連續接兩筆，之後每秒恢復一筆額度。若只限制同時處理件數，上一筆瞬間結束就能立刻接下一筆。這堂改用會隨時間補充的額度。
+先補充，再消耗|令牌桶起始有兩枚令牌，最多也只能放兩枚。每過一秒產生一枚。收到請求時先計算距上次事件經過多久，補充後用 min 限制到容量。若還有一枚就扣掉並接受，否則拒絕。被拒絕的請求不會憑空創造新的額度。
+用同秒事件測尖峰|時刻 0、0、0、1，前三筆都沒有時間差，因此依序接受、接受、拒絕。到第 1 秒補回一枚，最後一筆成功。用輸入秒數當作可控時鐘，就能快速測試長時間閒置和同時爆量，不需要實際等待。
+! 本例事件只有整數秒且由一個工作依序更新。真實並行服務要以單調時間計算間隔，並讓補充和扣除成為不可分開的更新，才不會讓兩個請求用掉同一枚額度。
+? 桶容量為二，閒置一百秒後同時抵達三筆，最多能立即接受幾筆？|2|3|100|閒置時間會增加可用令牌，但回存時會被容量截住，無法無限累積。
++ 改為每兩秒才補滿一枚，仍允許初始兩筆。累積不足兩秒的部分要保留，滿桶時不能儲存額外時間。依序印 Y 或 N。|用半枚令牌當一個單位，容量 4，每秒加 1，每筆成功要扣 2。|把時間和額度換成整數半枚，就無須每次整除而丟失餘數。先限制上限，再判斷是否至少有兩個單位，長時間閒置也不會超額。
+= 0 0 0 1 2|YYNYY|YYNNY|0 1 2 3|YYYY|YYYN|8 8 8|YYN|YYN
+---
+times = list(map(int, input().split()))
+last = 0
+events = [] #> 以輸入事件當作時鐘，用同一條時間線比較兩種補充政策。
+>>>
+tokens = 2
+for now in times:
+    tokens = min(2, tokens + now - last)
+    last = now #> 只補上次事件至今的時間差，最多存兩枚完整令牌。
+    if tokens >= 1:
+        tokens -= 1
+        events.append("Y")
+    else:
+        events.append("N") #> 接受時才扣額度，拒絕時保留目前存量。
+===
+tokens = 4
+for now in times:
+    tokens = min(4, tokens + now - last)
+    last = now
+    if tokens >= 2:
+        tokens -= 2
+        events.append("Y")
+    else:
+        events.append("N")
+<<<
+print("".join(events)) #> 逐筆留下接受與拒絕結果，方便找到第一次出現差異的時刻。
+
+@@ PE53A|比較切片副本與記憶體檢視，找出共用的資料|三個 0 至 255 的整數，分別為原來兩個位元組和要寫入的新值
+影像和檔案都可以先看成一段位元組。若只想修改其中一小段，要不要額外複製一份？這堂從兩個數字開始，用實際寫回結果分辨副本和檢視。
+位元組緩衝區的意義|`bytearray` 是可修改的位元組序列，每格可以保存 0 至 255。對它做 `buf[:1]` 會產生獨立的 bytearray。把新值寫入該片段，只有副本的第一格改變，來源仍保留最初的兩個位元組。
+透過檢視讀寫同一段空間|`memoryview(buf)[:1]` 建立指向原緩衝區前一格的檢視。檢視本身需要少量描述資訊，但不用複製那段內容。透過它寫入會改到原本的第一格。相反地，若來源是不可變的 bytes，檢視就不能任意寫入。
+! 小檢視仍可能讓整個大型來源無法釋放，持有可變緩衝區的檢視時也可能無法調整原陣列長度。要長期保留一小段資料時，複製有時反而合適。
+? 如果原始資料為 2、8，對獨立切片的第一格寫 7，原資料會變成什麼？|仍是 2、8|變成 7、8|變成 2、7|bytearray 的一般切片擁有獨立內容，寫入副本不會沿著來源回寫。
++ 改成用 memoryview 取得第一個位元組並修改。印出來源兩格和片段第一格，三個數值以空格分隔。|建立檢視後再切片，和先做 bytearray 切片再包成檢視不同。|若先做獨立切片，memoryview 仍指向副本。直接對原資料建立檢視再取第一格，才能從兩條路看到同一個改動。
+= 2 8 7|2 8 7|7 8 7|0 1 255|0 1 255|255 1 255|12 9 12|12 9 12|12 9 12
+---
+a, b, change = map(int, input().split())
+buf = bytearray([a, b]) #> 建立可寫入的連續位元組資料，這裡恰好只有兩格。
+>>>
+part = buf[:1] #> 一般切片有自己的內容，所以寫入 part 時不會碰到 buf。
+===
+part = memoryview(buf)[:1]
+<<<
+part[0] = change
+print(buf[0], buf[1], part[0]) #> 從來源與片段各看一次，才能分辨修改有沒有回寫。
+
+@@ PE53B|把大批計算切成小塊，量出同時保存的項目數|正整數 n 和批次大小 k，n 至多 10000，k 至少為 1
+整批整理一萬個數值時，最後只需要一個總和。你想縮小中間清單。本題會同時驗證答案和程式明確持有的批次長度，建立量測記憶體前需要的基準。
+一次處理多少筆|`range(n)` 可以在需要時逐項產生 0 到 n-1 的數值。若直接轉成 list，會同時持有 n 筆。改用 `islice(source, k)` 每次從同一個迭代器拿至多 k 筆，就可以分段求和。處理完先放掉舊批次，再建立下一批。
+最後一組不一定填滿|n=7、k=3 時，三批分別為 0、1、2，接著 3、4、5，最後只剩 6。總和 21，單批最多三個元素。把一批的和累積到 total 而非保留所有批次，才有機會降低中間占用。
+! 這堂只記錄明確建立的單批元素數量，沒有量作業系統的記憶體位元組數。Python 物件、配置器和容器本身也會有額外成本。
+? n 為 5、k 為 8 時，改寫版的最大非空批次長度是多少？|5|8|0|islice 最多要求八筆，但來源一共只有五筆，第一批就會讀完全部資料。
++ 改成每批至多讀 k 筆。最後印 0 到 n-1 的總和與最大批次長度，處理完一批後釋出舊串列。|把 range 先轉成迭代器，再用 while 反覆 list(islice(...))，空批就結束。|必須重用同一個迭代器，才會從前次結束位置繼續。每批更新總和和 peak 就丟掉該批，避免收集完整批次清單。
+= 7 3|21 7|21 3|5 8|10 5|10 5|10 1|45 10|45 1
+---
+from itertools import islice
+
+n, k = map(int, input().split())
+source = iter(range(n)) #> 保留可以持續讀取的同一個來源，不會每輪都從零重新開始。
+>>>
+block = list(source)
+total = sum(block)
+peak = len(block) #> 原版一次收齊全部項目，最後的輸出卻只有總和與長度。
+===
+total = peak = 0
+while True:
+    block = list(islice(source, k))
+    if not block:
+        break
+    total += sum(block)
+    peak = max(peak, len(block))
+    del block
+<<<
+print(total, peak) #> 同時檢查數值結果不變，以及明確建立的最大批次有多長。
+
+@@ PE53C|追蹤暫存物件的生命週期，分開峰值和最後存量|正整數 k 代表最多保留幾份舊結果，後接一串每份資料的位元組數，皆為 1 至 10000
+一份工具結束時只留兩筆結果，中途卻可能短暫保存三份。你要了解「先建立再淘汰」和「先騰出空間再建立」為什麼有不同的峰值，並對量測範圍負責。
+追蹤哪一種位元組|本題建立 bytearray 作為資料本體，以長度記錄這些緩衝區的有效載荷。每新增一份就增加 live，釋放一份就減少。peak 只記錄觀察期間 live 的最大值。這份帳本不含 Python 物件標頭、清單和執行環境本身。
+更新順序會改變暫時需求|保留兩份，大小依序為 4、6、8。若先加再移除，第三次瞬間同時持有 18 個位元組，最後為 14。若先移除 4 再配置 8，峰值變成 14。要測 Python 實際追蹤的配置量，可在支援的本機環境另外使用 `tracemalloc.get_traced_memory()` 並界定起算點。
+! 若淘汰的物件還被其他容器或檢視引用，從佇列移除不表示記憶體立即回到作業系統。先淘汰還會改變配置失敗時能否保留舊資料的行為。
+? 兩個版本結束時都是 14 個位元組，是否表示中間的最大需求相同？|不一定，要在每次增減時記錄|是，最後存量足以判斷|只要總筆數相同就一樣|峰值是時間軸上所有觀測點的最大值，只留下結束時刻會遺失中間同時存在的資料。
++ 在新增前先檢查容量，若已有 k 份就移除最舊的一份，再建立新緩衝區。印出最終有效載荷和峰值。|把淘汰判斷移到 append 前，條件要從大於上限改成等於上限。|提前移除時必須同時減去舊長度。建立後再更新峰值。最後留下的資料相同，但不再多保留暫時的第 k 加一份。
+= 2 4 6 8|14 18|14 14|1 9 2 4|4 11|4 9|3 4 5|9 9|9 9
+---
+from collections import deque
+
+k, *sizes = map(int, input().split())
+buffers = deque()
+live = peak = 0 #> 只對這個佇列管理的資料本體記帳，初始沒有存量。
+for size in sizes:
+>>>
+    buffers.append(bytearray(size))
+    live += size
+    peak = max(peak, live) #> 新資料進來但舊資料還沒離開，這一刻可能形成短暫的最高需求。
+    if len(buffers) > k:
+        live -= len(buffers.popleft()) #> 移除最早的資料後還原存量，先前觀察到的峰值不會被沖掉。
+===
+    if len(buffers) == k:
+        live -= len(buffers.popleft())
+    buffers.append(bytearray(size))
+    live += size
+    peak = max(peak, live)
+<<<
+print(live, peak) #> 最終存量和觀察過的最大值應該分成兩欄，不能互相替代。
+
+@@ PE54A|替工作者分配連續區段，驗證沒有漏掉餘數|正整數總筆數 n 和工作者數 p，皆不超過 50
+十一筆資料交給三個工作者。如果每人只拿整除結果，會少算兩筆。你要先把每人負責的區間排好，交給行程或執行緒之前就能檢查是不是完整。
+用半開區間表示任務|把資料編為 0 到 n-1。分配 `[start, stop)`，代表包含 start、排除 stop。若上一段 stop 正好等於下一段 start，就不會產生重疊或斷層。初始位置是 0，最後位置應該剛好是 n。
+把餘數分給前幾位|`divmod(11, 3)` 得到基本份量 3 和剩餘 2。前三人先各有三筆，再給前兩位各一筆，形成 4、4、3。若 p 比 n 大，有人分到零筆也合理。這次只演練分割與覆蓋，不會建立真正的子行程。
+! 每段長度相近只能保證資料筆數接近。若某幾筆特別耗時，實際負載仍會差很多，下一堂會改用預估成本來排工作。
+? 五筆交給七人，平均分且將餘數分給前面的人時，有幾位分到零筆？|2|0|5|基本份量為零，只有前五名可以各多拿一筆，最後兩位沒有項目。
++ 改成先平均分配，每個剩餘項目依序交給前面的工作者。印各人筆數，最後再印合計筆數。|每人的大小是基本值加上自己編號是否小於餘數。|divmod 保證 n 等於 p 乘基本值再加餘數。只在前 r 個人加一，便能涵蓋全部資料，任兩人筆數最多差一。
+= 11 3|3 3 3 9|4 4 3 11|2 4|0 0 0 0 0|1 1 0 0 2|6 2|3 3 6|3 3 6
+---
+n, p = map(int, input().split())
+base, rest = divmod(n, p) #> 一次得到每人能分到的完整份量，以及尚未指派的筆數。
+>>>
+sizes = [base] * p #> 原版只使用商，總筆數不能整除時就會漏掉最後幾筆。
+===
+sizes = [base + int(i < rest) for i in range(p)]
+<<<
+print(*sizes, sum(sizes)) #> 把分配結果與加總一起交付，直接核對是否覆蓋所有項目。
+
+@@ PE54B|依預估成本分工，檢查最忙的工作者|正整數工作者數 p，後接一到二十個正整數工作成本
+三張高解析圖片集中在同一份工作清單，就算每人檔案數相同，也可能有人特別晚完成。這堂比較輪流分配和依當前累積成本分配的差別。
+用最慢完成者估計批次時間|簡化假設每個人依序處理自己的工作，所有人同時出發，彼此不爭用硬體。總完成時間就由最大的累積成本決定。兩人輪流接 8、1、7、2，第一人得到 15，第二人只有 3，整批得等到 15。
+先安排昂貴的工作|先將工作按成本由大到小排列，每次交給當前最輕的工作者。同額時固定選編號較小者。8 和 7 分開後，2 交給第二人，再把 1 交給第一人，兩者都為 9。這是一種貪婪排程，容易實作，但並非所有輸入都能得到最佳解。
+! 估計成本不等於實際經過時間。資料搬運、序列化、行程啟動及共享硬體等負擔都沒有包含在這個模型，不能把結果當成實測加速倍數。
+? 哪一種總結最能反映本題假設下整批何時完成？|各工作者累積成本的最大值|所有成本的最小值|只看工作件數|所有人同時開始而且彼此獨立，必須等最後一人完成才可以交付整批。
++ 改成成本大的工作優先，每次交給目前最輕的工作者，平手取小編號。印各人負載與最大負載。|使用 min(range(p), key=loads.__getitem__) 可以取到目前負載最少的索引。|對成本做遞減排序後，逐筆重新挑選負載最低的位置。min 遇到平手會保留第一個，配合遞增編號即可符合規則。
+= 2 8 1 7 2|15 3 15|9 9 9|3 3 1 2 1|4 1 2 4|3 2 2 3|1 3 5|8 8|8 8
+---
+p, *costs = map(int, input().split())
+loads = [0] * p #> 每一格對應一位工作者，初始都沒有被安排任何工作。
+>>>
+for index, cost in enumerate(costs):
+    loads[index % p] += cost #> 以餘數輪流指派，這個方法只顧及件數而不會查看負載。
+===
+for cost in sorted(costs, reverse=True):
+    worker = min(range(p), key=loads.__getitem__)
+    loads[worker] += cost
+<<<
+print(*loads, max(loads)) #> 最後一欄保留最重的工作量，觀察兩種分配方式的差別。
+
+@@ PE54C|把分批結果變成可合併的統計摘要|空白分隔的多個批次，每個批次由逗號分隔的一到多個整數組成
+不同工作者各有一批資料，把原始資料全部送回主程式可能成本很高。你要讓每一批只交回少量統計資訊，主程式仍能算出全體數值的母體變異數。
+平均之外還需要什麼|變異數衡量每個值離整體平均的平方距離。兩組資料就算各自沒有波動，只要兩組平均不同，合併後仍會產生波動。本題用整數保存每組的筆數 n、總和 s、平方和 q，三種數量都能按組直接相加。
+從定義推導合併公式|把 `sum((x-mean)**2)/n` 展開後可得 `q/n - (s/n)**2`。對 1、3 和 5 兩批，合併後 n=3、s=9、q=35，變異數為 35/3 減 9，約 2.67。先用整數算 `n*q-s*s` 再除以 n 的平方，可以延後浮點轉換。
+! 此題是整數資料的母體變異數。一般浮點大數相減可能損失精度，真實資料常用較穩定的分批合併方法。網頁演練的是跨行程可交換的資料，沒有啟動子行程。
+? 兩組分別只有 0 和 10，各自變異數都是零，合併後母體變異數是多少？|25|0|5|整體平均是五，兩個值離平均都差五，平方差各為二十五，平均仍是二十五。
++ 不合併原始串列，只合併 n、s、q 三個摘要欄位，最後印全體母體變異數，保留兩位小數。|用 zip(*parts) 把每個欄位分開，對各欄求和後套公式。|可合併摘要的每一欄都使用加法，工作者回傳順序不會影響整數總值。最後才除以全體筆數平方，不能直接平均各批次變異數。
+= 1,3 5|0.50|2.67|0 10|0.00|25.00|2,4,6|2.67|2.67
+---
+def summarize(group):
+    numbers = list(map(int, group.split(",")))
+    return len(numbers), sum(numbers), sum(x*x for x in numbers) #> 每份工作只交付三個數字，即使來源筆數不同，摘要形狀都相同。
+
+def variance(n, s, q):
+    return (n * q - s * s) / (n * n) #> 用整數先整理分子，最後才轉換成可顯示的小數。
+
+parts = [summarize(group) for group in input().split()]
+>>>
+result = sum(variance(*part) for part in parts) / len(parts) #> 原版把各組內部的變異數平均，沒有考慮群組間的差距。
+===
+count, total, squares = map(sum, zip(*parts))
+result = variance(count, total, squares)
+<<<
+print(f"{result:.2f}") #> 統一在最後呈現時才保留兩位小數，過程不先四捨五入。
+
+@@ PR08|整合專題，製作有並行上限和錯誤明細的批次處理器|同時上限 k，後接一到二十個整數，負值代表無效，k 為正整數
+要讓一批請求同時進行，又必須維持最多 k 份工作在處理。每筆有效輸入回傳平方，失敗則保留位置。最後要交一張能看出逐筆結果、峰值和收尾狀態的報表。
+把處理和測量放在相同的區段|進入 Semaphore 後才增加 active，接著更新 peak。處理中安排一次可讓出控制的 await，讓其他工作也能進場。無論最後成功或遇到例外，finally 都要將 active 減回去。這個計數器量的是程式中定義的在場工作，不是處理器核心數。
+選擇失敗隔離政策|這裡每一筆互相獨立，所以用 gather 保留各位置的成功和例外。輸入 `2 3 -1 4` 預期逐項得到 9、ERR、16，失敗位置是 2，同時在場的峰值是 2。若改成一筆失敗就應放棄整批，才適合採用另一種群組取消策略。
+! 限制同時進場的數量仍會一次建立全部協程。面對很大的來源時，還要考慮前一堂的有限佇列和固定數量工作者，避免把待處理工作全放進記憶體。
+? 哪裡最適合減少 active，讓工作發生 ValueError 時也能還原？|在取得名額後的 try 對應 finally 中|只放在成功 return 之前|等印出報表後直接設為零|在進場和離場之間使用 finally，才能讓每一份工作都有對應的扣回動作，不會用最後重設掩蓋問題。
++ 印出逐筆結果，接著以一欄印失敗位置，從 1 開始並用逗號相連，沒有失敗印 OK。最後兩欄印峰值和結束時的 active。|保留 gather 的 results，從中分別整理 labels 和失敗位置，不要另外重跑工作。|以同一批實際結果建立兩種報表，能讓位置和錯誤對應。最後驗證 active 為零、峰值不高於 k、失敗筆數等於 ERR 數量。
+= 2 3 -1 4|9 ERR 16|9 ERR 16 2 2 0|1 -1 -3|ERR ERR|ERR ERR 1,2 1 0|5 2 1|4 1|4 1 OK 2 0
+& 先實作一筆非同步工作，確認成功回平方，負數產生明確的例外。|加入名額和在場數記錄，分別測上限為一、比工作數小和比工作數大的批次。|交付完整報表，核對多筆失敗後仍然有所有輸入的位置，最後沒有尚未離開的工作。
+---
+import asyncio
+
+async def run(limit, values):
+    gate = asyncio.Semaphore(limit)
+    active = peak = 0
+    async def square(n):
+        nonlocal active, peak
+        async with gate:
+            active += 1
+            peak = max(active, peak) #> 已拿到名額才算在場，峰值必須在工作離開之前更新。
+            try:
+                await asyncio.sleep(0)
+                if n < 0:
+                    raise ValueError(n)
+                return n * n
+            finally:
+                active -= 1 #> 負數拋出例外或正常 return 都會經過這段清理。
+
+    results = await asyncio.gather(*(square(x) for x in values), return_exceptions=True)
+    labels = ["ERR" if isinstance(v, ValueError) else v for v in results] #> 已知的錯誤保留原始位置，其他成功值不會被擠到前面。
+>>>
+    print(*labels) #> 原版先驗證工作結果，後續再加入失敗位置和資源使用摘要。
+===
+    bad = [str(i) for i, v in enumerate(results, 1) if isinstance(v, ValueError)]
+    print(*labels, ",".join(bad) or "OK", peak, active)
+<<<
+
+limit, *values = map(int, input().split())
+asyncio.run(run(limit, values)) #> 將同時上限和待處理資料分開送入同一個事件迴圈。

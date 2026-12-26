@@ -37,9 +37,11 @@ def card(data):
     arrow='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
     links=''.join(f'<a href="{url}#map/region-{b["id"]}"><span>{i:02}</span>{escape(b["name"])}{arrow}</a>'
                   for i,b in enumerate(data['trails']['lands'],1))
+    courses = (f'<a class="course-entry" href="{url}#courses">Python 分級課表　252 堂 ＋ 18 專題{arrow}</a>'
+               if track == 'python' else '')
     return f"""<article class="{track}"><div class="guide-line"><h3>{lang}</h3>
     <a href="{url}#map/panorama" aria-label="瀏覽 {lang} 全景">看全景 {arrow}</a></div>
-    <div class="route" role="group" aria-label="{lang} 大區">{links}</div>
+    {courses}<div class="route" role="group" aria-label="{lang} 大區">{links}</div>
     <a class="express" href="{url}#atlas" aria-label="{lang} 探索分支">探索 60 個選修方向{arrow}</a>
     <div class="launch"><a class="button primary" href="{url}" aria-label="{lang} 學習地圖">學習地圖</a>
     <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
@@ -57,6 +59,9 @@ def build():
         data['online']=SITE+track+'.html'
         if track=='python':
             from intensive import project_pack
+            from course_pack import ARCHIVE, course_pack
+            output[ARCHIVE]=course_pack(data)
+            data['coursePack']=base64.b64encode(output[ARCHIVE]).decode('ascii')
             projects=project_pack(data)
             output['practice/CodeTree-python-projects.zip']=projects
             data['projectPack']=base64.b64encode(projects).decode('ascii')
@@ -66,12 +71,13 @@ def build():
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
                     EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
-                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('region-art.js')+'\n'+load('regions.js')+'\n'+(load('replay.js')+'\n'+load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js'),
-                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css')+'\n'+load('replay.css') if track=='python' else ''),
+                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('region-art.js')+'\n'+load('regions.js')+'\n'+(load('replay.js')+'\n'+load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js')+('\n'+load('course-plan.js')+'\n'+load('coursebook.js') if track=='python' else ''),
+                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css')+'\n'+load('replay.css')+'\n'+load('coursebook.css') if track=='python' else ''),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()
-        print(track, len(data['weeks']), 'units,',len(data['res']),'resources')
+        print(track, len(data['weeks']), 'core,',len(data['lessons']), 'cases,',
+              len(data.get('coursebook', {})), 'graded units,',len(data['res']),'resources')
     logo=page[page.index('<a class="logo"'):page.index('<nav id="nav"')]
     arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg>'
     landing=render(load('portal.html'),**common,HOME=load('home.css'),
@@ -107,8 +113,12 @@ if __name__=='__main__':
     modes.add_argument('--notes',action='store_true',help='Create local worksheets only if none already exist.')
     modes.add_argument('--add-maps',action='store_true',help='Only add the new maps to an existing Obsidian course.')
     modes.add_argument('--add-regions',action='store_true',help='Add regional canvases and indexes to a course with station maps.')
+    modes.add_argument('--add-courses',action='store_true',help='Add missing Python course notes without changing any existing notes.')
     args=parser.parse_args()
     tracks=build()
+    if args.add_courses:
+        from course_notes import install_courses
+        install_courses(tracks)
     if args.notes:
         from notes import publish
         publish(tracks)

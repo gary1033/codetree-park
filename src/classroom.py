@@ -92,4 +92,12 @@ def attach_lessons(d):
             sections[key]['guide']=guide
             sections[key]['walks']=walks[key]
     d['lessons']=sections
+    if d['track']=='python':
+        from coursebook import curriculum, note_name, INDEX, recorded_walks
+        from pathways import uri
+        d['coursebook']=curriculum(d)
+        d['courseIndex']=uri(INDEX)
+        d['courseWalks']=recorded_walks(d['coursebook'])
+        for unit in d['coursebook'].values():
+            unit['uri']=uri(note_name(unit))
     return d

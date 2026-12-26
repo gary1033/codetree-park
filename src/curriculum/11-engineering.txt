@@ -1,0 +1,460 @@
+@@ PE21A|從逐筆銷售到每店一列，分辨 WHERE 和 HAVING|正整數門檻，後接多筆 店名:非負整數金額，店名為英文字母
+主管想找出累計營收達標的店家。兩張各 60 元的收據，合計 120 元，若先過濾掉低於 100 的單筆交易，就永遠看不到這家店。這堂用 SQLite 觀察篩選順序。
+先理解結果的一列代表什麼|原表一列代表一筆交易。`GROUP BY store` 將相同店家的交易集合起來，`SUM(amount)` 對每一群加總。查詢結果一列現在代表一家店。把結果粒度寫在 SQL 上方，能幫你判斷條件要放在分組前還是分組後。
+兩種篩選發生在不同地方|`WHERE amount >= ?` 在分組前就忽略小交易，適合只統計大額單。`HAVING SUM(amount) >= ?` 則先算每店總額，再決定哪些店要顯示。兩者都可以把門檻以參數傳入，差別在拿什麼數值與門檻比較。
+! 若先用 WHERE 過濾金額，再補上一個 HAVING，前面消失的交易不會回來。查詢是否正確應用同一家多筆小額交易驗證。
+? 店家 A 有 60、60 兩筆，門檻 100，依每店總額篩選應如何呈現？|A:120|完全沒有 A|A:60|分組把這家店兩筆交易合計為一百二十，已通過總額門檻，不能以單筆交易判定。
++ 改成加總同一店家的全部交易後才篩選，以店名遞增輸出 店名:總額。沒有達標的店印 NONE。|把金額門檻放在 GROUP BY 後的 HAVING，條件內明確使用 SUM。|查詢仍只需綁定一次門檻，改的是條件套用的層次。保留大單與小單並存的案例，可以檢查會不會只加總大單。
+= 100 A:60 A:60 B:110|B:110|A:120 B:110|10 C:10 C:3|C:10|C:13|50 A:2|NONE|NONE
+---
+import sqlite3
+
+raw, *items = input().split()
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE sale(store TEXT, amount INTEGER)")
+for item in items:
+    name, value = item.split(":")
+    db.execute("INSERT INTO sale VALUES (?,?)", (name, int(value))) #> 每筆銷售各占一列，不能在建立資料時就先丟掉未達標交易。
+>>>
+sql = """SELECT store, SUM(amount) FROM sale
+         WHERE amount >= ? GROUP BY store ORDER BY store""" #> 現在比較的是單筆金額，只有通過的交易才會進入加總。
+===
+sql = """SELECT store, SUM(amount) FROM sale
+         GROUP BY store HAVING SUM(amount) >= ? ORDER BY store"""
+<<<
+rows = db.execute(sql, (int(raw),))
+print(" ".join(f"{s}:{v}" for s, v in rows) or "NONE")
+db.close() #> 一個店名對應一個總額，依相同順序輸出方便測試。
+
+@@ PE21B|為每筆交易保留原列，用視窗函式算累計|多筆 店名:日期序號:金額，日期序號與金額皆為整數，同日依輸入先後
+報表需要每筆收據後的店內累計金額，不能只留下每店一列。你會在 SQLite 使用視窗函式，讓每筆資料和它的統計量同時出現在查詢結果中。
+分區、排序和範圍各自決定什麼|`PARTITION BY store` 表示不同店家分開計算。`ORDER BY day, id` 決定店內什麼算前一筆。`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` 指定從該店第一筆到目前筆都納入。外層 SELECT 的 ORDER BY 則決定報表如何顯示。
+同一日的交易仍須分開|店 A 第一天賣 3 元，再賣 5 元。若只按 day 排序，SQLite 的預設 RANGE 框架會把同一排序值的列視為同儕，兩筆都可能得到 8。加入唯一 id 和明確的 ROWS 範圍，才會依序得到 3、8。
+! 視窗內的 ORDER BY 不替整張查詢結果保證顯示順序。若要按原始收據順序列印，外層仍要另外指定 ORDER BY id。
+? 為什麼不能直接用 GROUP BY store 取得每筆收據後的累計？|分組會把同店多列彙整為一列|SQLite 不支援店名字串|加總不允許負數|每筆收據都必須保留下來，視窗函式可以在不壓縮列數的情況下附加統計。
++ 每店按 day、id 逐筆累加，指定 ROWS 從分區第一列到目前列。最終依原始輸入順序只印每筆對應的累計值。|把視窗內排序從單一 day 換成 day, id，外層仍按 id 輸出。|先在各店依完整鍵計算累計，再用外層排序還原輸入次序。輸入若非時間順序，第一個印出的累計也可能已包含稍後輸入的資料。
+= A:1:3 A:1:5 B:1:9|8 8 9|3 8 9|A:2:4 A:1:2|6 2|6 2|B:3:5 B:3:-1 B:3:4|8 8 8|5 4 8
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE sale(id INTEGER PRIMARY KEY, store TEXT, day INTEGER, v INTEGER)")
+for i, word in enumerate(input().split(), 1):
+    store, day, value = word.split(":")
+    db.execute("INSERT INTO sale VALUES (?,?,?,?)", (i, store, int(day), int(value))) #> 加上能表示原始輸入順序的唯一 id，作為日期相同時的決勝欄位。
+>>>
+window = "PARTITION BY store ORDER BY day" #> 原版只看日期，同日收據在預設視窗裡會共享一次累計。
+===
+window = """PARTITION BY store ORDER BY day, id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW"""
+<<<
+sql = f"SELECT SUM(v) OVER ({window}) FROM sale ORDER BY id"
+print(*(value for value, in db.execute(sql)))
+db.close() #> 每筆交易都保留一列，輸出時額外指定回到原本的 id 次序。
+
+@@ PE21C|用 LAG 找前一筆，切出相隔太久的新工作階段|非遞減的非負整數分鐘時間戳，代表同一位訪客的多次操作
+一位訪客上午點了三頁，下午又回來一次。要把操作分成幾段連續的使用階段，可以先看距離上一筆隔多久，再將每次開始新段的標記累加。
+第一層查詢先取得前一列|`LAG(t) OVER (ORDER BY t,id)` 讀出同一排序下的前一個 t，第一列沒有前值便得到 NULL。用 `WITH` 建立具名查詢階段，下一層就可以拿 prev 判斷是否有新段。用兩層也能避免把一個視窗函式直接塞進另一個視窗運算。
+把局部變化轉為全域編號|規定第一筆或距前一次嚴格超過 30 分鐘才開始新段。時間 0、10、40、71 對應段首標記 1、0、0、1。把標記從頭加到目前列，就得到 1、1、1、2。恰好 30 分鐘依本題規則仍屬於前一段。
+! 這份資料只含一名訪客。如果同一表有多名訪客，前一列和累計兩份視窗都要依訪客分區，否則不同人的時間差會被算在一起。
+? 時間戳 10、40、70、101，第三筆應該屬於第幾段？|第 1 段|第 2 段|第 3 段|連續兩次差距都剛好三十分鐘，尚未超過門檻，第四筆差三十一分鐘才開新段。
++ 現在輸出的是段首標記，請改為每一筆所屬的段號，從 1 開始。使用最外層 SQL 視窗累計標記。|對 flags 裡的 fresh 進行 SUM OVER，順序要和 LAG 完全相同。|第一筆必為一，之後的新段會使累計加一。用包含目前列的 ROWS 視窗確保同時刻事件也依其 id 逐列計入。
+= 0 10 40 71|1 0 0 1|1 1 1 2|3 34 65|1 1 1|1 2 3|2 2 32|1 0 0|1 1 1
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE hits(id INTEGER PRIMARY KEY, t INTEGER)")
+db.executemany("INSERT INTO hits VALUES (?,?)", enumerate(map(int, input().split()))) #> 序號使兩個時間完全一樣的事件仍有確定順序。
+prefix = """
+WITH earlier AS (
+    SELECT id,t,LAG(t) OVER (ORDER BY t,id) AS prev FROM hits
+), flags AS (
+    SELECT id,t,CASE WHEN prev IS NULL OR t-prev>30 THEN 1 ELSE 0 END AS fresh
+    FROM earlier
+)
+""" #> 先比較相鄰時間，將每次需要建立新段的事件明確標記為一。
+>>>
+sql = prefix + "SELECT fresh FROM flags ORDER BY t,id" #> 這時只有每段的第一列是 1，還沒有替每筆交易編號。
+===
+sql = prefix + """SELECT SUM(fresh) OVER (
+    ORDER BY t,id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+) FROM flags ORDER BY t,id"""
+<<<
+print(*(value for value, in db.execute(sql)))
+db.close() #> 依相同的時間與編號輸出，便能將每一格對回原始事件。
+
+@@ PE22A|從查詢目標推回必讀欄位，避免遺漏條件|兩組以空白分隔的欄名清單。第一組為輸出欄，第二組為條件欄，各組以逗號分隔
+想從交易表輸出姓名和金額，但只要今天的交易。如果只讀兩個輸出欄，程式沒有日期可判斷。這堂先畫出查詢依賴，再思考能省略哪些欄位。
+投影與篩選是兩種操作|投影是選擇要保留的欄位，篩選則是決定保留哪些資料列。最終畫面只顯示 name 與 amount，並不表示掃描時只需要這兩欄。凡是條件讀到的欄位，例如 day，也必須在完成篩選前可取得。
+沿查詢反向整理需求|本題沒有衍生欄位或外部索引，因此最小的邏輯欄位集合就是輸出和條件的聯集。`name,amount day,amount` 中 amount 只需列一次。這種分析能用在延遲查詢規劃，實際節省多少讀取則和檔案格式及引擎有關。
+! 讀取某一欄的需求不表示它必須出現在最終報表。反過來，資料讀取器也不一定能在實體檔案層只取這些欄。本題驗證邏輯需求。
+? 只輸出 name，卻以 age 大於 18 過濾。一般沒有額外索引時，哪幾欄參與計算？|age 和 name|只有 name|只有 age|age 供判斷哪些列要留下，name 則是要交付的內容，因此兩者都要取得。
++ 合併輸出欄與條件欄，去除重複後以字典序印出所有必讀欄位，使用空白分隔。|將兩組欄名各轉成集合，再呼叫 union。|欄位只要出現在任一側就要保留。集合會自動去掉重複名稱，最後排序以排除集合迭代順序的差異。
+= name,amount day,amount|amount name|amount day name|title title|title|title|x,y z|x y|x y z
+---
+output, predicate = input().split()
+shown = set(output.split(","))
+tested = set(predicate.split(",")) #> 先分開記錄螢幕需要的欄位，以及條件判斷真正讀取的欄位。
+>>>
+needed = shown #> 原版只保留螢幕顯示欄，會在查詢需要隱藏欄位時漏掉資料。
+===
+needed = shown.union(tested)
+<<<
+print(*sorted(needed)) #> 採固定字典序呈現查詢所需欄位，容易逐項核對。
+
+@@ PE22B|把可移動的過濾條件往前放，減少轉換次數|目標日期代碼，後接多筆 日期:數量:單價，數字欄為非負整數
+月報程式先替整個年度算出每筆交易金額，最後才留下某一天。若篩選只用日期，能否讓昂貴的計算只處理需要的部分？你要同時檢查結果和真正做過的工作。
+找出不依賴衍生欄位的條件|日期是原始欄位，判斷日期不依賴金額乘法。對本例的純計算且輸入都合法，先過濾日期再算金額，不會改變保留下來的數字。把能安全提前的條件靠近資料來源，常稱為謂詞下推。
+先量轉換次數|有三筆資料，只有兩筆的日期符合。先算後篩需要執行三次 amount，先篩後算只要兩次。為避免用輸入長度猜測，本例讓 amount 自己記錄每次被呼叫的資料。兩個版本同時印總額與次數。
+! 若 amount 還負責驗證全部來源、寫入紀錄或可能在無效值上失敗，移動條件可能改變可觀察行為。要先釐清需求是驗全部還是只處理入選資料。
+? 篩選條件若改為「計算後金額超過 100」，能否不讀數量和單價就判定？|不能，條件本身需要這兩個來源欄位|只看日期就能判斷|可以直接丟掉全部欄位|原本能提前的原因是日期獨立於乘法，改成依賴計算值之後這一點就不成立。
++ 讓 amount 只對日期相符的資料呼叫。輸出仍是符合的總金額與實際呼叫次數，沒有符合時印 0 0。|在迴圈判斷 day 的條件內才計算 amount，保留原本的觀察清單。|先分出日期，未通過就不要進入轉換函式。應從 calls 驗證工作量真的減少，不能只修改顯示的次數。
+= D1 D1:2:5 D2:1:8 D1:3:4|22 3|22 2|D3 D1:5:1|0 1|0 0|D1 D1:1:9|9 1|9 1
+---
+calls = []
+def amount(qty, price):
+    calls.append((qty, price))
+    return int(qty) * int(price) #> 以函式的實際呼叫記錄轉換次數，不用猜測它會被呼叫幾次。
+
+wanted, *rows = input().split()
+total = 0
+for item in rows:
+    day, qty, price = item.split(":")
+>>>
+    value = amount(qty, price)
+    if day == wanted:
+        total += value #> 目前每筆都先做轉換，最後不會採用的資料也占了一次工作。
+===
+    if day == wanted:
+        total += amount(qty, price)
+<<<
+print(total, len(calls)) #> 結果相同只是第一個條件，第二欄用來觀察實際轉換次數。
+
+@@ PE22C|沿衍生欄位反查來源，化簡延遲執行計畫|一組以逗號分隔的輸出欄位，可用 net、gross、qty、price、fee、store
+報表只輸出淨額 net，但淨額要先算總額 gross，再扣除費用。若只看最後一步就會把 gross 當成檔案裡現成的欄位。你會把多層欄位依賴整理成可以遞迴追查的圖。
+先建立每一條計算規則|`net = gross - fee` 依賴 gross 與 fee，`gross = qty * price` 又依賴 qty 與 price。把衍生欄位當字典鍵、直接需要的欄位當值。沒有出現在鍵中的名字視為真正能從資料來源取得的欄位。
+逐層走到葉節點|查 net 時先展開成 gross 和 fee，再把 gross 展開成 qty 和 price，最後留下 fee、price、qty。若同時要求 gross，兩條路都會經過它。以集合聯集或 visited 避免重複，本例限定規則沒有迴圈。
+! 正式規劃器要區分「已處理過」和「還在目前遞迴路徑上」，才能指出相依循環。本例的規則事先固定且無環，不能用於驗證任意規則是否合法。
+? 同時輸出 net 和 gross，最底層需要幾種不同來源欄位？|3|4|5|gross 已經包含在 net 的計算需求裡。需要的原始欄位只有 qty、price、fee，無須重算相同來源。
++ 改成遞迴展開所有衍生欄位，只印實際來源欄位，依字典序排列並去重。|沒有規則的名稱就是終點。遇到規則時，逐一拜訪它直接依賴的名稱。|以不含衍生欄位的集合保存最終答案。固定無環的前提下，每條路都會抵達來源欄位，已拜訪集合則免去共用分支的重做。
+= net|fee gross|fee price qty|gross,store|price qty store|price qty store|net,gross|fee gross price qty|fee price qty
+---
+rules = {"net": ["gross", "fee"], "gross": ["qty", "price"]}
+targets = input().split(",")
+required = set() #> 先列出每個衍生欄位直接用到的名稱，保留需要展開的輸出清單。
+>>>
+for name in targets:
+    required.update(rules.get(name, [name])) #> 一層展開看得見 gross，卻還沒有追到它真正使用的數量和價格。
+===
+visited = set()
+def visit(name):
+    if name in visited:
+        return
+    visited.add(name)
+    if name not in rules:
+        required.add(name)
+    else:
+        for parent in rules[name]:
+            visit(parent)
+
+for name in targets:
+    visit(name)
+<<<
+print(*sorted(required)) #> 每個原始欄位只需讀取一次，輸出依固定順序列出。
+
+@@ PE23A|先分區再合併，找出能直接相加的統計|以空格分隔不同工作者的資料，每一份由逗號分隔的整數組成
+兩台工作機各自收到不同筆數的訂單。若每台只送回總金額，主程式很容易求出全體總額。你要多取得一項可合併資訊，讓它也能算出正確平均。
+把統計拆成局部和整體|一台看到 1 和 3，送回局部和 4，另一台看到 8，送回 8。全體總和就是 12。加法可以先分組再合併，對整數而言改變分組不改變加總值。這次以一個串列代表一個分區，先不涉及網路和排程。
+平均還需要什麼|兩份平均分別為 2 與 8，直接平均得到 5。真正三筆等權平均卻是 12 除以 3，得到 4。若每台再送回筆數，就能在主程式將兩個總和與兩個計數各自合併。即使資料分布不均，也不需要送回所有訂單。
+! 只傳區域平均和分區數，無法知道每個平均代表幾筆。即使傳的是比例，也要確認它的分母到底是人、訂單還是時間。
+? 分區大小不同，想求每筆等重的全體平均，至少要保存哪組摘要？|各區總和和筆數|每區平均與區域名稱|只保存最大值|總和和筆數分別可以直接合併，最後以全體總和除以全體筆數才能恢復原始權重。
++ 每一分區只回傳總和與筆數。最後依序印出合計金額、全部筆數、平均值一位小數。|把 summarize 的結果改為二元組，再使用兩個 sum 取得各欄總數。|每一區只傳兩個純數字，主程式不需把所有資料攤平。分母是各區筆數之和，測一個大小差距明顯的例子最容易發現錯誤。
+= 1,3 8|12|12 3 4.0|4 6,8,10|28|28 4 7.0|-2,2 0|0|0 3 0.0
+---
+def chunks(text):
+    for part in text.split():
+        yield [int(x) for x in part.split(",")] #> 每次產生一份分區資料，方便模擬工作者各處理自己的部分。
+>>>
+def summarize(values):
+    return sum(values)
+
+partial = [summarize(group) for group in chunks(input())]
+print(sum(partial)) #> 原版每個工作者只交付局部總和，因此主程式只知道全體總額。
+===
+def summarize(values):
+    return sum(values), len(values)
+
+partial = [summarize(group) for group in chunks(input())]
+total = sum(s for s, n in partial)
+count = sum(n for s, n in partial)
+print(total, count, f"{total/count:.1f}")
+
+@@ PE23B|分組加總先在本地合併，量出需要搬動的紀錄|每份分區以空格分隔，分區內逗號分隔多筆 商店:整數金額
+各分區裡都有 A 店資料，最終還得把同店交易彙整。若每一筆明細都送給下游，通訊量可能很大。這次讓每個工作者先把自己手上的同店資料合計一次。
+依鍵重新集中資料|分散處理的 shuffle 指依分組鍵重新分配資料，使需要一起計算的資料能被集中處理。本題以送往合併階段的二元組串列模擬傳遞，先把全部明細保留當基準，接著再改成傳每區的局部加總。
+保持結果，觀察中間筆數|`A:2,A:3,B:1 A:4` 原有四筆。第一區先得 A:5 和 B:1，第二區是 A:4，只要傳三筆，最後仍是 A:9、B:1。若同一分區的鍵都不同，本地合併便無法減少傳遞筆數，還要支付建表成本。
+! 本例只統計邏輯紀錄數。不同的序列化格式、欄位大小、壓縮與傳輸方式都會影響實際位元組和延遲。無法只憑少一筆就宣稱網路快了多少。
+? 一個分區裡有七筆 A 店交易，另一個分區也有兩筆 A 店交易，局部彙整後送出幾筆？|2|1|9|每個分區可以各自彙整成一筆，但在傳到合併階段之前兩個分區仍然是分開的。
++ 改成每個分區的每個商店只送一筆局部總額。保留原本的最終商店報表與最後一欄傳遞筆數。|在每次讀取新分區時建立新的 defaultdict(int)，最後把 items 加進 sent。|局部加總後的資料仍以商店為鍵，下游加總步驟不必改。不可在所有分區共用一份預先合併的字典，否則低估傳遞筆數。
+= A:2,A:3,B:1 A:4|A:9 B:1 4|A:9 B:1 3|X:3,X:2 X:-1,X:1|X:5 4|X:5 2|B:1 A:2|A:2 B:1 2|A:2 B:1 2
+---
+from collections import defaultdict
+
+sent = []
+for group in input().split():
+>>>
+    for row in group.split(","):
+        name, raw = row.split(":")
+        sent.append((name, int(raw))) #> 原版沒有先在分區整理，看到每一筆就直接送給下一階段。
+===
+    local = defaultdict(int)
+    for row in group.split(","):
+        name, raw = row.split(":")
+        local[name] += int(raw)
+    sent.extend(local.items())
+<<<
+
+total = defaultdict(int)
+for key, amount in sent:
+    total[key] += amount #> 下游只需要相同的鍵和值介面，明細和局部總額都能依鍵相加。
+print(*(f"{k}:{total[k]}" for k in sorted(total)), len(sent)) #> 核對商店結果，同時量出傳給下一階段的紀錄數量。
+
+@@ PE23C|為熱門鍵分流，避免單一分區成為瓶頸|兩到八個分區，再接一個以上大寫英文字母，H 為熱門鍵
+某一商店佔了八成交易。如果所有 H 都被派到同一個工作者，其餘工作者即使空閒也幫不上忙。你要試做兩階段加總，讓熱門鍵先拆開、再合併。
+先找出資料傾斜|本例用 `ord(key) % p` 提供跨次執行一致的簡易分派。相同鍵總會得到相同分區。將每個分區收到的筆數分別列出，可以直接看見哪個最忙。注意這個函式只供示範，沒有提供任何均勻分布的保證。
+拆開計算後要找回原鍵|替熱門鍵的每次出現加上輪替的分流編號，第一次去第 0 區，第二次去第 1 區，依此循環。每個工作者仍以原本的 H 計次，最後把各區 H 次數加回來。這個方法常被稱為對熱門鍵加鹽，適用於能拆分再合併的運算。
+! 分流不是所有資料都會變平均。如果普通鍵本來就集中到同一區，H 輪流分派後仍可能不均。還要計入最後一次合併需要的工作。
+? H 共出現七次、工作者三位，從第零區開始輪流分派後，各區分到幾筆 H？|3、2、2|7、0、0|2、2、2|七除以三有兩輪完整分配，還剩一筆會回到第一個分區。
++ 只把 H 改成從第 0 區起輪流分派，其他鍵保留原規則。依序印最大分區筆數和所有分區合計的 H 數量。|另外保存 H 已經出現幾次，以該數量除以 p 的餘數決定這次分流。|在更新計數前先選區，才能讓第一筆去第零區。普通鍵不增加熱門鍵的輪替計數，最終應保留完整的 H 總數。
+= 3 H H H H H H H|7 7|3 7|2 A H B H H|4 3|3 3|2 A B|1 0|1 0
+---
+from collections import Counter
+
+raw, *keys = input().split()
+p = int(raw)
+parts = [Counter() for _ in range(p)] #> 各區都要獨立保存鍵次數，不能用一個共用的 Counter 重複 p 次。
+>>>
+for key in keys:
+    slot = ord(key) % p #> 普通的固定分派讓同一個熱門鍵永遠落在同一區。
+===
+hot = 0
+for key in keys:
+    if key == "H":
+        slot = hot % p
+        hot += 1
+    else:
+        slot = ord(key) % p
+<<<
+    parts[slot][key] += 1
+
+largest = max(sum(part.values()) for part in parts)
+print(largest, sum(part["H"] for part in parts)) #> 一欄衡量最重分區，一欄核對分流後熱門鍵仍完整保留。
+
+@@ PE24A|以事件識別碼去重，保留內容相同的不同事件|依序輸入多筆 事件代號:整數增量，相同代號代表同一筆重送
+系統可能因為沒有及時收到確認而重新送出一筆事件。如果每次收到都累加，結果就會多算。這堂先定義事件的唯一身分，讓重送的效果可預期。
+分清一筆事件與一次送達|送達記錄 A:3、B:3、A:3 共有三次，真正的事件只有 A 和 B 兩筆，因此總增量為 6。若用金額去重，兩筆合法的三元也會被合併。事件來源必須能為同一筆重送保留相同的識別碼。
+把已處理集合放在迴圈外|遇到新代號時將它寫進 seen，再將增量加入 total。看到舊代號時略過，從第一筆到目前為止，每個代號最多影響一次合計。這是單次執行的記憶體範例，重新啟動後集合就會清空。
+! 本題假設同一代號的內容固定。若來源可能重用代號卻帶不同金額，不能只判定重送，還必須將內容衝突獨立列出來處理。
+? A:4、B:4、A:4 中，按事件識別碼去重後總增量是多少？|8|4|12|A 被送達兩次但只處理一次，B 是另一個獨立事件，即使金額相同也要加進去。
++ 每個事件代號只加總一次。輸出總增量和略過的重複送達次數，兩欄以空白分隔。|用 set 記住已經處理的鍵，重複時只累加 skipped。|在更新前就判斷身份，才能避免先多加再設法還原。重複次數是多出來的送達筆數，不是發生過重複的鍵數量。
+= A:3 B:3 A:3|9|6 1|X:2 X:2 X:2|6|2 2|A:4 Z:-1|3|3 0
+---
+items = input().split()
+total = 0 #> 合計從零開始，每筆資料目前代表一次送達，還沒有辨識獨立事件。
+>>>
+for item in items:
+    key, amount = item.split(":")
+    total += int(amount)
+print(total) #> 收到幾次就加幾次，重送會被當成新的增量。
+===
+seen = set()
+skipped = 0
+for item in items:
+    key, amount = item.split(":")
+    if key in seen:
+        skipped += 1
+        continue
+    seen.add(key)
+    total += int(amount)
+print(total, skipped)
+
+@@ PE24B|把處理紀錄與結果寫入同一筆交易，重播中斷|事件代號:增量 的清單，代號後若有驚嘆號，代表這次在寫入合計後模擬中斷
+一筆事件先更新金額，還沒記下「已經做過」就發生中斷。重新送來的同一筆應不應該再加？你會在真正的 SQLite 交易中比較中斷後保留的兩份資料。
+哪兩份狀態必須同步|balance 保存目前總額，done 保存已處理識別碼。若合計先 commit，後面的完成紀錄失敗，就會留下帳面已改但沒有記錄的情況。下一次收到同一代號，查不到完成紀錄便會再次更新。
+用失敗點檢查原子性|事件 `A!:5 A:5` 第一筆模擬在更新後出錯。若兩份狀態在同一交易中，例外離開 with 時會撤回前面的增加。第二次便能正常加入五並寫入完成紀錄。模擬的是明確拋出例外的中斷位置，沒有真的終止作業系統程序。
+! 這個例子只涵蓋一個資料庫內的兩份寫入。如果效果還包括發郵件、另一個服務或外部佇列，單一資料庫交易不能自動保證那些效果也只會發生一次。
+? A!:5 之後若總額是五，完成表裡卻沒有 A，下一次 A:5 最可能造成什麼？|重複加五|一律無法查詢|資料庫一定會猜到前次已做過|去重只依賴完成紀錄，沒有那筆資料就無法辨認前一次合計是否曾經改動。
++ 移除合計寫入後過早的 commit，讓模擬失敗能一起回滾。最後印出累計值和完成紀錄數。|保留最外面的初始設定，事件內只讓 with db 管理交易提交。|中斷時完成表和合計都應維持原狀，正常交易則一次提交。對未重送的失敗和有重送的失敗各做一次核對，才能驗證兩條路徑。
+= A!:5 A:5|10 1|5 1|B!:2|2 0|0 0|C:4 C:4 D:1|5 2|5 2
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE balance(v INTEGER);
+INSERT INTO balance VALUES (0);
+CREATE TABLE done(k TEXT PRIMARY KEY);
+""") #> 在同一個資料庫裡保存實際金額和已處理的識別碼。
+for row in input().split():
+    name, raw = row.split(":")
+    key = name.removesuffix("!")
+    try:
+        with db:
+            if db.execute("SELECT 1 FROM done WHERE k=?", (key,)).fetchone():
+                continue
+            db.execute("UPDATE balance SET v=v+?", (int(raw),)) #> 先辨識已完成的事件，再對新事件執行第一次寫入。
+>>>
+            db.commit()
+            if name.endswith("!"):
+                raise RuntimeError("interrupted") #> 刻意把失敗點放在兩份資料之間，觀察不完整狀態是否被保留。
+===
+            if name.endswith("!"):
+                raise RuntimeError("interrupted")
+<<<
+            db.execute("INSERT INTO done VALUES (?)", (key,))
+    except RuntimeError:
+        continue
+print(*db.execute("SELECT v, (SELECT COUNT(*) FROM done) FROM balance").fetchone())
+db.close() #> 從兩張表回讀狀態，比較失敗、重送與正常路徑留下的效果。
+
+@@ PE24C|用事件時間和浮水位處理晚到資料|非負整數允許延遲秒數，再接至少一筆依收到順序排列的非負整數事件秒數
+感測器在第 3 秒產生的資料可能到第 12 秒才傳來。這堂要把事件本身的時間和收到的次序分開，設計一條可重播的規則，決定哪些晚到資料還能更新報表。
+用已經看過的最大事件時間當進度|練習中的浮水位是 `最高已見時間 - 容許延遲`。收到 10、15，容許延遲 3，進度線就來到 12。下一筆若為 13，雖然比 15 早，仍在容許範圍內。若是 11，便列入過晚清單。這是一種簡化的單來源政策。
+邊界要明確，進度不可倒退|每次先用既有進度判斷，嚴格小於浮水位才拒絕，所以時間剛好 12 的資料仍接受。之後用 max 更新最高時間。若直接把最近一筆當最高值，收到較早資料時進度會倒退，先前認定太晚的內容可能又被算回去。
+! 浮水位是一項處理策略，不是資料絕對不會再抵達的保證。正式系統還要定義補算方式、來源閒置及多個分區如何共同推進。
+? 已看過最高時間 20、容許延遲 5，下一筆的事件時間為 15，依題目規則該如何處理？|接受，剛好在邊界|拒絕，任何比 20 小的都算太晚|把最高時間改回 15|進度線是十五，只有嚴格更小的事件才過期，最高已見時間仍然是二十。
++ 按容許延遲調整拒絕規則。依序印出接受筆數、過晚筆數和最後浮水位。允許最後浮水位是負數。|判斷 t 是否小於之前的 high 減去 delay，high 每次只取較大的值。|初值零配合非負時間不會誤拒第一筆。舊事件不應使最高時間下降，最後再依設定計算浮水位並核對接受與拒絕合計。
+= 3 10 15 13 11 12|2 3|4 1 12|0 7 7 6|2 1|2 1 7|10 3 2 1|1 2|3 0 -7
+---
+delay, *events = map(int, input().split())
+accepted = late = high = 0 #> 本題所有事件時間非負，從零開始追蹤歷史最高時間。
+>>>
+for t in events:
+    if t < high:
+        late += 1
+    else:
+        accepted += 1
+    high = max(high, t) #> 原版拒絕所有時間回退的資料，還沒有給正常延遲留下空間。
+print(accepted, late) #> 先保留兩個分流計數，後續還要附上最新進度位置。
+===
+for t in events:
+    if t < high - delay:
+        late += 1
+    else:
+        accepted += 1
+    high = max(high, t)
+print(accepted, late, high - delay)
+
+@@ PE25A|從任務狀態判斷下一批可以開始的工作|已成功完成的步驟代號，彼此用空格分開，尚未開始時輸入 -
+日報流程包含讀取 A、整理 B、驗證 C、輸出 D。B 和 C 可以一起做，D 必須等待兩者。你將用一張簡單的相依表找出目前能排進去、又還沒完成的工作。
+先把依賴方向寫對|`needs["D"] = {"B", "C"}` 代表 D 需要 B、C 都成功。這份字典從下一個任務回頭看先備工作。A 沒有前置條件，使用空集合表示。空集合是任何集合的子集合，所以流程未開始時 A 自然成為可執行工作。
+滿足先備仍須排除已完成者|若成功集合為 A、B，A、B 的前置條件都已符合，卻不需要重新排入。C 等待的 A 也已完成，所以只該回報 C。D 還缺 C，不能因為 B 已經結束就提前寫出報表。
+! 此題只接收已成功的任務，假設其餘全都尚未排程。正式排程還要辨認正在執行、重試中、失敗和略過等狀態，避免重複提交。
+? A、C 已成功，B 尚未執行，D 能開始嗎？|不行，還缺 B|能，只要 C 成功即可|能，因為 A 是根節點|D 的直接先備集合必須全部包含在成功集合內，不能只看其中一條相依路徑。
++ 改成只列出前置條件全部滿足且本身尚未成功的任務，按字典序印出，全部做完則印 NONE。|在父集合判斷外增加 task 不在 done 這個條件。|兩個判斷缺一不可。空的成功清單只會排到 A，全部完成時則不應再把任何已成功的任務排進去。
+= -|A|A|A B|A B C|C|A B C D|A B C D|NONE
+---
+needs = {"A": set(), "B": {"A"}, "C": {"A"}, "D": {"B", "C"}}
+done = set(input().split()) - {"-"} #> 完成紀錄只保存已經成功的步驟，空狀態的連字號不是真正任務。
+>>>
+ready = [task for task, parents in needs.items() if parents <= done] #> 只看先備是否滿足會讓已完成的工作反覆進入候選清單。
+===
+ready = [task for task, parents in needs.items() if task not in done and parents <= done]
+<<<
+print(" ".join(sorted(ready)) or "NONE") #> 固定同一批任務的顯示順序，但不假設它們必須依這個順序執行。
+
+@@ PE25B|用拓樸分層排出批次，找出停滯的依賴圖|多筆 任務:先備字母串，無先備寫 -。任務皆為不同單一大寫字母，所有被引用的任務都存在
+日報工作長到十幾個步驟時，靠手動排先後容易出錯。這次每一回合找出全體可以一起開始的任務，直到流程結束，或證明剩下的工作暫時無法向前。
+以零未完成前置條件為起點|拓樸排序要求每一條相依關係的上游排在下游之前。這裡把同一輪可開始的任務一起取出，完成後從其他任務的先備集合中移除它們。直到沒有剩餘任務，就得到一份符合依賴條件的分層計畫。
+無進展時要停止|若 A 等 B、B 又等 A，剩餘集合沒有任何一個可進行的起點。題目已保證沒有未知引用，因此剩下且完全無法前進時代表圖中有環。未完成的工作還可能包括被環擋住的正常下游，不應一律說它們全是環本身。
+! 這個簡單版本每輪都掃描剩餘項目。大圖可改用入度計數與反向鄰接表，讓完成的每條邊只需更新一次。本題的批次也沒有把真實執行時間納入。
+? A 與 B 互相等待，C 只依賴 B，三個都剩下。可以直接斷言 C 本身在環上嗎？|不能，C 也可能只是被阻擋的下游|可以，剩下的一定都在環上|可以，因為 C 有前置條件|停滯只能說明剩餘圖中存在相依循環，依賴環上節點的後續步驟也可能留在剩餘集合。
++ 若全部排完，輸出同一輪字母相接、不同輪用斜線隔開的計畫。若有停滯，一律改印 BLOCKED 和所有未排完代號，代號按字典序相接。|迴圈退出後檢查 pending 是否為空，不要只判斷有沒有產生任何批次。|可能前幾輪正常完成，之後才碰到環。保留 pending 就能精確列出影響範圍，成功時才顯示完整的批次計畫。
+= A:- B:A C:A D:BC|A/BC/D|A/BC/D|A:B B:A C:B|NONE|BLOCKED ABC|A:- B:C C:B|A|BLOCKED BC
+---
+pending = {}
+for item in input().split():
+    task, deps = item.split(":")
+    pending[task] = set(deps) - {"-"} #> 每份集合只保存還沒有完成的直接先備，無依賴者用空集合。
+batches = []
+while pending:
+    ready = sorted(task for task in pending if not pending[task])
+    if not ready:
+        break #> 還有工作卻完全沒有起點，就必須先停止，否則會一直重做同一輪。
+    batches.append("".join(ready))
+    for task in ready:
+        del pending[task]
+    for deps in pending.values():
+        deps.difference_update(ready) #> 整批移除後才開始下一輪，避免同一回合混入剛剛才解鎖的下游。
+>>>
+print("/".join(batches) or "NONE") #> 原版可能把部分計畫誤印成完整結果，沒有表明後續其實被堵住。
+===
+if pending:
+    print("BLOCKED", "".join(sorted(pending)))
+else:
+    print("/".join(batches))
+
+@@ PE25C|為工作加入重試上限，分辨等待、成功與永久失敗|正整數總嘗試上限，後接一串 P 或 F，代表一個上游依時間回報的結果
+上一個步驟第一次執行失敗，下游應該立刻放棄還是等上游重試？這次用狀態機整理一次執行能改變的狀態，避免把「已經失敗一次」誤判成「所有機會都用完」。
+把嘗試次數與重試次數分清楚|總嘗試上限 3 代表第一次執行再加至多兩次重試。成功 P 立刻進入 SUCCESS。F 若仍有額度就進入 RETRY，耗完才進入 FAILED。下游依本課規格只有看到成功才 RUN，等待中為 WAIT，確定失敗為 BLOCK。
+終止狀態不再讀後面的劇本|輸入 `3 FPF` 時，第一次失敗後仍有額度，第二次成功後就停止，最後一個 F 不應改變結果。若只收到 `3 F`，只是目前觀察到一次失敗，不能假造第二或第三次的結果。
+! 這個示範沒有發送真實工作。正式重試要另外考慮等待時間、能否安全重做及故障種類。已經發生外部效果的工作，盲目重跑可能重複寫入。
+? 上限 3，目前只看到 FF，下游應是什麼狀態？|WAIT|BLOCK|RUN|目前還有一次機會，既尚未成功也尚未用完額度，應等待新的觀察。
++ 在實際嘗試次數與上游狀態後面，加上對應的下游決定。SUCCESS 對 RUN，RETRY 對 WAIT，FAILED 對 BLOCK。|把三組對應關係放進字典，不用再讀一次輸入序列。|先前的迴圈已決定實際停止點。下游行動只應根據最終狀態，不要再用原始字串結尾推測，否則會把未執行的事件算進去。
+= 3 FPF|2 SUCCESS|2 SUCCESS RUN|3 FF|2 RETRY|2 RETRY WAIT|2 FFP|2 FAILED|2 FAILED BLOCK
+---
+raw, script = input().split()
+limit = int(raw)
+for tried, outcome in enumerate(script[:limit], 1):
+    if outcome == "P":
+        state = "SUCCESS"
+        break #> 截斷至允許的總次數，且遇到成功就立即停止讀取劇本。
+    state = "FAILED" if tried == limit else "RETRY" #> 相同的失敗結果依剩餘額度，可能是等待重試或已結束。
+>>>
+print(tried, state) #> 原版只交代上游自身狀況，還沒有把下游是否能執行說清楚。
+===
+actions = {"SUCCESS": "RUN", "RETRY": "WAIT", "FAILED": "BLOCK"}
+print(tried, state, actions[state])
+
+@@ PR11|整合專題，建立可重播且不重複入帳的分店流水線|多個批次用斜線分隔，批內空白分開多筆 事件:商店:整數金額，重送內容相同
+兩家店各自上傳銷售資料，失敗的批次可能整包再送，也可能只重送其中一筆。請把解析、事件去重和分店彙整串起來，讓同一串資料即使重新送達，也不會讓金額改變。
+局部去重的侷限|第一批 A:北:4、B:南:7，第二批又有 A:北:4。若每個批次只在自己的集合檢查重複，第二批看不見第一批的 A，因此北店被算成 8。全流程的 seen 必須活得比任何一份局部統計更久。
+先去重再彙整|每筆先用全域唯一事件代號查重。新事件加入集合後才放進該批次的商店局部加總，最後把每批摘要合併。若先按店加總就丟掉事件識別資訊，下游再也分不出究竟是兩筆剛好同金額的交易，還是同一筆的重新送達。
+! 本課的全域範圍指單次程式內所有批次。若服務會重新啟動或多機同時寫入，需要持久的唯一鍵和交易設計，不能把記憶體集合當作跨機保證。
+? 為何不能只靠每個商店的合計來判斷有沒有重複送達？|合計已失去個別事件身分|整數不能比較大小|每個商店的金額一定不同|不同事件組合可能產生相同合計，必須在事件識別碼仍可取得的階段去重。
++ 把 seen 移到所有批次共用的範圍。按店名字典序印出 店名:金額，最後加上真正接受的事件數和略過的重送次數。|seen 應該只建立一次，但 local 仍然要每批重建，另外記錄每一次跳過。|保留全程事件集合以支持跨批去重，局部總額則按批次建立，避免下游重複收到上一批合計。接受數加略過數要能還原原始送達數。
+= a:N:4 b:S:7/a:N:4|N:8 S:7|N:4 S:7 2 1|x:A:2 x:A:2/y:A:2|A:4|A:4 2 1|k:B:-1/j:B:5|B:4|B:4 2 0
+& 手動列出每批的新事件和重送事件，刻意讓兩筆不同事件具有相同商店與金額。|實作跨批次去重與每批本地彙整，核對各商店的正負金額與最終總額。|交付報表和重播試驗。整批再送一次時，合計與唯一事件數須保持相同，重複次數則應增加。
+---
+from collections import defaultdict
+
+batches = input().split("/")
+totals = defaultdict(int) #> 全部批次最終會合併到一份以商店名稱為鍵的累計表。
+>>>
+for batch in batches:
+    seen = set()
+    local = defaultdict(int)
+    for item in batch.split():
+        event, store, raw = item.split(":")
+        if event in seen:
+            continue
+        seen.add(event)
+        local[store] += int(raw) #> 每批重新建立 seen 只能處理同一批之內的重複事件。
+    for store, value in local.items():
+        totals[store] += value
+print(*(f"{s}:{totals[s]}" for s in sorted(totals))) #> 按店合計的結果已經沒有個別身分，檢查重送必須在這一步之前。
+===
+seen, skipped = set(), 0
+for batch in batches:
+    local = defaultdict(int)
+    for item in batch.split():
+        event, store, raw = item.split(":")
+        if event in seen:
+            skipped += 1
+            continue
+        seen.add(event)
+        local[store] += int(raw)
+    for store, value in local.items():
+        totals[store] += value
+print(*(f"{s}:{totals[s]}" for s in sorted(totals)), len(seen), skipped)

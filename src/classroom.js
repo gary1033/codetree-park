@@ -105,6 +105,7 @@ const Classroom=(()=>{
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
       '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book',g?'觀念精讀':'觀念')+(g?jump('segments','list','逐段讀碼'):'')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+(g?jump('repair','edit','除錯練習'):'')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump(g?'project-steps':'assignment','flag','實作任務')+'</div>'+
+      (bluePark?'':Courses.rungs(c,true))+
       '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+(g?'<div class="read-goal"><b>本課目標</b>'+esc(g.goal)+'</div>':'')+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
@@ -334,5 +335,5 @@ const Classroom=(()=>{
       if(el.isConnected)scrollToSection('watch')
     })
   }
-  return {article,mount,md,handout,context,stats,merge,canSave,solved,localMap}
+  return {article,mount,md,handout,context,stats,merge,canSave,solved,localMap,inline,tokens}
 })();

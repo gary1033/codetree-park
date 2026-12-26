@@ -13,9 +13,9 @@ def wiki(note, label=None):
 def web(data,label,frag='tree'):
     return f"[{label}]({site_path(data['track']+'.html')}#{frag})"
 
-def fm(title, chapter, lang, tags='learning/course', **fields):
+def fm(title, chapter, lang, tags='learning/course', created='2026-12-20', **fields):
     tags=[tags, '電腦科學']+(['python' if lang=='Python' else 'cpp'] if lang else [])
-    vals=dict(title=title,course=lang+' 精進之路' if lang else '程式學習入口',chapter=chapter,status='規劃中',tags=tags,created='2026-12-20',**fields)
+    vals=dict(title=title,course=lang+' 精進之路' if lang else '程式學習入口',chapter=chapter,status='規劃中',tags=tags,created=created,**fields)
     return '---\n'+''.join(k+': '+json.dumps(v,ensure_ascii=False)+'\n' for k,v in vals.items())+'---\n\n'
 
 def codeify(s):
@@ -291,18 +291,39 @@ def portal(data):
 def artifacts(tracks):
     from discovery_notes import write_atlas
     from trail_notes import addenda
+    from coursebook import INDEX
+    from course_notes import course_files
+    from classroom import attach_lessons
+    for track in tracks.values():
+        if 'lessons' not in track:
+            attach_lessons(track)
     files={PORTAL+'.md':portal(tracks).rstrip()+'\n'}
     for d in tracks.values():
         files.update({k+'.md':v.rstrip()+'\n' for k,v in pages(d).items()})
         files[d['names']['canvas']]=json.dumps(graph(d),ensure_ascii=False,indent=2)+'\n'
         files.update(write_atlas(d))
     files.update(addenda(tracks))
+    py=tracks['python']
+    files.update(course_files(py))
+    graded=wiki(INDEX,'Python 分級課表')+'　·　'+web(py,'網頁分級課程','courses')
+    for name in (PORTAL,py['names']['home']):
+        path=name+'.md'
+        files[path]=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+graded+'　·　252 堂課與 18 個專題',files[path],count=1)
     verify(files,tracks)
     return files
 
 def verify(files,tracks):
     from trail_notes import DIRECTORY
-    assert len(files)==232
+    from coursebook import FOLDER, INDEX, note_name
+    assert len(files)==521 and sum(name.endswith('.md') for name in files)==513
+    assert len([k for k in files if k.startswith(FOLDER+'/')])==289 and INDEX+'.md' in files
+    for uid, u in tracks['python']['coursebook'].items():
+        text=files[note_name(u)+'.md']
+        assert all(v in text for v in (u['title'],u['task'],u['lead'],u['code'].rstrip(),'#learn/'+uid+'/task)')),uid
+        assert all(s in text for s in [u['worked']['question'], *u['worked']['steps'], '#learn/'+uid+'/predict)']),uid
+        assert u['term']['text'] in text and u['extra']['why'] in text,uid
+        assert all(url in text for _,url in u['term']['readings']),uid
+        assert all(wiki(note_name(tracks['python']['coursebook'][k])).split('|')[0]+'|' in text for k in u['prior']),uid
     for D in tracks.values():
       assert all(r['url'] in files[D['names']['resNote']+'.md'] for r in D['res'].values())
       for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas'],D['names']['regionCanvas']]:
@@ -341,7 +362,8 @@ def verify(files,tracks):
     for name,raw in files.items():
         path=(DEST/name).resolve()
         assert path.is_relative_to(DEST.resolve())
-        doc=re.sub(r'`[^`]*`','',raw)
+        doc=re.sub(r'(?ms)^(?:> )?~~~(?:python|text)\n.*?^(?:> )?~~~$', '',raw)
+        doc=re.sub(r'`[^`]*`','',doc)
         for value in re.findall(r'\[\[([^\]]+)\]\]',doc):
             key,_,heading=value.partition('|')[0].partition('#')
             assert key and '..' not in Path(key).parts and not Path(key).is_absolute(),(name,key)

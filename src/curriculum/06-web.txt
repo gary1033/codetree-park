@@ -1,0 +1,472 @@
+@@ PE11A|拆開 HTTP 狀態與 JSON 內容，讀出一本書|一個狀態碼、空格、回應文字。成功內容預期為含 title 的 JSON 物件
+借書網站收到的回應有兩層資訊。狀態碼說明請求處理結果，訊息內容才放書名。這堂使用事先寫好的回應文字，讓你分別試正常、找不到資料和內容格式錯誤。
+先看狀態，再決定如何讀內容|以 `200 {"title":"Sea"}` 為例，本題用第一個空格把狀態和本文分開。200 表示這次查詢成功，404 代表沒有找到要求的資源。本課只接受約定的 200，其餘狀態都顯示 HTTP 加上狀態碼，不假設錯誤本文也有書名。
+從 JSON 文字取得欄位|`json.loads` 把字串解析成 Python 值。含大括號的物件通常變成字典，陣列則變成串列。即使文字可以解析，仍須確認取得字典、title 存在且為有內容的字串。這些是這個借書介面另外約定的條件。
+! 網頁回傳的 200 也可能附帶無法解析的文字。把讀取 JSON、判斷資料形狀和處理狀態碼分開，才知道哪一層出了問題。
+? 收到 `200 []` 時，哪一步沒有達到本題的要求？|解析成功但沒有預期的書名物件|連 JSON 都不是|狀態代表找不到資源|空陣列是合法的 JSON 值，卻不符合這裡要求的含 title 物件。
++ 進一步驗證 title 必須是去除頭尾空白後仍非空的字串，成功印清理後的書名。其他形狀一律印 INVALID。|先確認資料是 dict 才 get，再用 isinstance 檢查是否為 str。|分支依照外層到內層逐一確認，避免對數字執行 strip。保留錯誤狀態和語法錯誤原先的輸出。
+= 200 {"title":"Blue Sky"}|Blue Sky|Blue Sky|200 {"title":42}|42|INVALID|404 none|HTTP 404|HTTP 404
+---
+import json
+
+status, body = input().split(" ", 1)
+if status != "200":
+    print("HTTP", status) #> 狀態與成功契約不同就先回報，不強迫把錯誤本文當作書籍。
+else:
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError:
+        print("INVALID") #> 這裡只捕捉 JSON 語法問題，其他錯誤不會被一起吞掉。
+    else:
+>>>
+        print(data.get("title", "INVALID") if isinstance(data, dict) else "INVALID") #> 範例先找欄位，讓數字書名能暴露尚未檢查型別的問題。
+===
+        title = data.get("title") if isinstance(data, dict) else None
+        if isinstance(title, str) and title.strip():
+            print(title.strip())
+        else:
+            print("INVALID")
+
+@@ PE11B|從網址讀取查詢參數，保留重複鍵|一行站內相對網址，例如 /books?tag=data&tag=web
+讀者想同時篩選兩個書籍分類。前端把兩個分類都寫成 tag 送出。這次練習用標準函式庫拆解網址，避免手動切字串時把值覆蓋或把頁面片段當成查詢。
+先分解網址，再解析查詢|`urlsplit` 將路徑、查詢和片段等欄位分開。問號後到井字號前才是 query。`parse_qs` 會把同名欄位的值收成串列，並依表單編碼規則解開百分比和加號。`tag=deep+learning` 因此會變成兩個單字和中間的空白。
+要不要保留空值由介面決定|設定 `keep_blank_values=True` 可以區分沒帶 tag 和出現 `tag=`。範例先記錄所有值，再實作不計空白和重複的版本。若重複參數代表多選，不能只拿最後一個值。這裡只解析網址，不會向任何網站送出請求。
+! 先把整條網址解碼，可能把值中編碼過的 `%26` 提早變成分隔符號。先分出欄位再解碼，才會保留本來屬於值的 &。
+? 網址 `/books?tag=A%26B#top` 的第一個 tag 值為何？|A&B|A|A&B#top|片段由 urlsplit 分出，百分比編碼在欄位解析時才還原，因此 & 是該值的一部分。
++ 請去掉每個 tag 頭尾空白，略過空值，再按第一次出現順序去重，印出標籤個數及逗號連接的內容。沒有時內容為 NONE。|用保留插入順序的 dict.fromkeys 處理清理過的非空標籤。|先清理再去重，才能把前後多空白的同一標籤合成一個。維持原查詢次序，確認 #top 不會混到最後一個標籤。
+= /books?tag=data&tag=web&tag=data|3 data,web,data|2 data,web|/books?tag=&tag=AI#top|2 ,AI|1 AI|/books?q=tree|0 NONE|0 NONE
+---
+from urllib.parse import urlsplit, parse_qs
+
+url = urlsplit(input())
+params = parse_qs(url.query, keep_blank_values=True) #> 只處理查詢欄位，保留空值供後面的業務規則自己判斷。
+>>>
+tags = params.get("tag", []) #> 沒有 tag 的情況視為空串列，目前尚未清理空白或重複值。
+===
+clean = [text.strip() for text in params.get("tag", [])]
+tags = list(dict.fromkeys(tag for tag in clean if tag))
+<<<
+print(len(tags), ",".join(tags) or "NONE") #> 同時顯示數量和內容，避免只看其中一種資訊漏掉問題。
+
+@@ PE11C|沿著分頁游標取資料，辨認重複或遺失的下一頁|從 A 開始，每頁寫成 頁碼:筆數:下一頁，連字號表示結束。頁碼不重複
+書目清單可能不是一次回傳完。服務會給你一個下一頁代號，也叫游標。你要追著它走，直到看見結束標記，並防止遇到錯誤連結時無限重複。
+把每一頁當作一份回應|這裡用字典模擬已取得的回應。`A:2:B` 表示 A 有兩筆、下一頁代號是 B。代號只用來查下一份回應，不應猜它一定能加一或按字母排序。`B:0:C` 即使資料為空，仍然可能指向 C。
+為每種停止原因取名字|A 指到 B，B 又指回 A，就無法正常走到結尾。用 seen 在處理前檢查游標是否出現過，每個代號最多累計一次。若下一頁不在字典裡，代表回應缺失。兩種異常都可能留下部分資料，因此加總要搭配停止原因。
+! 筆數為零不能一律表示最後一頁。真實服務還需要依照其分頁契約判定終止條件，部分回應也不宜直接當作完整書目。
+? A 有兩筆指向 B，B 有零筆指向 C，C 有一筆結束。共收到多少筆？|3|2|0|應該沿著下一頁代號直到結束標記，不能因為 B 沒有資料就略過 C。
++ 在總筆數後印正常完成 OK、游標重複 LOOP 或缺少回應 MISSING。發生問題時保留已經計入的部分筆數。|離開迴圈後檢查 cursor 是結束符、在 seen 裡，或根本不在 pages。|三種停止條件在本題互斥。先辨識正常結束，再以 seen 分辨迴圈和缺頁。只有成功讀到的頁面才會登記。
+= A:2:B B:0:C C:1:-|3|3 OK|A:4:B B:2:A|6|6 LOOP|A:3:Z|3|3 MISSING
+---
+pages = {}
+for row in input().split():
+    key, size, nxt = row.split(":")
+    pages[key] = (int(size), nxt) #> 將一份回應分成實際筆數和下一頁代號，先不假設排列順序。
+seen = set()
+cursor = "A"
+total = 0
+while cursor != "-" and cursor in pages and cursor not in seen:
+    seen.add(cursor)
+    size, cursor = pages[cursor]
+    total += size #> 只累計首次讀取的頁面，並把游標移到回應中指定的下一頁。
+>>>
+print(total) #> 只交出數字看不出是否完整，改寫時要把停止原因保留下來。
+===
+status = "OK" if cursor == "-" else "LOOP" if cursor in seen else "MISSING"
+print(total, status)
+
+@@ PE14A|建立第一張 SQLite 資料表，綁定查詢條件|一個非負整數，代表讀者希望看到的最少館藏數
+圖書館每本書有代號和館藏數。你將在網頁的 Python 程式裡建立一個真正的 SQLite 記憶體資料庫，放入三筆資料，再透過 SQL 找出符合條件的書。
+先定義一筆資料長什麼樣|`CREATE TABLE` 宣告表名及欄位。code 是不重複的文字主鍵，copies 保存整數。`executemany` 用同一份 INSERT 指令搭配多筆數值，問號是留給資料的參數位置。資料與 SQL 分開提供，讀者的條件不會被當作指令的一部分。
+從篩選到穩定顯示|`WHERE copies >= ?` 選出至少有指定數量的列。門檻 2 時，A 有 2、C 有 5，兩者都符合。`ORDER BY code` 再約定顯示順序。連線位置是 `:memory:`，這次執行結束就不保留資料，每次實驗從相同內容開始。
+! `execute(sql, (limit,))` 中的逗號有意義。只有括號的 `(limit)` 仍是一個整數，無法代表只有一個值的參數序列。
+? 需要保證書籍代號依序輸出，應在查詢裡明確加上什麼？|ORDER BY code|只使用主鍵就一定按字母排序|多呼叫一次 fetchall|SQL 沒有指定排序時，資料列交付順序沒有保證，不能依賴目前觀察到的排列。
++ 保留最低館藏門檻，改成先依數量由大到小、再依代號遞增。輸出 代號:數量，空集合仍印 NONE。|查詢要同時選 code 與 copies，ORDER BY 可以指定兩個方向。|先由資料庫完成篩選與排序，再把每一列的兩欄組成字串。門檻為零時也要保留館藏零本的紀錄。
+= 2|A C|C:5 A:2|0|A B C|C:5 A:2 B:0|7|NONE|NONE
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE book(code TEXT PRIMARY KEY, copies INTEGER NOT NULL)")
+db.executemany("INSERT INTO book VALUES (?, ?)", [("A", 2), ("B", 0), ("C", 5)]) #> 從固定起點建立三筆館藏，下一次執行會拿到新的記憶體資料庫。
+limit = int(input())
+>>>
+sql = "SELECT code FROM book WHERE copies >= ? ORDER BY code"
+rows = db.execute(sql, (limit,))
+print(" ".join(row[0] for row in rows) or "NONE") #> 使用單元素元組傳入條件，每筆結果目前只有代號一欄。
+===
+sql = "SELECT code, copies FROM book WHERE copies >= ? ORDER BY copies DESC, code"
+rows = db.execute(sql, (limit,))
+print(" ".join(f"{code}:{n}" for code, n in rows) or "NONE")
+<<<
+db.close() #> 主動關閉連線，明確結束這份記憶體資料庫的使用期。
+
+@@ PE14B|讓借閱動作具備交易邊界，失敗可以回復|一次借閱的正整數本數，再接 ok 或 fail 表示登記是否成功
+館藏剩 4 本。借閱流程需要同時扣庫存和新增借閱紀錄。你會刻意讓第二步失敗，比較失敗後資料庫內兩張表究竟各留下什麼。
+先確認扣減真的發生|`UPDATE ... WHERE qty >= ?` 讓檢查和扣減落在同一個更新指令。`rowcount` 是受影響的列數。若條件不成立就不會更新，這時應停止借閱。起始資料另外先 commit，才不會連測試用的初始庫存也一起回滾。
+用交易把兩次寫入綁成一件事|交易讓一組修改一起提交或一起撤回。Python 的 SQLite 連線在本例的交易模式下可用 `with db` 管理，區塊成功時提交，例外離開時回滾。把 except 放在 with 外，讓管理器先看見失敗。這個 with 本身不會替你關閉連線。
+! 範例刻意在兩步中間就 commit，第二步失敗後無法再用 rollback 撤回已經提交的扣減。把兩段程式放進同一函式並不等於同一筆交易。
+? 借兩本、登記失敗，正確的最終館藏和借閱紀錄筆數是多少？|4 和 0|2 和 0|2 和 1|這次借閱沒有完成，兩個修改都不應該留存，因此回到原本的四本和零筆紀錄。
++ 移除過早的 commit，讓扣庫存和登記在同一交易內。輸出仍為剩餘本數和紀錄筆數，失敗時不能留下扣減。|保留一開始初始化資料的 commit，只移除工作中間那次提交。|第二步拋出例外後先由連線管理器回滾，再由外層捕捉。正常路徑則由 with 成功退出時提交，庫存不足一樣不會產生紀錄。
+= 2 fail|2 0|4 0|3 ok|1 1|1 1|5 ok|4 0|4 0
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE stock(qty INTEGER)")
+db.execute("CREATE TABLE loans(amount INTEGER)")
+db.execute("INSERT INTO stock VALUES (4)")
+db.commit() #> 先提交準備好的測試資料，借閱失敗時應回到這個狀態。
+raw, mode = input().split()
+n = int(raw)
+try:
+    with db:
+        update = db.execute("UPDATE stock SET qty=qty-? WHERE qty>=?", (n, n))
+        if update.rowcount != 1:
+            raise ValueError("out of stock") #> 沒有扣到庫存就不會往下登記，兩步必須同時成功。
+>>>
+        db.commit()
+        if mode == "fail":
+            raise ValueError("cannot register") #> 此處刻意先提交，讓失敗測資揭露已扣庫存卻沒有借閱的狀態。
+===
+        if mode == "fail":
+            raise ValueError("cannot register")
+<<<
+        db.execute("INSERT INTO loans VALUES (?)", (n,))
+except ValueError:
+    pass
+left = db.execute("SELECT qty FROM stock").fetchone()[0]
+count = db.execute("SELECT COUNT(*) FROM loans").fetchone()[0]
+print(left, count)
+db.close() #> 不只檢查程式是否中斷，還要實際查回兩張表驗證結果。
+
+@@ PE14C|用儲存點隔離一批借閱中的單筆失敗|多個正整數代表依序申請的數量，每筆最多可借 2 本
+櫃檯收到一批申請，總庫存為 5。有人一次想借 3 本，整批需要全部作廢嗎？這次你將比較「整批一起成功」和「失敗的單筆復原，其他照常」兩種交易政策。
+用資料庫約束製造第二步失敗|借閱表有 `CHECK(n BETWEEN 1 AND 2)`。申請 3 本且庫存足夠時，庫存更新先成功，新增明細才因約束被拒絕。若只捕捉錯誤繼續下一筆，可能留下一次無對應明細的扣減。
+在外層交易中建立可回復位置|`SAVEPOINT one` 標記本筆開始前的狀態。失敗時用 `ROLLBACK TO one` 撤回該點以後的修改，先前成功的仍留在交易中。`RELEASE one` 解除標記，後面可以繼續。外層明確 BEGIN，所有保留的結果最後才一起 commit。
+! ROLLBACK TO 不會自動移除目標儲存點。成功或失敗後都要完成 RELEASE，並明確決定最外層交易什麼時候提交。
+? 依序申請 2、3、1，採逐筆復原時最後剩多少本？|2|5|0|第一筆和第三筆都能成立，第二筆雖先扣到庫存卻會被約束拒絕，因此那三本應完整歸還。
++ 改成每筆一個儲存點，單筆違反限制或庫存不足只撤銷該筆。最後印剩餘庫存及成功申請筆數。|每筆先 SAVEPOINT，捕捉失敗後 ROLLBACK TO，無論結果都 RELEASE。|把捕捉範圍從整批縮小到單一申請。保留外層 BEGIN 和最後的提交，避免中途先把某些不完整狀態永久寫入。
+= 2 3 1|5 0|2 2|2 2 1|0 3|0 3|2 2 2 1|5 0|0 3
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE shelf(qty INTEGER);
+INSERT INTO shelf VALUES (5);
+CREATE TABLE loan(n INTEGER CHECK(n BETWEEN 1 AND 2));
+""") #> 建立一份庫存表和帶限制的明細表，第二步可能被資料庫拒絕。
+
+def borrow(n):
+    if db.execute("UPDATE shelf SET qty=qty-? WHERE qty>=?", (n, n)).rowcount != 1:
+        raise ValueError("short")
+    db.execute("INSERT INTO loan VALUES (?)", (n,)) #> 每筆有兩個修改，必須一起留下或一起撤回。
+
+requests = list(map(int, input().split()))
+db.execute("BEGIN")
+>>>
+try:
+    for n in requests:
+        borrow(n)
+except (ValueError, sqlite3.IntegrityError):
+    db.rollback() #> 範例只建立整批交易，任何一筆失敗都會把前面的成果一起撤回。
+===
+for n in requests:
+    db.execute("SAVEPOINT one")
+    try:
+        borrow(n)
+    except (ValueError, sqlite3.IntegrityError):
+        db.execute("ROLLBACK TO one")
+    finally:
+        db.execute("RELEASE one")
+<<<
+db.commit()
+print(*db.execute("SELECT qty, (SELECT COUNT(*) FROM loan) FROM shelf").fetchone())
+db.close() #> 提交後確認總庫存和成功筆數，不能只看目前最後一筆回傳值。
+
+@@ PE12A|用方法與路徑配對，建立最小路由器|HTTP 方法與站內路徑，例如 GET /books
+同一個 /books 可以查書單，也可以新增書。這堂用一個 Python 字典重現路由器的選擇過程，讓你能直接推算某個請求會交給哪一個處理函式。
+路徑指定資源，方法指定操作|以圖書館為例，GET 用來查詢資料，POST 送出一份新增請求。字典可以用 `(method, path)` 當鍵，避免只看路徑就把不同意圖交給同一段程式。本課模擬分派，不會真的修改遠端資料。
+分辨沒有資源和沒有這種操作|查不到路徑時，本題回 404。若 /books 存在，但目前不支援 DELETE，就以 405 表示此資源不允許該方法。實際 HTTP 405 回應還應帶有 Allow 標頭，列出允許的方法。這次只練習狀態與方法清單。
+! 路由匹配成功只代表找到了處理者，不能保證新增成功。資料驗證、寫入與錯誤處理仍要放在相應的處理函式裡。
+? 對已存在而且只支援 GET 的 /health 使用 POST，依本題規則要回哪個狀態？|405|404|201|資源的路徑有效，但所選方法不在可接受清單中，並沒有發生新增成功。
++ 區分未知路徑與不允許的方法。前者印 404，後者印 405 與依字母排序、逗號分隔的允許方法，成功沿用處理者名稱。|找出 routes 內路徑相符的所有方法，再判斷是否為空。|先做完整鍵查詢，失敗後才整理同一路徑接受的方法。只要名單非空就能附上 405 的允許清單。
+= DELETE /books|404|405 GET,POST|GET /lost|404|404|GET /health|ping|ping
+---
+method, path = input().split()
+routes = {
+    ("GET", "/books"): "list",
+    ("POST", "/books"): "create",
+    ("GET", "/health"): "ping",
+} #> 每組方法與路徑指向一個處理者，查詢和新增即使同路徑也能分開。
+>>>
+print(routes.get((method, path), "404")) #> 原版把所有匹配失敗都視為查無資料，尚未分辨方法錯誤。
+===
+handler = routes.get((method, path))
+allowed = sorted(m for m, p in routes if p == path)
+if handler:
+    print(handler)
+elif allowed:
+    print(405, ",".join(allowed))
+else:
+    print(404)
+
+@@ PE12B|驗證新增請求，成功後回報資源位置|一行 JSON 物件，id 須為正整數，title 須為非空字串
+使用者提交一本新書。目標是只在資料合理且建立成功時回報 201。你會把請求驗證、重複檢查、資料寫入和回覆順序寫在同一份可以重跑的模擬端點裡。
+先確認欄位存在與型別|`dict.get` 可以讓缺欄位得到 None。標題要是字串，去掉空白後還有文字。代號只接受真正的正整數，這裡用 `type(key) is int` 排除布林值，因為 Python 中 bool 是 int 的子類別。這些是本題定義的資料規則。
+回報建立結果|資料驗證失敗時本題回 400。若代號已被使用，本題選擇 409 表示和目前資料衝突。真正寫入才回 201，並提示新資源路徑，例如 `/books/2`。在真實 API 可以將這個位置放進 Location 標頭。
+! 先回 201 再嘗試寫入，可能讓呼叫者誤以為書已存在。多個請求同時到達時還要在儲存層設定唯一性約束，記憶體字典的先查再寫只適合本題。
+? 若輸入的 id 是 JSON 的 true，為什麼本題要明確拒絕？|它在 Python 會成為 bool，可能和整數 1 混淆|因為 JSON 沒有布林值|因為 true 是負數|Python 的 True 在整數相等比較裡和 1 相同。題目要求準確的正整數型別。
++ 在寫入前拒絕已存在的代號並印 409。成功時在 201 後加上空格與新書路徑，驗證失敗仍印 400。|在修改 books 之前先查 key 是否已存在，分支依序處理錯誤與成功。|先處理格式不符再看衝突，兩者都沒有才建立資源。路徑使用通過檢查的整數，確保回覆能指向剛建立的資料。
+= {"id":1,"title":"Sea"}|201|409|{"id":2,"title":"New Book"}|201|201 /books/2|{"id":true,"title":"X"}|400|400
+---
+import json
+
+books = {1: "Forest"}
+data = json.loads(input())
+key, title = data.get("id"), data.get("title") #> 依照輸入契約取得兩個欄位，缺少欄位仍可統一檢查。
+if type(key) is not int or key <= 0 or not isinstance(title, str) or not title.strip():
+    print(400) #> 用短路判斷先看型別，再安全地比較正負與清理空白。
+>>>
+else:
+    books[key] = title.strip()
+    print(201) #> 目前會把既有鍵直接覆蓋，重複代號需要額外的分支處理。
+===
+elif key in books:
+    print(409)
+else:
+    books[key] = title.strip()
+    print(201, f"/books/{key}")
+
+@@ PE12C|用冪等鍵避免重複建立，辨認內容衝突|空格分開的多筆 請求代號:書名，兩個欄位皆不含冒號或空白
+伺服器可能已處理成功，卻在回覆送達前中斷。使用者按下重試時，能不能取回同一本書？這堂把請求的身分和書本的身分分開管理。
+為一次意圖保留結果|用戶端為同一個新增意圖帶同一個鍵，第一次建立時把書名與分配到的書號都記下。若再收到相同鍵和相同內容，可以回傳既有書號，不再增加筆數。這是本題替 POST 設計的冪等機制，重送對儲存結果的效果相同。
+分開處理重試和不一致|`k:Sea k:Sea` 應回傳 1、1。若變成 `k:Sea k:Sky`，直接重播 1 會讓人誤以為 Sky 已寫入。此時本題回覆 409 並保留原結果。不同鍵即使書名相同，仍各自代表不同建立意圖。
+! 真實服務必須界定鍵的適用範圍、保存期限和同時到達時的唯一性。範例只模擬同一位使用者連續送出請求，沒有跨程序或持久化保證。
+? 不同鍵 a:Tree 和 b:Tree 連續出現，依本題規格應建立幾筆？|兩筆|一筆|零筆|書名可以重複，這裡是靠請求代號辨認是否為同一個建立意圖。
++ 相同鍵搭配不同書名時回報 409，不得覆蓋舊結果或多分配書號。其他情形照舊，最後保留實際建立筆數。|查到舊鍵時解包原書名和書號，比較文字後才決定回傳哪個值。|衝突分支只產生回覆，不能變更 seen。下一次用原來的內容重試仍應得到原書號，新意圖則接續下一個可用的書號。
+= k:Sea k:Sky k:Sea|1 1 1 1|1 409 1 1|a:X b:X|1 2 2|1 2 2|a:A a:A|1 1 1|1 1 1
+---
+seen = {}
+answers = []
+for request in input().split():
+    key, title = request.split(":")
+    if key not in seen:
+        seen[key] = (title, len(seen) + 1) #> 只有全新的請求鍵才能取得新書號，鍵與第一次的內容一起保存。
+>>>
+    answers.append(seen[key][1]) #> 目前只看請求鍵取舊結果，尚未處理同一個鍵帶了另一份內容。
+===
+    original, book_id = seen[key]
+    answers.append(book_id if title == original else 409)
+<<<
+print(*answers, len(seen)) #> 每一次回覆之後再附上真正建立的數量，用來辨認重複寫入。
+
+@@ PE13A|由兩張表建立關聯，找出沒有作品的作者|空白分隔的作者代號 A、B、C，每出現一次代表一本新書
+網站要列出所有作者與書籍數量。若作者還沒有書，要不要顯示零？這堂從兩張 SQLite 表的關聯開始，親眼比較內連接和左連接的結果。
+用識別欄位把兩張表配在一起|作者表一人一列，書籍表每本一列，owner 記錄作者代號。`JOIN ... ON a.code=b.owner` 配對相同代號。如果 A 有兩本書，連接結果就有兩筆 A。`GROUP BY` 把同作者的列分成一群，再數每群的書籍識別碼。
+沒有書的人去哪裡|一般的內連接只保留成功配對的列。`LEFT JOIN` 則保留左表所有作者，沒有匹配時右側欄位為 NULL。`COUNT(b.id)` 略過 NULL，於是這類作者會得到零。這個細節比 SQL 語法本身更會影響使用者看到的結果。
+! 若左連接搭配 `COUNT(*)`，沒有書的作者仍有一列補上的空資料，計數會變成一。要數的是實際書籍，所以選用不為空的書號欄位。
+? C 沒有任何書，使用 LEFT JOIN 之後 COUNT(b.id) 會得到多少？|0|1|C 這一列一定消失|左連接保留了作者，右邊書號是 NULL，對書號做 COUNT 因而不會把它計入。
++ 改成一定顯示 A、B、C 三位作者，以代號排序。沒有作品時顯示代號和零，維持 代號:數量 的格式。|以作者表為左邊來源，讓沒有匹配的作者也能留下。|換成 LEFT JOIN，保持原本的 COUNT(b.id)。左側列有保留、右側只數實際書號，才同時滿足兩個需求。
+= A C A|A:2 C:1|A:2 B:0 C:1|B|B:1|A:0 B:1 C:0|C B A|A:1 B:1 C:1|A:1 B:1 C:1
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE author(code TEXT PRIMARY KEY);
+INSERT INTO author VALUES ('A'), ('B'), ('C');
+CREATE TABLE book(id INTEGER PRIMARY KEY, owner TEXT);
+""")
+db.executemany("INSERT INTO book(owner) VALUES (?)", [(x,) for x in input().split()]) #> 每一本書都取得自己的整數主鍵，owner 將它接到作者表。
+>>>
+join = "JOIN" #> 這裡選擇內連接，所以完全沒有書的作者不會出現在結果裡。
+===
+join = "LEFT JOIN"
+<<<
+sql = f"""SELECT a.code, COUNT(b.id) FROM author a
+          {join} book b ON a.code=b.owner
+          GROUP BY a.code ORDER BY a.code"""
+print(" ".join(f"{name}:{n}" for name, n in db.execute(sql)))
+db.close() #> 依作者分群後計算右側有效書號，最後指定穩定的顯示順序。
+
+@@ PE13B|量出 N 加一查詢，改成一次取回關聯資料|依序輸入書籍的作者代號，只包含 A、B，至少一筆
+書單每增加一本，頁面就多查一次作者。輸出看起來沒有錯，卻會讓資料庫收到很多往返請求。這次用實際 SQL 敘述次數衡量改寫前後的差別。
+先量基準，再考慮改寫|第一個 SELECT 一次取得整份書單，再對每本書查一次作者。若有 N 本就有 N+1 次 SELECT。即使十本書都是同一位作者，原本的迴圈也不會自行共用查詢結果。程式用追蹤回呼記錄執行過的 SELECT，不把準備資料的操作算進來。
+一次連接仍要維持資料粒度|用一本書一列的連接查詢可以同時取到對應作者名稱。以 `A B A` 為例，應得到 Amy、Bo、Amy。即使作者重複，書籍仍有三本。用 DISTINCT 去掉姓名會改變輸出，所以保留書號排序。
+! 查詢次數少不能單獨證明服務一定比較快。還要考慮資料量、索引、回傳欄位和實際延遲。這堂只測 SQL 敘述數與結果是否一致。
+? 輸入 A A A A，原版實際執行幾次 SELECT？|5|2|1|一個查詢取得書單，接著每本書都有一次作者查詢，即使它們的作者相同也沒有被合併。
++ 用一次 JOIN 完成相同輸出。依原始書號順序列出作者，重複仍保留，最後印實際執行的 SELECT 次數。|讓 book.owner 對應 author.code，直接取作者的 name 並依 book.id 排序。|所有輸入作者都存在，而且作者代號是主鍵，因此一列書籍剛好配一列作者。切勿關掉 trace 或把計數常數寫死。
+= A B A|Amy Bo Amy 4|Amy Bo Amy 1|B|Bo 2|Bo 1|B B|Bo Bo 3|Bo Bo 1
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE author(code TEXT PRIMARY KEY, name TEXT);
+INSERT INTO author VALUES ('A','Amy'),('B','Bo');
+CREATE TABLE book(id INTEGER PRIMARY KEY, owner TEXT);
+""")
+db.executemany("INSERT INTO book(owner) VALUES (?)", [(s,) for s in input().split()]) #> 插入順序會形成遞增書號，等一下用它確認輸出順序不變。
+trace = []
+db.set_trace_callback(trace.append) #> 建表與測試資料都完成後才開始觀察真正查詢的敘述。
+>>>
+names = []
+for (code,) in db.execute("SELECT owner FROM book ORDER BY id"):
+    row = db.execute("SELECT name FROM author WHERE code=?", (code,)).fetchone()
+    names.append(row[0]) #> 每走到一本書都向作者表重新發一次查詢，這正是要量測的額外工作。
+===
+sql = """SELECT a.name FROM book b JOIN author a
+         ON b.owner=a.code ORDER BY b.id"""
+names = [row[0] for row in db.execute(sql)]
+<<<
+count = sum(sql.lstrip().upper().startswith("SELECT") for sql in trace)
+print(*names, count)
+db.close() #> 從實際紀錄計算查詢次數，並核對作者順序沒有因改寫而改變。
+
+@@ PE13C|用複合游標分頁，保留同時建立的所有書|三個整數，分別為上一頁最後的時間、書號，以及本頁最多要幾筆。筆數為正
+書單依建立時間排序，兩本書可能同一秒進館。只拿時間當下一頁起點，會悄悄少掉一部分資料。你將設計可重複使用的複合游標，讓次序和條件一致。
+先建立唯一的排序順序|表中有 `(10,1)`、`(10,2)`、`(11,3)`、`(12,4)`，第一欄是時間，第二欄是唯一書號。`ORDER BY created, id` 讓所有列都有固定的相對次序。只以 created 大於 10 往下查，就會跳過同秒但書號更大的那一本。
+將下一頁起點展開成條件|最後是 `(10,1)` 時，下一筆必須是時間更晚，或者時間相同且書號更大。兩部分用 OR 合併，排序也用相同的兩欄，最後才限制筆數。若有適當的複合索引，資料庫有機會從游標附近開始找，實際策略要看執行計畫。
+! 複合游標解決相同排序鍵的歧義，不會自動建立整段瀏覽期間的資料快照。若某筆書的建立時間會改變，仍需要明確定義更新中的分頁規則。
+? 若最後游標是 (10,1)，依時間和書號往上排，哪一筆應該是下一筆？|(10,2)|(11,3)|(10,1)|時間同為 10 但書號 2 較大，在複合順序中仍位於游標後方，不能直接跳到 11。
++ 改用完整的時間和書號條件取下一頁。只印書號，以空白分隔，沒有資料印 END。|在 WHERE 裡使用 created 大於舊時間，或時間相同且 id 更大。|舊時間在兩個條件都會用到，使用問號綁定時要提供兩次。LIMIT 在完整篩選與排序後再決定當頁長度。
+= 10 1 2|3 4|2 3|10 2 1|3|3|12 4 2|END|END
+---
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE book(created INTEGER, id INTEGER PRIMARY KEY)")
+db.executemany("INSERT INTO book VALUES (?, ?)", [(10, 1), (10, 2), (11, 3), (12, 4)])
+stamp, last_id, limit = map(int, input().split()) #> 第一批有兩本同時間的書，刻意讓未納入書號的游標暴露問題。
+>>>
+sql = "SELECT id FROM book WHERE created > ? ORDER BY created, id LIMIT ?"
+rows = db.execute(sql, (stamp, limit)) #> 原本雖用兩欄排序，過濾卻只看第一欄，會漏掉同一時刻的剩餘書籍。
+===
+sql = """SELECT id FROM book WHERE created > ? OR (created = ? AND id > ?)
+         ORDER BY created, id LIMIT ?"""
+rows = db.execute(sql, (stamp, stamp, last_id, limit))
+<<<
+print(" ".join(str(row[0]) for row in rows) or "END")
+db.close() #> 查不到下一列時明確提示結束，不用捏造一個不存在的書號。
+
+@@ PE15A|用先進先出的信箱分開發送和接收|一串大寫字母與減號。字母表示新增一則通知，減號表示接收一次
+讀者發出借書請求時，通知不一定能立刻送達。先把通知放進佇列，讓另一個處理者依序取出。這堂用一行事件模擬時間順序，觀察等待中的資料。
+區分放入與取出|佇列像排隊，先進去的訊息先輪到。用 `append` 放到右端，`popleft` 從左端取出。現在收到 A 和 B，只執行一次接收，就只有 A 已送達，B 還在信箱。這是生產者和消費者分工的最小模型。
+定義空信箱的行為|若程式在空佇列上直接取值，會引發 IndexError。範例先檢查佇列是否有資料，空時就略過接收。真實服務也可能選擇等待或回覆目前沒有訊息，需先依介面定義決定。
+! 從佇列拿走只能說明接收者取得資料，並不保證後續處理成功。需要確認送達的系統通常還要設計處理完成後的回報。
+? 輸入 AB-C 時，哪幾則訊息仍然在等待？|B 和 C|A 和 B|只有 C|減號先讓最早進入的 A 被拿走，C 是在這之後才排進來的。
++ 先印送達順序，再印等待順序，任一部分為空時以 NONE 表示，兩欄之間留一個空格。|deque 可以直接走訪，以 join 讀取內容不需要移除元素。|保留消費者已收到的清單，再把尚未取走的佇列依現有順序連成字串。確認全空、只有等待以及兩邊皆有值的情況。
+= AB-C|A|A BC|--A|NONE|NONE A|AB--|AB|AB NONE
+---
+from collections import deque
+
+mailbox = deque()
+received = []
+for event in input():
+    if event != "-":
+        mailbox.append(event)
+    elif mailbox:
+        received.append(mailbox.popleft()) #> 收到接收指令時只取最前面一則，沒有訊息就不做事。
+>>>
+print("".join(received) or "NONE") #> 先看已送出的部分，後面再補上尚未處理的訊息。
+===
+print("".join(received) or "NONE", "".join(mailbox) or "NONE")
+
+@@ PE15B|設定非同步信箱容量，選擇滿載時保留哪一則|一個正整數容量，空格後為一串大寫字母代表依序抵達的通知
+訂閱者一直沒有來讀，信箱就可能愈堆愈大。這次使用真正的 `asyncio.Queue`，比較滿載時拒絕新資料和替換最舊資料會保留什麼不同內容。
+容量限制和生產速度|`Queue(maxsize=2)` 只能同時放兩則。`put_nowait` 立刻嘗試放入，若已滿就引發 QueueFull。改用 `await q.put(...)` 則可以把等待壓力傳回生產者，直到消費端騰出空間。當前範例故意沒有同時運作的消費者，因此選用不等待的介面。
+先依資料用途決定策略|依序發送 A、B、C，拒絕最新的會留下 AB，丟最舊的會留下 BC。即時顯示的溫度可能希望看最新兩筆，交易紀錄卻不能隨意丟棄。兩種方案都要記錄有多少資料未保留，才能看出代價。
+! 若只有單一工作不停等候 put，而消費者必須等發送全部結束才啟動，滿載時就會互相等下去。這裡用可預測的同步步驟檢查容量政策。
+? 容量 2，依序收到 ABCD，採保留最新資料的策略後信箱有哪些？|CD|AB|AD|每次滿載都先取走最舊的那則，C 取代 A，D 再取代 B，因此最後只剩 CD。
++ 滿載時移除最舊的一則再加入新通知。印最後保留的字母串及總丟棄數。維持原有的 task_done 記帳。|QueueFull 分支先 get_nowait，再 task_done，最後補放新資料。|被丟棄的舊訊息也已經離開佇列，若將來要等 join，需要完成一次對應的 task_done。每一次成功取出都要有一致處理。
+= 2 ABCD|AB 2|CD 2|3 AB|AB 0|AB 0|1 XYZ|X 2|Z 2
+---
+import asyncio
+
+size, stream = input().split()
+q = asyncio.Queue(maxsize=int(size))
+dropped = 0
+for message in stream:
+    try:
+        q.put_nowait(message) #> 立即嘗試送進信箱，容量已滿就交由下一段處理。
+    except asyncio.QueueFull:
+>>>
+        dropped += 1 #> 原版在滿載時直接拒絕新訊息，最早的幾則會完整留下。
+===
+        q.get_nowait()
+        q.task_done()
+        q.put_nowait(message)
+        dropped += 1
+<<<
+
+kept = []
+while not q.empty():
+    kept.append(q.get_nowait())
+    q.task_done()
+print("".join(kept), dropped) #> 生產階段結束後依序讀出存量，並核對丟棄筆數。
+
+@@ PE15C|用序號恢復通知串流，辨認已經補不回的缺口|最後處理完成的序號，後接伺服器目前保留的一段連續遞增正整數
+讀者重新連線時不能只訂閱未來的通知。上次處理到 8，現在如果只剩 12 到 15，少掉的 9 到 11 要如何交代？你將替一段有限歷史設計恢復規則。
+分開最後確認與下一個需求|最後確認號碼代表已經處理完成的那筆，所以下一筆應該是 `last + 1`。若保留的歷史仍包含它，就能將尚未處理的部分按序重播。`bisect_right` 能找出第一個嚴格大於 last 的索引，避免重複送出已確認的項目。
+先確認歷史能不能接上|保留區間是 12 至 15，last 為 11 時可以完整續接，last 為 8 時則不能。若直接拿 12 接著送，使用者可能以為狀態已完整更新。這時應要求重新取得完整快照，再從快照的確認位置繼續接收。
+! 這個判斷以保留資料內部連續、同一串流且序號沒有重設為前提。若可能亂序或中間缺號，需要額外逐筆驗證連續性。
+? 歷史最早為 20，最後確認為 19，能否直接續接？|可以，下一筆正好是 20|不可以，19 不在歷史裡|必須從 19 再送一次|確認過的那筆無須保留，只要它後面第一筆仍在，就有機會從正確位置恢復。
++ 若下一個需要的序號比歷史首筆更早就印 RESET。可以續接時只印新序號，沒有新訊息印 IDLE。|先比較 last + 1 與 history[0]，相等時仍可正常重播。|先判斷完整性再取切片。使用嚴格小於避免誤判正好接得上的邊界，最後確認已到尾端則沒有待送資料。
+= 8 12 13 14|12 13 14|RESET|11 12 13|12 13|12 13|15 12 13 14 15|IDLE|IDLE
+---
+from bisect import bisect_right
+
+last, *history = map(int, input().split())
+at = bisect_right(history, last)
+pending = history[at:] #> 已確認過的序號不用再推送，切片只留下嚴格較大的部分。
+>>>
+print(" ".join(map(str, pending)) or "IDLE") #> 原版直接交付目前能找到的部分，未先驗證是否遺失一段歷史。
+===
+if last + 1 < history[0]:
+    print("RESET")
+else:
+    print(" ".join(map(str, pending)) or "IDLE")
+
+@@ PR06|整合專題，建立有交易與重送保護的借閱服務|初始庫存，後接多筆 請求鍵:正整數借閱量，依序處理
+完成借閱服務的核心。每次請求都要扣減資料庫庫存並保存書單，網路重送不能多扣。你會把前面的交易和請求識別一起使用，再讓回應精準區分成功、重播、衝突和不足。
+把請求鍵設成資料庫主鍵|每一筆借閱都以請求鍵唯一識別。第一次請求先用帶條件的 UPDATE 嘗試扣減，再於同一交易 INSERT 明細。若庫存不足，更新筆數是零，回覆本服務約定的 422。成功後才回覆 201。這裡只在記憶體裡按序處理請求。
+重送時先查原本的意圖|若已有鍵 a 借一份，重送 a:1 應直接回覆 200，不能碰庫存。若改成 a:2，鍵相同但內容改變，回覆 409。回應碼以外，最後還要再查庫存與明細數，防止表面正確卻重複扣減。失敗的不足請求不會建立借閱紀錄。
+! 本例只保護連續送達的請求。多個連線同時查詢時，仍要處理衝突與交易失敗。正式系統送出跨服務通知時，也要處理提交成功而通知未送達的情況。
+? 初始 3 本，依序收到 a:1、a:1、a:2，最終應有多少庫存和明細？|2 本與 1 筆|0 本與 2 筆|1 本與 2 筆|第二筆只重播結果，第三筆內容不同應回衝突，真正成立的借閱只有第一次。
++ 修正舊鍵處理。同內容回 200，不同內容回 409。新建仍回 201，不足回 422。依序印每次狀態，最後印庫存和明細數。|查詢時要取得原先的 amount，根據是否等於本次數量決定回應。|在扣庫存之前處理已知鍵，成功重播和衝突都不能進入後面的修改。保持兩次寫入在同一筆交易，最後直接查表作為驗收。
+= 3 a:1 a:1 a:2|201 200 200 2 1|201 200 409 2 1|1 k:2 b:1|422 201 0 1|422 201 0 1|4 a:2 b:2 c:1|201 201 422 0 2|201 201 422 0 2
+& 先只測單一借閱，對照成功、剛好借完與不足時兩張資料表的內容。|加入重送和代號衝突，驗證相同鍵不會多扣庫存，每次回應都能追到一筆原請求。|輸出狀態清單與資料庫摘要，檢查起始數量減去成功借閱總量正好等於剩餘庫存，另寫出並行時的限制。
+---
+import sqlite3
+
+raw, *requests = input().split()
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE stock(n INTEGER CHECK(n >= 0))")
+db.execute("CREATE TABLE loan(key TEXT PRIMARY KEY, amount INTEGER)")
+db.execute("INSERT INTO stock VALUES (?)", (int(raw),))
+db.commit() #> 把初始資料先寫好，所有借閱從同一份庫存開始。
+
+def borrow(key, n):
+    with db:
+        previous = db.execute("SELECT amount FROM loan WHERE key=?", (key,)).fetchone()
+        if previous is not None:
+>>>
+            return 200 #> 目前所有舊鍵都當成重播，還需要辨認不同內容的衝突。
+===
+            return 200 if previous[0] == n else 409
+<<<
+        changed = db.execute("UPDATE stock SET n=n-? WHERE n>=?", (n, n))
+        if not changed.rowcount:
+            return 422
+        db.execute("INSERT INTO loan VALUES (?, ?)", (key, n))
+    return 201 #> 只有庫存和明細都成功提交才會走到建立完成。
+
+codes = []
+for item in requests:
+    key, qty = item.split(":")
+    codes.append(borrow(key, int(qty)))
+stock = db.execute("SELECT n FROM stock").fetchone()[0]
+count = db.execute("SELECT COUNT(*) FROM loan").fetchone()[0]
+print(*codes, stock, count)
+db.close() #> 從兩張真實的記憶體資料表讀取總結，配合逐筆狀態查核結果。

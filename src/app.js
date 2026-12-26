@@ -38,7 +38,7 @@ const gem='<svg width="18" height="21" viewBox="0 0 18 21" aria-hidden="true"><p
 const {track,lang,prefix,steps}=DATA; const key='codetree.learning.v2.'+track;
 const empty=()=>({v:2,track,ex:emptyExplore(),review:{},study:{},familiar:[],hours:5,masks:Array(24).fill(0),saved:[],answers:[],last:1,order:[1,2,3,4]});
 function valid(s){
-  if(!Classroom.canSave(s?.study)||!Trails.validFamiliar(s?.familiar))return false;
+  if(!bluePark&&!Courses.valid(s)||!Classroom.canSave(s?.study)||!Trails.validFamiliar(s?.familiar))return false;
   const arr=(a,n,p)=>Array.isArray(a)&&a.length===n&&a.every(p);
   const num=(min,max)=>n=>Number.isInteger(n)&&n>=min&&n<=max;
   return s&&s.v===2&&s.track===track&&goodExplore(s.ex)&&validReview(s.review)&&[3,5,6,10].includes(s.hours)&&arr(s.masks,24,num(0,15))&&Array.isArray(s.saved)&&s.saved.every(k=>typeof k==='string'&&Object.hasOwn(R,k))&&new Set(s.saved).size===s.saved.length&&Array.isArray(s.answers)&&s.answers.length<=Q.length&&s.answers.every(num(0,2))&&num(1,24)(s.last)&&arr(s.order,4,num(1,4))&&new Set(s.order).size===4
@@ -49,6 +49,7 @@ state.ex??=emptyExplore();
 state.review??={};
 state.familiar??=[];
 state.study??={};
+if(!bluePark)state.courses??={};
 function save(){
   try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));persistent=true}catch{persistent=false}
   document.body.classList.toggle('volatile-storage',!persistent);
@@ -162,7 +163,7 @@ function quiz(){
 function progress(){
   let n=next(),partial=state.masks.filter(m=>m>0&&m<15).length;
   return sectionHead(lang+' 學習進度','已完成 '+total()+' 個單元，進行中 '+partial+' 個，收藏 '+state.saved.length+' 份教材。',hoursButton())+
-    passport()+Classroom.stats()+compactExplore()+'<div class="x-summary review-summary"><div>'+ic('quiz',22)+'<div><strong>選修自測</strong><small>'+reviewCounts()+'</small></div></div>'+goReview()+'</div>'+'<div class="tracker"><section class="panel block"><div class="row"><h2>我的學習路線</h2><button class="text-action" data-action="settings">'+ic('edit',16)+'調整順序</button></div><p>選好優先分支後，導覽會按新順序跳轉。單元編號固定。</p>'+
+    passport()+(!bluePark?Courses.stats():'')+Classroom.stats()+compactExplore()+'<div class="x-summary review-summary"><div>'+ic('quiz',22)+'<div><strong>選修自測</strong><small>'+reviewCounts()+'</small></div></div>'+goReview()+'</div>'+'<div class="tracker"><section class="panel block"><div class="row"><h2>我的學習路線</h2><button class="text-action" data-action="settings">'+ic('edit',16)+'調整順序</button></div><p>選好優先分支後，導覽會按新順序跳轉。單元編號固定。</p>'+
     [0,...state.order,5].map(i=>{let b=B[i];return '<div class="track"><a class="branchheading" href="#tree/'+i+'">'+art(i)+'<h3>'+b.name+'</h3><small>'+count(b)+' / '+b.ids.length+'</small></a><div class="trackweeks">'+b.ids.map(m=>'<a class="'+(done(m)?'done':pg(m)?'started':'')+'" href="#week/'+m+'" title="'+W[m-1].title+'" aria-label="'+tag(m)+' '+W[m-1].title+' 已完成 '+pg(m)+' 個任務">'+tag(m)+(done(m)?ic('check',14):pg(m)?' · '+pg(m)+'/4':'')+'</a>').join('')+'</div></div>'}).join('')+'</section>'+
     '<div class="side"><section class="panel block"><h2>'+(n?'下一步':'全部完成')+'</h2><p>'+(n?tag(n)+'　'+W[n-1].title:'從作品中挑一個可以量測的改進，保留原本的基準。')+'</p><a class="button primary start" href="#week/'+(n||24)+'">'+(n?'繼續學習':'複習專案')+ic('arrow')+'</a><div class="links"><a href="#week/'+state.last+'">上次瀏覽 '+tag(state.last)+'</a><button class="text-action" data-action="favorites">我的收藏</button></div></section>'+
     '<section class="panel block"><h2>備份與筆記</h2><p>網頁進度存於本機瀏覽器。更換瀏覽器或移動檔案前，請先匯出 JSON。匯入會合併本課程已勾選的主線與選修任務、路線、站內練習與收藏，保留目前的學習偏好與已有答案。</p><div class="stack"><button class="button light" data-action="export">'+ic('download')+'匯出進度 JSON</button><button class="button light" data-action="import">'+ic('upload')+'匯入進度 JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button class="button light" data-action="markdown">'+ic('note')+'下載 Markdown 進度表</button></div><p>筆記與網頁各自保存。可把進度表貼進 Obsidian，留下當天的紀錄。</p>'+rootNote(DATA.planNote,'學習紀錄')+'</section></div></div>'
@@ -175,7 +176,8 @@ function render(scroll=true) {
   let [page,arg]=location.hash.slice(1).split('/'),i=Number(arg);
   if(!page)page='map';
   if(page==='elective'&&!topicsById.has(arg))page='atlas';
-  if(!['map','tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
+  const bookPage=!bluePark&&['courses','learn','path','terms'].includes(page);
+  if(!bookPage&&!['map','tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
   if(page==='week'||page==='elective'){
     if(!current||current==='map'){
       const code=page==='week'?tag(i):topic(arg).code,last=Trails.recalled();
@@ -189,14 +191,14 @@ function render(scroll=true) {
     arg=(topics.find(v=>!answered(v))||topics.find(needsReview)||topics[0]).id;
     history.replaceState(null,'','#review/'+arg)
   }
-  const section=page==='review'?'quiz':explorePages.includes(page)?'atlas':['map','week','list'].includes(page)?'tree':page;
+  const section=bookPage?'tree':page==='review'?'quiz':explorePages.includes(page)?'atlas':['map','week','list'].includes(page)?'tree':page;
   $('#nav').innerHTML=pages.map(([p,icon,title])=>'<a href="#'+(p==='tree'?'map':p)+'" '+(section===p?'aria-current="page"':'')+'>'+ic(icon,18)+title+'</a>').join('');
   document.title=(page==='review'?lang+' 選修自測 · '+topic(arg).title:page==='elective'?lang+' '+topic(arg).title:page==='week'?lang+' '+tag(i)+' '+W[i-1].title:page==='tree'?lang+' '+parkName+' 學習地圖':lang+' · '+pages.find(e=>e[0]===section)[2])+' · CodeTree';
   if(section!=='atlas')lastExplorer=page==='review'?'review':'atlas';
   current=page;
   document.body.classList.toggle('in-park',page==='tree');
   document.body.classList.toggle('on-trails',page==='map');
-  $('#main').innerHTML=section==='atlas'?explorerPage(arg):({map:TrailUI.page,tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
+  $('#main').innerHTML=bookPage?Courses.page(page,arg):section==='atlas'?explorerPage(arg):({map:TrailUI.page,tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
   if(page==='map')TrailUI.mount();
   if(page==='week'||page==='elective')Classroom.mount();
   if(page==='tree')mountPark();
@@ -208,6 +210,7 @@ function render(scroll=true) {
     if(project){project.focus({preventScroll:true});project.scrollIntoView({block:'center'})}
     else{window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
   }
+  if(bookPage)Courses.mount();
 }
 const dialog=$('#modal');
 function settings(){
@@ -232,6 +235,7 @@ function exportMD(){
       if(pg(n)&&!done(n))weekTasks(w).forEach(([title],bit)=>md.push('    - ['+(state.masks[n-1]&(1<<bit)?'x':' ')+'] '+title))});
     md.push('')
   });
+  if(!bluePark)md.push(...Courses.md());
   md.push(...Classroom.md(),...exploreMD(),'## 選修自測','',reviewCounts(),'');
   for(const t of topics.filter(answered))md.push('- [['+t.note.split('/').at(-1)+']]　'+reviewStatus(t)+' · 選了 '+('ABC'[state.review[t.id]]));
   md.push('');
@@ -249,6 +253,7 @@ async function loadFile(file){
     state.masks=state.masks.map((m,i)=>m|s.masks[i]);
     state.saved=[...new Set([...state.saved,...s.saved])];
     mergeExplore(s.ex);Classroom.merge(s.study);
+    if(!bluePark)Courses.merge(s);
     state.familiar=[...new Set([...state.familiar,...s.familiar||[]])];
     state.review={...s.review,...state.review};
     if(s.answers.length>state.answers.length)state.answers.push(...s.answers.slice(state.answers.length));

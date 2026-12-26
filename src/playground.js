@@ -8,6 +8,7 @@ const ProgramLab=(()=>{
   const storageKey=c=>'codetree.editor.v1.'+c;
   function pageURL(c){
     const [lesson,mode='run']=c.split('-');
+    if(DATA.coursebook&&Object.hasOwn(DATA.coursebook,lesson))return '#learn/'+lesson+'/'+mode;
     return Trails.href(lesson)+'/'+mode
   }
   const preset=(s,i)=>s.inputs[i];
@@ -68,8 +69,12 @@ const ProgramLab=(()=>{
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2.7Q4 1.4 5.4 2.1L17 9q1.3 1 0 2L5.4 17.9Q4 18.6 4 17.3Z"/></svg>執行程式<kbd>${keys} ↵</kbd>
             </button>
             <button data-lab="stop" hidden><i></i>停止執行</button>
-            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
+            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair||s.challenge?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
           </div>
+          ${s.extra?`<div class="unit-extra">
+            <button data-lab="extra" title="用同一份程式跑另一組測資，保留自訂輸入">${ic('play',15)}加測一組</button>
+            <details><summary>先看加測輸入</summary><pre>${esc(s.extra.stdin)}</pre><p>自訂輸入會保留，加測另行比對。</p></details>
+          </div>`:''}
           <small class="engine-size"></small>
         </div>
         <div class="result-area" data-state="idle">
@@ -77,6 +82,7 @@ const ProgramLab=(()=>{
           <progress hidden aria-label="下載引擎"></progress>
           <div class="result-empty">${s.project?'程式已附資料。先按「執行程式」，再改變資料觀察差異。':'改改程式或選一組測資，按「執行程式」看結果。'}</div>
           <div class="result-detail" hidden>
+            ${s.extra?`<div class="unit-extra-input" hidden>加測輸入<pre>${esc(s.extra.stdin)}</pre></div>`:''}
             <div class="batch-tabs" hidden role="group" aria-label="各組比對結果"></div>
             <small class="last-run" hidden>程式或測資已修改，下方是上次的結果。</small>
             <div class="stream-head"><strong>標準輸出 <small>stdout</small></strong><button data-lab="copy-output">${ic('copy',14)} 複製輸出</button></div>
@@ -89,7 +95,8 @@ const ProgramLab=(()=>{
               <a class="online-run" target="_blank" rel="noopener noreferrer" hidden href="${esc(DATA.online+pageURL(c))}">開啟線上課堂 ${ic('out',15)}</a>
             </section>
             <div class="run-summary"></div>
-            <details class="reference-out" hidden><summary></summary><pre aria-label="原範例輸出"></pre></details>
+            <details class="reference-out" hidden><summary></summary><pre aria-label="${s.challenge||s.repair?'改寫後預期輸出':'原範例輸出'}"></pre>
+              ${s.extra?`<p class="unit-extra-why" hidden>${Classroom.inline(s.extra.why)}</p>`:''}</details>
           </div>
         </div>
       </section>
@@ -98,7 +105,7 @@ const ProgramLab=(()=>{
       <details class="run-help"><summary>${ic('info',15)}測資、快捷鍵與執行限制</summary>
         <div>
           <p ${s.project?'hidden':''}>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
-          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
+          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair||s.challenge?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
           <p id="code-keyboard">${keys} + Enter 執行，${keys} + Z 復原，${keys} + F 尋找。Tab 縮排，按 Esc 再按 Tab 可離開編輯器。</p>
           <p>${badge} 透過 WebAssembly 在瀏覽器內執行，僅支援單檔和內建程式庫。${bluePark?'目標平台是 32 位元 WASI。使用標準標頭，例如 &lt;iostream&gt;，不含 GCC 專屬的 bits/stdc++.h。':'包含 SQLite，無法安裝額外套件。'} 每次都從空白工作目錄開始，無法連外或讀取電腦上的檔案。</p>
           <p>每次執行上限 8 秒，${bluePark?'編譯另計 60 秒，':''}程式記憶體上限 256 MiB，輸出上限約 64 KiB。草稿和測資只存於本機瀏覽器，不含在學習進度匯出檔。請勿輸入密碼或金鑰。</p>
@@ -137,7 +144,7 @@ const ProgramLab=(()=>{
     const out=q('#program-stdout'),err=q('#program-stderr'),summary=q('.run-summary');
     const reference=q('.reference-out'),line=q('[data-lab="line"]'),advice=q('.run-advice');
     const compare=q('.batch-tabs'),copy=q('[data-lab="copy-output"]'),message=q('.last-run');
-    let entries=[],start=null,batch=false,busy=false,stopping=false;
+    let entries=[],start=null,batch=false,extra=false,busy=false,stopping=false;
     const matches=row=>row.result.code===0&&!row.result.fault&&same(row.result.stdout,row.expected);
     function clear(){
       entries=[];start=null;
@@ -148,7 +155,7 @@ const ProgramLab=(()=>{
     function stale(){
       if(!start)return;
       const now=readDraft();
-      message.hidden=start.source===now.source&&(batch||start.input===now.input)&&start.force===now.force;
+      message.hidden=start.source===now.source&&(batch||extra||start.input===now.input)&&start.force===now.force;
       line.hidden=!line.dataset.errorLine||!message.hidden;
     }
     function streams(result,done){
@@ -180,14 +187,19 @@ const ProgramLab=(()=>{
       summary.textContent=[batch?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
       reference.hidden=expected===null||result.code!==0||!!result.fault;
       reference.open=false;
-      reference.querySelector('summary').textContent=s.repair?
+      reference.querySelector('summary').textContent=s.repair||s.challenge?
         (matches(row)?'與預期輸出相同':'輸出不同，查看預期值'):(matches(row)?'與原範例輸出相同':'輸出不同，查看原範例');
+      if(extra)reference.querySelector('summary').textContent=matches(row)?'加測通過，查看推導':'查看加測預期與推導';
       reference.querySelector('pre').textContent=expected||'';
       reference.classList.toggle('different',!matches(row));
       stale();
     }
-    function begin(draft,all){
-      clear();start=draft;batch=all;busy=true;stopping=false;
+    function begin(draft,all,additional){
+      clear();start=draft;batch=all;extra=additional;busy=true;stopping=false;
+      if(s.extra){
+        q('.unit-extra-input').hidden=q('.unit-extra-why').hidden=!extra;
+        q('.unit-extra details').open=false
+      }
       box.dataset.state='busy';status.textContent='準備中';
       q('.result-empty').hidden=true;q('.result-detail').hidden=false;
       reference.hidden=true;summary.textContent='';message.hidden=true;
@@ -196,7 +208,7 @@ const ProgramLab=(()=>{
     }
     function update(result,done,total){
       if(!busy||stopping)return;
-      const prefix=batch?'第 '+(entries.length+1)+' / 3 組 · ':'';
+      const prefix=extra?'加測 · ':batch?'第 '+(entries.length+1)+' / 3 組 · ':'';
       meter.hidden=!total;
       if(total){meter.max=total;meter.value=done}
       const pct=total?' '+Math.floor(done*100/total)+'%':'';
@@ -206,7 +218,7 @@ const ProgramLab=(()=>{
     }
     function add(input,result) {
       const v=s.project?-1:s.inputs.indexOf(input.replace(/\n$/,''));
-      const row={input,result,expected:v===-1?null:s.cases[v].join('\n')};
+      const row={input,result,expected:extra?s.extra.stdout:v===-1?null:s.cases[v].join('\n')};
       entries.push(row);
       const index=entries.length-1;
       if(batch){
@@ -233,9 +245,13 @@ const ProgramLab=(()=>{
           compile:'編譯失敗',link:'連結失敗',run:'執行錯誤',fetch:'下載失敗',prepare:'啟動失敗',isolate:'無法啟用多執行緒'
         })[phase]||'執行錯誤';
         state=compat?'notice':'error';
+      }else if(extra){
+        text=passed?'加測通過':'加測輸出不同';
+        state=passed?'ok':'notice'
       }else if(batch){
         text=passed+' / 3 組相同';
         state=passed===3?'ok':'notice';
+        if(passed===3&&s.challenge&&root.isConnected)s.onPass?.();
       }else if(result.stderr){text='完成，含診斷訊息';state='notice'}
       if(batch&&entries.length<3)text+=' · 跑完 '+entries.length+' / 3 組';
       status.textContent=text;box.dataset.state=state;
@@ -252,11 +268,11 @@ const ProgramLab=(()=>{
   function workspace(root,c,s,variant){
     const q=v=>root.querySelector(v),btn=action=>q('[data-lab="'+action+'"]');
     root.innerHTML=form(c,s);
-    if(s.repair){
+    if(s.repair||s.challenge){
       btn('restore').title='還原這題的起始程式';
       btn('restore').setAttribute('aria-label',btn('restore').title);
       q('.reference-out pre').setAttribute('aria-label','預期輸出');
-      q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
+      if(s.repair)q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
     }
     if(s.project){
       btn('restore').title='還原這份作品的原始碼';
@@ -272,6 +288,7 @@ const ProgramLab=(()=>{
     const readDraft=()=>({source:editor.read(),input:stdoutInput.value,force:force.checked});
     const busy=b=>{
       btn('execute').hidden=b;btn('stop').hidden=!b;
+      if(s.extra)btn('extra').disabled=b;
       btn('all').disabled=b;btn('restore').disabled=b;btn('undo').disabled=b;
       root.dataset.running=String(b);
     };
@@ -342,7 +359,7 @@ const ProgramLab=(()=>{
         say('瀏覽器未允許複製，已將內容下載為文字檔。')
       }
     }
-    async function run(all=false){
+    async function run(all=false,extra=false){
       if(control||!alive||root.hidden)return;
       const draft=readDraft();
       if(!draft.source.trim()){say('請輸入程式碼，或從上方還原範例。');editor.focus();return}
@@ -350,11 +367,11 @@ const ProgramLab=(()=>{
       const controller=new AbortController();
       const {signal}=controller;
       control=controller;
-      busy(true);report.begin(draft,all);
+      busy(true);report.begin(draft,all,extra);
       const mobile=matchMedia('(max-width:800px)').matches;
       if(mobile)btn('stop').scrollIntoView({block:'start'});
       try{
-        for(const input of all?s.inputs:[draft.input]){
+        for(const input of all?s.inputs:[extra?s.extra.stdin:draft.input]){
           const result=await engine.run({
             source:draft.source,filename:c+suffix,input:stdin(cleanInput(input)),
             threads:draft.force||engine.needsThreads(draft.source),
@@ -394,7 +411,7 @@ const ProgramLab=(()=>{
       if(e.key==='Escape'&&root.classList.contains('wide')&&!e.defaultPrevented)expand(false)
     }
     const actions={
-      execute:()=>run(),all:()=>run(true),stop,restore,undo,
+      execute:()=>run(),all:()=>run(true),extra:()=>s.extra&&run(false,true),stop,restore,undo,
       wrap:b=>{const enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));editor.wrap(enabled)},
       expand:()=>expand(!root.classList.contains('wide')),
       copy:()=>copy(editor.read()),
@@ -424,7 +441,7 @@ const ProgramLab=(()=>{
       onPosition:(line,col)=>q('.cursor-place').textContent='第 '+line+' 行，第 '+col+' 欄'
     });
     report=results(root,c,s,editor,readDraft);
-    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair?'起始程式':'本章範例';
+    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair||s.challenge?'起始程式':'本章範例';
     paint();busy(false);
     return {
       open(){
@@ -486,5 +503,10 @@ const ProgramLab=(()=>{
     }
   }
   function detach(){current?.destroy();current=null}
-  return {tabs,mount,detach};
+  function standalone(root,id,unit){
+    detach();
+    current=workspace(root,id,unit,()=>0);
+    current.open();
+  }
+  return {tabs,mount,detach,standalone};
 })();

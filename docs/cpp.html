@@ -4969,7 +4969,8 @@ const TrailUI=(()=>{
     const banner=land&&!r.base?two(land.index+1)+'　'+land.name:world?lang+' 學習地圖':r.name;
     const controls=basic('out','縮小（−）','minus')+'<button class="zoom-read" data-trail="reset" title="回到 100%" aria-label="重設縮放比例">100%</button>'+basic('in','放大（＋）','plus');
     const total=r.codes.filter(complete).length;
-    const sub=world?'主線 '+r.codes.slice(0,24).filter(complete).length+' / 24　選修 '+r.codes.slice(24).filter(complete).length+' / 60':
+    const graded=land&&!r.base&&!bluePark;
+    const sub=graded?lang+' · '+DATA.trails.coasts[land.coast]+'　全區分級 '+Courses.tally(land).join(' / ')+'　'+(r.part?'支線':'')+'案例 '+total+' / '+r.codes.length:world?'主線 '+r.codes.slice(0,24).filter(complete).length+' / 24　選修 '+r.codes.slice(24).filter(complete).length+' / 60':
       lang+' · '+(land&&!r.base?DATA.trails.coasts[land.coast]+' · ':'')+r.kind+'　'+total+' / '+r.codes.length+' 站完成';
     const nav=r.regional>=1&&r.regional<=4?'<a class="region-return" href="'+Regions.home(r.regional)+'">'+ic('back',16)+'選區</a>':'';
     const allZones='<a class="region-return" href="'+(land?Regions.home(land.key):'#map')+'">'+ic('park',17)+'大地圖</a>';
@@ -5040,11 +5041,11 @@ const TrailUI=(()=>{
     const campaign=r.target?'<button class="route-info" data-trail="summary">'+ic('tree',17)+'先備順序與分支'+ic('right',15)+'</button>':
       !world?'<button class="route-info" data-trail="summary">'+ic('flag',16)+'路線目標與先備'+ic('right',15)+'</button>':'';
     $('#trail-reader').innerHTML=
-      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(part?.name||n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時</small></div>'+
+      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(part?.name||n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時'+(bluePark?'':'案例')+'</small></div>'+
       '<h2 aria-live="polite">'+esc(T.title(c))+'</h2><p>'+esc(titleFor(c))+'</p>'+
-      '<div class="way-action"><a class="button primary" href="'+T.href(c)+'">'+(isDone?'複習本站':count?'繼續學習':'進入課堂')+' '+ic('arrow',18)+'</a>'+
+      '<div class="way-action"><a class="button primary" href="'+T.href(c)+'">'+(bluePark?(isDone?'複習本站':count?'繼續學習':'進入課堂'):(isDone?'複習案例':count?'繼續案例':'延伸案例'))+' '+ic('arrow',18)+'</a>'+
       '<span class="way-status">'+(isDone?ic('check',16)+' 已完成':skip?'已熟悉':count+' / '+max+' 任務')+'</span></div></div>'+
-      campaign+'<div class="read-needs"><div class="read-heading"><h3>先備知識</h3>'+(hasPrereq?preLink:('<a href="#quiz">起點測驗 '+ic('right',15)+'</a>'))+'</div>'+
+      (bluePark?'':Courses.rungs(c))+campaign+'<div class="read-needs"><div class="read-heading"><h3>'+(bluePark?'先備知識':'案例先備知識')+'</h3>'+(hasPrereq?preLink:('<a href="#quiz">起點測驗 '+ic('right',15)+'</a>'))+'</div>'+
       '<p>'+esc(s.ability)+'</p>'+needs(c,true)+
       (hasPrereq?'<small class="need-status">'+(unmet.length?'可先補 '+unmet.length+' 項，或直接挑戰。':ic('check',14)+' 已具備直接先備。')+'</small>':'')+
       (!isDone?'<button class="way-known" data-trail="familiar" aria-pressed="'+skip+'">'+ic(skip?'check':'mark',15)+(skip?'已自評熟悉本站，按此取消':'我已熟悉本站')+'<small>不計入任務</small></button>':'')+'</div>'+
@@ -5126,13 +5127,15 @@ const TrailUI=(()=>{
         future.map(c=>row(c)).join('')+'</div>':''))
   }
   function seek(){
-    sheet('搜尋 84 個站點',searchBox(bluePark?'站號、技能或工具，例如 Godot':'站號、技能或工具，例如 FastAPI')+'<div class="route-scroll" id="found-stops"></div>');
+    sheet(bluePark?'搜尋 84 個站點':'搜尋站點與分級課程',searchBox(bluePark?'站號、技能或工具，例如 Godot':'站號、技能或工具，例如 FastAPI')+'<div class="route-scroll" id="found-stops"></div>');
     const input=$('#find-trail');
     function show(){
       const q=input.value.trim().toLowerCase();
       const results=T.all.filter(c=>searchWords(c).toLowerCase().includes(q));
       if(q)results.sort((a,b)=>Number((b+label(b)+T.title(b)).toLowerCase().includes(q))-Number((a+label(a)+T.title(a)).toLowerCase().includes(q)));
-      $('#found-stops').innerHTML=results.map(c=>row(c)).join('')||'<p class="no-trails">查無站點。可以試試編號、領域名稱或英文關鍵字。</p>'
+      const exact=results.indexOf(q.toUpperCase());
+      const first=exact<0?'':row(results.splice(exact,1)[0]);
+      $('#found-stops').innerHTML=first+(bluePark?'':Courses.find(q))+results.map(c=>row(c)).join('')||'<p class="no-trails">查無站點。可以試試編號、領域名稱或英文關鍵字。</p>'
     }
     input.oninput=show;show();input.focus()
   }
@@ -5559,7 +5562,7 @@ const Regions=(()=>{
     const also=T.catalog(land.featured);
     const tabs=land.parts.length>1?tab('區內全部',0,land.codes)+land.parts.map((p,i)=>tab(p.name,i+1,p.codes)).join(''):
       '<span class="only-path">'+ic('flag',15)+esc(land.parts[0].name)+'</span>';
-    return '<nav class="part-bar" aria-label="區內支線"><div>'+tabs+'</div>'+
+    return '<nav class="part-bar" aria-label="區內支線"><div>'+(bluePark?'':Courses.districtLink(land))+tabs+'</div>'+
       '<a class="featured-trip" href="#map/'+also.id+'">'+ic('compass',16)+'延伸 · '+esc(also.name)+ic('right',14)+'</a></nav>'
   }
   function onward(r){
@@ -5582,14 +5585,14 @@ const Regions=(()=>{
       const remaining=s?s.needs.filter(c=>!T.known(c)).map(T.label):[];
       if(s?.oneOf.length&&!s.oneOf.some(T.known))remaining.push('任一份主線分支作品');
       const info=!start?'已經熟悉全區':!remaining.length?start+' 可直接開始':start+' 可先補 '+remaining.join('、');
-      return '<small class="coast-count">'+split+' 章 · '+T.time(d.codes)+' 小時'+(done?' · 已完成 '+done+' 章':'')+'</small>'+
+      return '<small class="coast-count">'+(bluePark?'':Courses.subtitle(d)+' · ')+split+' 章 · '+T.time(d.codes)+' 小時'+(done?' · 已完成 '+done+' 章':'')+'</small>'+
         '<small class="coast-needs">'+esc(info)+'</small>'
     };
     const columns=coasts.map((name,i)=>'<section><h3>'+esc(name)+'</h3>'+
       lands.filter(d=>d.coast===i).map(d=>{
-        const n=completed(d);
+        const [n,total]=bluePark?[completed(d),d.codes.length]:Courses.tally(d);
         return '<a href="'+partRoute(d,0)+'" data-destination="'+d.key+'"'+(here===d?' aria-current="location"':'')+'>'+
-          '<span>'+number(d.index)+'</span><strong>'+esc(d.name)+'</strong>'+ic(n===d.codes.length?'check':'right',15)+
+          '<span>'+number(d.index)+'</span><strong>'+esc(d.name)+'</strong>'+ic(n===total?'check':'right',15)+
           facts(d)+'</a>'
       }).join('')+'</section>').join('');
     show(lang+' · '+lands.length+' 大區總覽',
@@ -5606,13 +5609,15 @@ const Regions=(()=>{
     }
   }
   function sign(d,j,lit,legacy){
-    const n=completed(d),here=lit===j,done=n===d.codes.length;
-    const subtitle=n?(done?'全區完成':'已完成 '+n+' / '+d.codes.length+' 章'):stats(d);
+    const graded=!legacy&&!bluePark;
+    const [n,total]=graded?Courses.tally(d):[completed(d),d.codes.length];
+    const here=lit===j,done=n===total;
+    const subtitle=!legacy&&!bluePark?Courses.subtitle(d):n?(done?'全區完成':'已完成 '+n+' / '+d.codes.length+' 章'):stats(d);
     return '<a draggable="false" class="land-link'+(here?' suggested':'')+(done?' clear-land':'')+'" href="'+d.link+'" data-land="'+j+'"'+
-      (here?' aria-current="location"':'')+' aria-label="進入'+esc(d.name)+'，'+stats(d)+'，完成 '+n+' 章">'+
+      (here?' aria-current="location"':'')+' aria-label="進入'+esc(d.name)+'，'+(graded?subtitle+'，延伸案例 '+stats(d):stats(d)+'，完成 '+n+' 章')+'">'+
       '<div class="land-plaque"><div class="land-head"><strong>'+esc(d.name)+'</strong>'+ic(done?'check':'right',15)+'</div>'+
       '<span class="land-sub">'+(legacy?d.kind+' · ':'')+subtitle+'</span>'+
-      (n&&!done?'<span class="land-meter"><i style="width:'+n*100/d.codes.length+'%"></i></span>':'')+
+      (n&&!done?'<span class="land-meter"><i style="width:'+n*100/total+'%"></i></span>':'')+
       (!legacy?'<span aria-hidden="true" class="land-number">'+number(j)+'</span>':'')+'</div></a>'
   }
   function compass(){
@@ -5633,11 +5638,11 @@ const Regions=(()=>{
   function page(i){
     const data=cards(i),c=last(),lit=data.findIndex(k=>k.codes.includes(c));
     const title=i?B[i].name:lang+' 學習地圖';
-    const sub=i?B[i].desc:'從左往右探索 '+data.length+' 個大區，選一座島查看支線與先備知識。';
+    const sub=i?B[i].desc:!bluePark?'18 大區 · 252 堂分級課 · 18 個整合專題 · 84 個延伸案例':'從左往右探索 '+data.length+' 個大區，選一座島查看支線與先備知識。';
     const path=i?'<a class="back-zone" href="#map">'+ic('back',16)+lang+' 全區</a>':'';
     const fresh=c===tag(1)&&!pg(1)&&!Classroom.solved(c);
     const resume='<a class="resume-journey" href="'+T.href(c)+'">'+ic(fresh?'book':'pin',17)+
-      '<span>'+(fresh?'直接上第一課':T.complete(c)?'複習上一課':'繼續學習')+' <em>'+esc(T.label(c))+'</em></span>'+ic('arrow',16)+'</a>';
+      '<span>'+(!bluePark?(fresh?'讀第一個案例':'繼續案例'):fresh?'直接上第一課':T.complete(c)?'複習上一課':'繼續學習')+' <em>'+esc(T.label(c))+'</em></span>'+ic('arrow',16)+'</a>';
     const wide=panorama();
     const lens=i?'':'<a class="sea-lens" href="'+(wide?homeZoom():'#map/panorama')+'">'+ic(wide?'plus':'minus',16)+
       (wide?'放大':'全景')+'</a>';
@@ -5645,7 +5650,7 @@ const Regions=(()=>{
     return '<div class="trail-shell region-shell">'+
       '<div class="trail-toolbar"><div class="trail-title"><div class="region-name">'+path+'<h1>'+esc(title)+'</h1></div><p>'+esc(sub)+'</p></div>'+
       '<div class="trail-tools"><button class="trail-find" data-trail="search" aria-label="搜尋全部課程">'+ic('search',18)+'<span>找課程</span></button>'+
-      '<button data-trail="picker" class="region-route">'+ic('route',18)+'選路線</button>'+(!i?resume:'')+'</div></div>'+
+      '<button data-trail="picker" class="region-route">'+ic('route',18)+'選路線</button>'+(i?'':bluePark?resume:Courses.mapLink())+'</div></div>'+
       '<section class="sea-frame'+(i?' inside':wide?' panorama':'')+'" aria-label="'+esc(title)+'。點地標進入下一層。">'+
       '<div class="sea-stage"><div class="region-hud"><div class="sea-tools"><button class="sea-directory" data-trail="directory">'+ic('park',17)+lands.length+' 區總覽'+ic('down',14)+'</button>'+lens+'</div>'+
       '<div class="sea-tools">'+(!i?'<button class="toy round" data-locate aria-label="回到目前大區" title="回到目前大區">'+ic('target',19)+'</button>':'')+
@@ -5654,7 +5659,7 @@ const Regions=(()=>{
       '<div class="island-track"><canvas aria-hidden="true"></canvas><div class="sea-snaps" aria-hidden="true"></div>'+
       data.map((d,j)=>sign(d,j,lit,!!i)).join('')+'</div></div></div>'+(!i?compass():'')+'</section>'+
       '<div class="region-foot"><div>'+ic('compass',17)+'<span id="zone-summary">'+(i?'選一條路線，查看各站的先備。':wide?'點大區進入支線，點下方分段放大。金色招牌是目前位置。':'拖曳地圖或點分段移動。橋是建議走法，金色招牌是目前位置。')+'</span></div>'+
-      '<div class="region-extra">'+(i?'<a href="#map/main-'+i+'">'+ic('flag',16)+'走完整主線</a>':rootNote(DATA.regionIndex,'大區索引'))+
+      '<div class="region-extra">'+(!i&&!bluePark?resume:'')+(i?'<a href="#map/main-'+i+'">'+ic('flag',16)+'走完整主線</a>':rootNote(DATA.regionIndex,'大區索引'))+
       '<a href="#list">'+ic('list',16)+'主線清單</a><a class="region-classic" href="#tree/'+selected+'">'+ic('park',16)+'經典地圖</a></div></div>'+
       '<dialog id="trail-dialog" aria-labelledby="trail-pop-title"></dialog></div>'
   }
@@ -6038,6 +6043,7 @@ const Classroom=(()=>{
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
       '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book',g?'觀念精讀':'觀念')+(g?jump('segments','list','逐段讀碼'):'')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+(g?jump('repair','edit','除錯練習'):'')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump(g?'project-steps':'assignment','flag','實作任務')+'</div>'+
+      (bluePark?'':Courses.rungs(c,true))+
       '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+(g?'<div class="read-goal"><b>本課目標</b>'+esc(g.goal)+'</div>':'')+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
@@ -6267,7 +6273,7 @@ const Classroom=(()=>{
       if(el.isConnected)scrollToSection('watch')
     })
   }
-  return {article,mount,md,handout,context,stats,merge,canSave,solved,localMap}
+  return {article,mount,md,handout,context,stats,merge,canSave,solved,localMap,inline,tokens}
 })();
 
 var CodeTreeEditor=(()=>{var Ks=Object.defineProperty;var Uf=Object.getOwnPropertyDescriptor;var Rf=Object.getOwnPropertyNames;var Vf=Object.prototype.hasOwnProperty;var qf=(n,e)=>{for(var t in e)Ks(n,t,{get:e[t],enumerable:!0})},Zf=(n,e,t,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of Rf(e))!Vf.call(n,s)&&s!==t&&Ks(n,s,{get:()=>e[s],enumerable:!(i=Uf(e,s))||i.enumerable});return n};var Cf=n=>Zf(Ks({},"__esModule",{value:!0}),n);var fQ={};qf(fQ,{create:()=>cQ});var er=[],Bl=[];(()=>{let n="lc,34,7n,7,7b,19,,,,2,,2,,,20,b,1c,l,g,,2t,7,2,6,2,2,,4,z,,u,r,2j,b,1m,9,9,,o,4,,9,,3,,5,17,3,1n,9,16,o,,x,1i,3,,i,,7,a,2,t,3,1k,,,7,2,2,2,3,9,,a,2,q,,2,3,1k,,,5,4,2,2,3,3,,u,2,3,,b,3,1k,,,8,,3,,3,k,2,m,6,,3,1k,,,7,2,2,2,3,7,3,a,2,u,,1n,5,3,3,,4,9,,14,5,1j,,,7,,3,,4,7,2,b,2,t,3,1k,,,7,,3,,4,7,2,b,2,f,,c,4,1j,2,,7,,3,,4,9,,a,2,t,3,1y,,4,6,,,,8,i,2,1p,,,8,c,8,2q,,,a,b,7,21,2,r,,,,,,4,2,1d,k,,2,5,b,,10,9,,2u,b,,6,n,4,4,3,g,4,d,,,3,6,,f,,jj,3,qa,4,s,3,t,2,u,2,1s,w,9,,19,3,,,39,2,y,,3a,c,4,c,63,5,1l,a,,,,,2,o,2,,1c,1a,2,c,k,5,1b,h,12,9,c,3,u,d,1k,e,1c,k,48,3,,l,4,,6,,2,3,5i,1s,ek,,5f,x,2da,3,3x,,2o,w,fe,6,2x,2,n9w,4,,a,w,2,28,2,7k,,3,,4,,n,5,4,,2b,2,1e,i,q,i,d,,12,8,p,d,18,4,1b,e,10,,1v,e,c,,8,2,1a,,1f,,,3,2,2,5,2,,,15,5,5,2,6k,8,,2,fn4,,kh,g,g,g,a6,2,gt,,6a,,45,5,1ae,3,,2,5,4,14,3,4,,4l,2,fx,4,1t,5,8t,2,25,6,1y,b,1d,4,3e,3,1h,f,15,,2,2,a,4,19,b,7,,1p,3,10,e,g,2,18,,c,3,1c,e,8,4,,2,2k,c,6,,2,,4d,c,l,4,1j,2,,7,2,2,2,3,9,,a,2,2,7,3,5,1v,9,,,2,,,4,,5,,,e,2,2a,i,n,,29,k,6j,7,2,9,r,2,2a,h,2y,d,2t,3,2,a,74,f,6t,6,,2,2,4,,,,2,3x,7,2,7,3,,s,a,14,7,,4,8,,9,b,1a,g,5i,8,5j,8,,8,2a,m,,e,3e,6,3,,,2,,7,,,1u,5,,2,,5,9n,4,9,2,,,1c,7,3,5,n,,44l,,6,f,8ug,i,1xc,5,1n,7,t4,,,1j,7,4,29,,b,2,f57,2,3mp,1a,2,n,f2,5,3,6,8,8,2,7,u,4,44,3,1iz,1j,4,1e,8,,e,,m,5,,f,11s,7,,h,2,7,,2,,5,2s,,4g,7,af,,1p,4,e4,4,72,2,6r,,2,,7,2,5,,d6,7,31,7,240,5".split(",").map(e=>e?parseInt(e,36):1);for(let e=0,t=0;e<n.length;e++)(e%2?Bl:er).push(t=t+n[e])})();function zf(n){if(n<768)return!1;for(let e=0,t=er.length;;){let i=e+t>>1;if(n<er[i])t=i;else if(n>=Bl[i])e=i+1;else return!0;if(e==t)return!1}}function Dl(n){return n>=127462&&n<=127487}var Gl=8205;function Il(n,e,t=!0,i=!0){return(t?Nl:Wf)(n,e,i)}function Nl(n,e,t){if(e==n.length)return e;e&&Fl(n.charCodeAt(e))&&Hl(n.charCodeAt(e-1))&&e--;let i=Js(n,e);for(e+=Ll(i);e<n.length;){let s=Js(n,e);if(i==Gl||s==Gl||t&&zf(s))e+=Ll(s),i=s;else if(Dl(s)){let r=0,o=e-2;for(;o>=0&&Dl(Js(n,o));)r++,o-=2;if(r%2==0)break;e+=2}else break}return e}function Wf(n,e,t){for(;e>1;){let i=Nl(n,e-2,t);if(i<e)return i;e--}return 0}function Js(n,e){let t=n.charCodeAt(e);if(!Hl(t)||e+1==n.length)return t;let i=n.charCodeAt(e+1);return Fl(i)?(t-55296<<10)+(i-56320)+65536:t}function Fl(n){return n>=56320&&n<57344}function Hl(n){return n>=55296&&n<56320}function Ll(n){return n<65536?1:2}var z=class n{lineAt(e){if(e<0||e>this.length)throw new RangeError(`Invalid position ${e} in document of length ${this.length}`);return this.lineInner(e,!1,1,0)}line(e){if(e<1||e>this.lines)throw new RangeError(`Invalid line number ${e} in ${this.lines}-line document`);return this.lineInner(e,!0,1,0)}replace(e,t,i){[e,t]=ti(this,e,t);let s=[];return this.decompose(0,e,s,2),i.length&&i.decompose(0,i.length,s,3),this.decompose(t,this.length,s,1),Kt.from(s,this.length-(t-e)+i.length)}append(e){return this.replace(this.length,this.length,e)}slice(e,t=this.length){[e,t]=ti(this,e,t);let i=[];return this.decompose(e,t,i,0),Kt.from(i,t-e)}eq(e){if(e==this)return!0;if(e.length!=this.length||e.lines!=this.lines)return!1;let t=this.scanIdentical(e,1),i=this.length-this.scanIdentical(e,-1),s=new qt(this),r=new qt(e);for(let o=t,l=t;;){if(s.next(o),r.next(o),o=0,s.lineBreak!=r.lineBreak||s.done!=r.done||s.value!=r.value)return!1;if(l+=s.value.length,s.done||l>=i)return!0}}iter(e=1){return new qt(this,e)}iterRange(e,t=this.length){return new Un(this,e,t)}iterLines(e,t){let i;if(e==null)i=this.iter();else{t==null&&(t=this.lines+1);let s=this.line(e).from;i=this.iterRange(s,Math.max(s,t==this.lines+1?this.length:t<=1?0:this.line(t-1).to))}return new Rn(i)}toString(){return this.sliceString(0)}toJSON(){let e=[];return this.flatten(e),e}constructor(){}static of(e){if(e.length==0)throw new RangeError("A document must have at least one line");return e.length==1&&!e[0]?n.empty:e.length<=32?new Se(e):Kt.from(Se.split(e,[]))}},Se=class n extends z{constructor(e,t=jf(e)){super(),this.text=e,this.length=t}get lines(){return this.text.length}get children(){return null}lineInner(e,t,i,s){for(let r=0;;r++){let o=this.text[r],l=s+o.length;if((t?i:l)>=e)return new ir(s,l,i,o);s=l+1,i++}}decompose(e,t,i,s){let r=e<=0&&t>=this.length?this:new n(Kl(this.text,e,t),Math.min(t,this.length)-Math.max(0,e));if(s&1){let o=i.pop(),l=Tn(r.text,o.text.slice(),0,r.length);if(l.length<=32)i.push(new n(l,o.length+r.length));else{let a=l.length>>1;i.push(new n(l.slice(0,a)),new n(l.slice(a)))}}else i.push(r)}replace(e,t,i){if(!(i instanceof n))return super.replace(e,t,i);[e,t]=ti(this,e,t);let s=Tn(this.text,Tn(i.text,Kl(this.text,0,e)),t),r=this.length+i.length-(t-e);return s.length<=32?new n(s,r):Kt.from(n.split(s,[]),r)}sliceString(e,t=this.length,i=`
@@ -6608,6 +6614,7 @@ const ProgramLab=(()=>{
   const storageKey=c=>'codetree.editor.v1.'+c;
   function pageURL(c){
     const [lesson,mode='run']=c.split('-');
+    if(DATA.coursebook&&Object.hasOwn(DATA.coursebook,lesson))return '#learn/'+lesson+'/'+mode;
     return Trails.href(lesson)+'/'+mode
   }
   const preset=(s,i)=>s.inputs[i];
@@ -6668,8 +6675,12 @@ const ProgramLab=(()=>{
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2.7Q4 1.4 5.4 2.1L17 9q1.3 1 0 2L5.4 17.9Q4 18.6 4 17.3Z"/></svg>執行程式<kbd>${keys} ↵</kbd>
             </button>
             <button data-lab="stop" hidden><i></i>停止執行</button>
-            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
+            <button data-lab="all" ${s.project?'hidden':''} title="${s.repair||s.challenge?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
           </div>
+          ${s.extra?`<div class="unit-extra">
+            <button data-lab="extra" title="用同一份程式跑另一組測資，保留自訂輸入">${ic('play',15)}加測一組</button>
+            <details><summary>先看加測輸入</summary><pre>${esc(s.extra.stdin)}</pre><p>自訂輸入會保留，加測另行比對。</p></details>
+          </div>`:''}
           <small class="engine-size"></small>
         </div>
         <div class="result-area" data-state="idle">
@@ -6677,6 +6688,7 @@ const ProgramLab=(()=>{
           <progress hidden aria-label="下載引擎"></progress>
           <div class="result-empty">${s.project?'程式已附資料。先按「執行程式」，再改變資料觀察差異。':'改改程式或選一組測資，按「執行程式」看結果。'}</div>
           <div class="result-detail" hidden>
+            ${s.extra?`<div class="unit-extra-input" hidden>加測輸入<pre>${esc(s.extra.stdin)}</pre></div>`:''}
             <div class="batch-tabs" hidden role="group" aria-label="各組比對結果"></div>
             <small class="last-run" hidden>程式或測資已修改，下方是上次的結果。</small>
             <div class="stream-head"><strong>標準輸出 <small>stdout</small></strong><button data-lab="copy-output">${ic('copy',14)} 複製輸出</button></div>
@@ -6689,7 +6701,8 @@ const ProgramLab=(()=>{
               <a class="online-run" target="_blank" rel="noopener noreferrer" hidden href="${esc(DATA.online+pageURL(c))}">開啟線上課堂 ${ic('out',15)}</a>
             </section>
             <div class="run-summary"></div>
-            <details class="reference-out" hidden><summary></summary><pre aria-label="原範例輸出"></pre></details>
+            <details class="reference-out" hidden><summary></summary><pre aria-label="${s.challenge||s.repair?'改寫後預期輸出':'原範例輸出'}"></pre>
+              ${s.extra?`<p class="unit-extra-why" hidden>${Classroom.inline(s.extra.why)}</p>`:''}</details>
           </div>
         </div>
       </section>
@@ -6698,7 +6711,7 @@ const ProgramLab=(()=>{
       <details class="run-help"><summary>${ic('info',15)}測資、快捷鍵與執行限制</summary>
         <div>
           <p ${s.project?'hidden':''}>本章程式讀取第一行作為「${esc(s.knob)}」。切換測資只更換輸入欄。${ioHelp} 測資在按下執行前填好，非空文字的最後一行會補換行，讀完就到檔案結尾。</p>
-          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
+          <p>${s.project?'作品中的資料直接寫在程式內，可在左側改動。若你改成 input()，請在輸入欄逐行提供測資，讀完就到檔案結尾。':'「跑 3 組」會使用目前程式搭配本章的三組測資，逐一比對'+(s.repair||s.challenge?'修正後的預期輸出':'原始輸出')+'。自訂輸入會保留，結果不計入推演進度。'}</p>
           <p id="code-keyboard">${keys} + Enter 執行，${keys} + Z 復原，${keys} + F 尋找。Tab 縮排，按 Esc 再按 Tab 可離開編輯器。</p>
           <p>${badge} 透過 WebAssembly 在瀏覽器內執行，僅支援單檔和內建程式庫。${bluePark?'目標平台是 32 位元 WASI。使用標準標頭，例如 &lt;iostream&gt;，不含 GCC 專屬的 bits/stdc++.h。':'包含 SQLite，無法安裝額外套件。'} 每次都從空白工作目錄開始，無法連外或讀取電腦上的檔案。</p>
           <p>每次執行上限 8 秒，${bluePark?'編譯另計 60 秒，':''}程式記憶體上限 256 MiB，輸出上限約 64 KiB。草稿和測資只存於本機瀏覽器，不含在學習進度匯出檔。請勿輸入密碼或金鑰。</p>
@@ -6737,7 +6750,7 @@ const ProgramLab=(()=>{
     const out=q('#program-stdout'),err=q('#program-stderr'),summary=q('.run-summary');
     const reference=q('.reference-out'),line=q('[data-lab="line"]'),advice=q('.run-advice');
     const compare=q('.batch-tabs'),copy=q('[data-lab="copy-output"]'),message=q('.last-run');
-    let entries=[],start=null,batch=false,busy=false,stopping=false;
+    let entries=[],start=null,batch=false,extra=false,busy=false,stopping=false;
     const matches=row=>row.result.code===0&&!row.result.fault&&same(row.result.stdout,row.expected);
     function clear(){
       entries=[];start=null;
@@ -6748,7 +6761,7 @@ const ProgramLab=(()=>{
     function stale(){
       if(!start)return;
       const now=readDraft();
-      message.hidden=start.source===now.source&&(batch||start.input===now.input)&&start.force===now.force;
+      message.hidden=start.source===now.source&&(batch||extra||start.input===now.input)&&start.force===now.force;
       line.hidden=!line.dataset.errorLine||!message.hidden;
     }
     function streams(result,done){
@@ -6780,14 +6793,19 @@ const ProgramLab=(()=>{
       summary.textContent=[batch?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
       reference.hidden=expected===null||result.code!==0||!!result.fault;
       reference.open=false;
-      reference.querySelector('summary').textContent=s.repair?
+      reference.querySelector('summary').textContent=s.repair||s.challenge?
         (matches(row)?'與預期輸出相同':'輸出不同，查看預期值'):(matches(row)?'與原範例輸出相同':'輸出不同，查看原範例');
+      if(extra)reference.querySelector('summary').textContent=matches(row)?'加測通過，查看推導':'查看加測預期與推導';
       reference.querySelector('pre').textContent=expected||'';
       reference.classList.toggle('different',!matches(row));
       stale();
     }
-    function begin(draft,all){
-      clear();start=draft;batch=all;busy=true;stopping=false;
+    function begin(draft,all,additional){
+      clear();start=draft;batch=all;extra=additional;busy=true;stopping=false;
+      if(s.extra){
+        q('.unit-extra-input').hidden=q('.unit-extra-why').hidden=!extra;
+        q('.unit-extra details').open=false
+      }
       box.dataset.state='busy';status.textContent='準備中';
       q('.result-empty').hidden=true;q('.result-detail').hidden=false;
       reference.hidden=true;summary.textContent='';message.hidden=true;
@@ -6796,7 +6814,7 @@ const ProgramLab=(()=>{
     }
     function update(result,done,total){
       if(!busy||stopping)return;
-      const prefix=batch?'第 '+(entries.length+1)+' / 3 組 · ':'';
+      const prefix=extra?'加測 · ':batch?'第 '+(entries.length+1)+' / 3 組 · ':'';
       meter.hidden=!total;
       if(total){meter.max=total;meter.value=done}
       const pct=total?' '+Math.floor(done*100/total)+'%':'';
@@ -6806,7 +6824,7 @@ const ProgramLab=(()=>{
     }
     function add(input,result) {
       const v=s.project?-1:s.inputs.indexOf(input.replace(/\n$/,''));
-      const row={input,result,expected:v===-1?null:s.cases[v].join('\n')};
+      const row={input,result,expected:extra?s.extra.stdout:v===-1?null:s.cases[v].join('\n')};
       entries.push(row);
       const index=entries.length-1;
       if(batch){
@@ -6833,9 +6851,13 @@ const ProgramLab=(()=>{
           compile:'編譯失敗',link:'連結失敗',run:'執行錯誤',fetch:'下載失敗',prepare:'啟動失敗',isolate:'無法啟用多執行緒'
         })[phase]||'執行錯誤';
         state=compat?'notice':'error';
+      }else if(extra){
+        text=passed?'加測通過':'加測輸出不同';
+        state=passed?'ok':'notice'
       }else if(batch){
         text=passed+' / 3 組相同';
         state=passed===3?'ok':'notice';
+        if(passed===3&&s.challenge&&root.isConnected)s.onPass?.();
       }else if(result.stderr){text='完成，含診斷訊息';state='notice'}
       if(batch&&entries.length<3)text+=' · 跑完 '+entries.length+' / 3 組';
       status.textContent=text;box.dataset.state=state;
@@ -6852,11 +6874,11 @@ const ProgramLab=(()=>{
   function workspace(root,c,s,variant){
     const q=v=>root.querySelector(v),btn=action=>q('[data-lab="'+action+'"]');
     root.innerHTML=form(c,s);
-    if(s.repair){
+    if(s.repair||s.challenge){
       btn('restore').title='還原這題的起始程式';
       btn('restore').setAttribute('aria-label',btn('restore').title);
       q('.reference-out pre').setAttribute('aria-label','預期輸出');
-      q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
+      if(s.repair)q('[data-save-solution]').onclick=()=>download(s.solution,c+'-answer.py','text/plain;charset=utf-8');
     }
     if(s.project){
       btn('restore').title='還原這份作品的原始碼';
@@ -6872,6 +6894,7 @@ const ProgramLab=(()=>{
     const readDraft=()=>({source:editor.read(),input:stdoutInput.value,force:force.checked});
     const busy=b=>{
       btn('execute').hidden=b;btn('stop').hidden=!b;
+      if(s.extra)btn('extra').disabled=b;
       btn('all').disabled=b;btn('restore').disabled=b;btn('undo').disabled=b;
       root.dataset.running=String(b);
     };
@@ -6942,7 +6965,7 @@ const ProgramLab=(()=>{
         say('瀏覽器未允許複製，已將內容下載為文字檔。')
       }
     }
-    async function run(all=false){
+    async function run(all=false,extra=false){
       if(control||!alive||root.hidden)return;
       const draft=readDraft();
       if(!draft.source.trim()){say('請輸入程式碼，或從上方還原範例。');editor.focus();return}
@@ -6950,11 +6973,11 @@ const ProgramLab=(()=>{
       const controller=new AbortController();
       const {signal}=controller;
       control=controller;
-      busy(true);report.begin(draft,all);
+      busy(true);report.begin(draft,all,extra);
       const mobile=matchMedia('(max-width:800px)').matches;
       if(mobile)btn('stop').scrollIntoView({block:'start'});
       try{
-        for(const input of all?s.inputs:[draft.input]){
+        for(const input of all?s.inputs:[extra?s.extra.stdin:draft.input]){
           const result=await engine.run({
             source:draft.source,filename:c+suffix,input:stdin(cleanInput(input)),
             threads:draft.force||engine.needsThreads(draft.source),
@@ -6994,7 +7017,7 @@ const ProgramLab=(()=>{
       if(e.key==='Escape'&&root.classList.contains('wide')&&!e.defaultPrevented)expand(false)
     }
     const actions={
-      execute:()=>run(),all:()=>run(true),stop,restore,undo,
+      execute:()=>run(),all:()=>run(true),extra:()=>s.extra&&run(false,true),stop,restore,undo,
       wrap:b=>{const enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));editor.wrap(enabled)},
       expand:()=>expand(!root.classList.contains('wide')),
       copy:()=>copy(editor.read()),
@@ -7024,7 +7047,7 @@ const ProgramLab=(()=>{
       onPosition:(line,col)=>q('.cursor-place').textContent='第 '+line+' 行，第 '+col+' 欄'
     });
     report=results(root,c,s,editor,readDraft);
-    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair?'起始程式':'本章範例';
+    saved.textContent=previous?'已載入本章草稿':s.project?'本章作品':s.repair||s.challenge?'起始程式':'本章範例';
     paint();busy(false);
     return {
       open(){
@@ -7086,7 +7109,12 @@ const ProgramLab=(()=>{
     }
   }
   function detach(){current?.destroy();current=null}
-  return {tabs,mount,detach};
+  function standalone(root,id,unit){
+    detach();
+    current=workspace(root,id,unit,()=>0);
+    current.open();
+  }
+  return {tabs,mount,detach,standalone};
 })();
 
 const $=s=>document.querySelector(s);
@@ -7129,7 +7157,7 @@ const gem='<svg width="18" height="21" viewBox="0 0 18 21" aria-hidden="true"><p
 const {track,lang,prefix,steps}=DATA; const key='codetree.learning.v2.'+track;
 const empty=()=>({v:2,track,ex:emptyExplore(),review:{},study:{},familiar:[],hours:5,masks:Array(24).fill(0),saved:[],answers:[],last:1,order:[1,2,3,4]});
 function valid(s){
-  if(!Classroom.canSave(s?.study)||!Trails.validFamiliar(s?.familiar))return false;
+  if(!bluePark&&!Courses.valid(s)||!Classroom.canSave(s?.study)||!Trails.validFamiliar(s?.familiar))return false;
   const arr=(a,n,p)=>Array.isArray(a)&&a.length===n&&a.every(p);
   const num=(min,max)=>n=>Number.isInteger(n)&&n>=min&&n<=max;
   return s&&s.v===2&&s.track===track&&goodExplore(s.ex)&&validReview(s.review)&&[3,5,6,10].includes(s.hours)&&arr(s.masks,24,num(0,15))&&Array.isArray(s.saved)&&s.saved.every(k=>typeof k==='string'&&Object.hasOwn(R,k))&&new Set(s.saved).size===s.saved.length&&Array.isArray(s.answers)&&s.answers.length<=Q.length&&s.answers.every(num(0,2))&&num(1,24)(s.last)&&arr(s.order,4,num(1,4))&&new Set(s.order).size===4
@@ -7140,6 +7168,7 @@ state.ex??=emptyExplore();
 state.review??={};
 state.familiar??=[];
 state.study??={};
+if(!bluePark)state.courses??={};
 function save(){
   try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));persistent=true}catch{persistent=false}
   document.body.classList.toggle('volatile-storage',!persistent);
@@ -7253,7 +7282,7 @@ function quiz(){
 function progress(){
   let n=next(),partial=state.masks.filter(m=>m>0&&m<15).length;
   return sectionHead(lang+' 學習進度','已完成 '+total()+' 個單元，進行中 '+partial+' 個，收藏 '+state.saved.length+' 份教材。',hoursButton())+
-    passport()+Classroom.stats()+compactExplore()+'<div class="x-summary review-summary"><div>'+ic('quiz',22)+'<div><strong>選修自測</strong><small>'+reviewCounts()+'</small></div></div>'+goReview()+'</div>'+'<div class="tracker"><section class="panel block"><div class="row"><h2>我的學習路線</h2><button class="text-action" data-action="settings">'+ic('edit',16)+'調整順序</button></div><p>選好優先分支後，導覽會按新順序跳轉。單元編號固定。</p>'+
+    passport()+(!bluePark?Courses.stats():'')+Classroom.stats()+compactExplore()+'<div class="x-summary review-summary"><div>'+ic('quiz',22)+'<div><strong>選修自測</strong><small>'+reviewCounts()+'</small></div></div>'+goReview()+'</div>'+'<div class="tracker"><section class="panel block"><div class="row"><h2>我的學習路線</h2><button class="text-action" data-action="settings">'+ic('edit',16)+'調整順序</button></div><p>選好優先分支後，導覽會按新順序跳轉。單元編號固定。</p>'+
     [0,...state.order,5].map(i=>{let b=B[i];return '<div class="track"><a class="branchheading" href="#tree/'+i+'">'+art(i)+'<h3>'+b.name+'</h3><small>'+count(b)+' / '+b.ids.length+'</small></a><div class="trackweeks">'+b.ids.map(m=>'<a class="'+(done(m)?'done':pg(m)?'started':'')+'" href="#week/'+m+'" title="'+W[m-1].title+'" aria-label="'+tag(m)+' '+W[m-1].title+' 已完成 '+pg(m)+' 個任務">'+tag(m)+(done(m)?ic('check',14):pg(m)?' · '+pg(m)+'/4':'')+'</a>').join('')+'</div></div>'}).join('')+'</section>'+
     '<div class="side"><section class="panel block"><h2>'+(n?'下一步':'全部完成')+'</h2><p>'+(n?tag(n)+'　'+W[n-1].title:'從作品中挑一個可以量測的改進，保留原本的基準。')+'</p><a class="button primary start" href="#week/'+(n||24)+'">'+(n?'繼續學習':'複習專案')+ic('arrow')+'</a><div class="links"><a href="#week/'+state.last+'">上次瀏覽 '+tag(state.last)+'</a><button class="text-action" data-action="favorites">我的收藏</button></div></section>'+
     '<section class="panel block"><h2>備份與筆記</h2><p>網頁進度存於本機瀏覽器。更換瀏覽器或移動檔案前，請先匯出 JSON。匯入會合併本課程已勾選的主線與選修任務、路線、站內練習與收藏，保留目前的學習偏好與已有答案。</p><div class="stack"><button class="button light" data-action="export">'+ic('download')+'匯出進度 JSON</button><button class="button light" data-action="import">'+ic('upload')+'匯入進度 JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button class="button light" data-action="markdown">'+ic('note')+'下載 Markdown 進度表</button></div><p>筆記與網頁各自保存。可把進度表貼進 Obsidian，留下當天的紀錄。</p>'+rootNote(DATA.planNote,'學習紀錄')+'</section></div></div>'
@@ -7266,7 +7295,8 @@ function render(scroll=true) {
   let [page,arg]=location.hash.slice(1).split('/'),i=Number(arg);
   if(!page)page='map';
   if(page==='elective'&&!topicsById.has(arg))page='atlas';
-  if(!['map','tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
+  const bookPage=!bluePark&&['courses','learn','path','terms'].includes(page);
+  if(!bookPage&&!['map','tree','list','library','week','quiz','progress','review',...explorePages].includes(page)||page==='week'&&!(Number.isInteger(i)&&i>0&&i<=24))page='tree';
   if(page==='week'||page==='elective'){
     if(!current||current==='map'){
       const code=page==='week'?tag(i):topic(arg).code,last=Trails.recalled();
@@ -7280,14 +7310,14 @@ function render(scroll=true) {
     arg=(topics.find(v=>!answered(v))||topics.find(needsReview)||topics[0]).id;
     history.replaceState(null,'','#review/'+arg)
   }
-  const section=page==='review'?'quiz':explorePages.includes(page)?'atlas':['map','week','list'].includes(page)?'tree':page;
+  const section=bookPage?'tree':page==='review'?'quiz':explorePages.includes(page)?'atlas':['map','week','list'].includes(page)?'tree':page;
   $('#nav').innerHTML=pages.map(([p,icon,title])=>'<a href="#'+(p==='tree'?'map':p)+'" '+(section===p?'aria-current="page"':'')+'>'+ic(icon,18)+title+'</a>').join('');
   document.title=(page==='review'?lang+' 選修自測 · '+topic(arg).title:page==='elective'?lang+' '+topic(arg).title:page==='week'?lang+' '+tag(i)+' '+W[i-1].title:page==='tree'?lang+' '+parkName+' 學習地圖':lang+' · '+pages.find(e=>e[0]===section)[2])+' · CodeTree';
   if(section!=='atlas')lastExplorer=page==='review'?'review':'atlas';
   current=page;
   document.body.classList.toggle('in-park',page==='tree');
   document.body.classList.toggle('on-trails',page==='map');
-  $('#main').innerHTML=section==='atlas'?explorerPage(arg):({map:TrailUI.page,tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
+  $('#main').innerHTML=bookPage?Courses.page(page,arg):section==='atlas'?explorerPage(arg):({map:TrailUI.page,tree:renderTree,list:renderList,library,week:()=>week(i),review:()=>reviewPage(topic(arg)),quiz,progress})[page]();
   if(page==='map')TrailUI.mount();
   if(page==='week'||page==='elective')Classroom.mount();
   if(page==='tree')mountPark();
@@ -7299,6 +7329,7 @@ function render(scroll=true) {
     if(project){project.focus({preventScroll:true});project.scrollIntoView({block:'center'})}
     else{window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
   }
+  if(bookPage)Courses.mount();
 }
 const dialog=$('#modal');
 function settings(){
@@ -7323,6 +7354,7 @@ function exportMD(){
       if(pg(n)&&!done(n))weekTasks(w).forEach(([title],bit)=>md.push('    - ['+(state.masks[n-1]&(1<<bit)?'x':' ')+'] '+title))});
     md.push('')
   });
+  if(!bluePark)md.push(...Courses.md());
   md.push(...Classroom.md(),...exploreMD(),'## 選修自測','',reviewCounts(),'');
   for(const t of topics.filter(answered))md.push('- [['+t.note.split('/').at(-1)+']]　'+reviewStatus(t)+' · 選了 '+('ABC'[state.review[t.id]]));
   md.push('');
@@ -7340,6 +7372,7 @@ async function loadFile(file){
     state.masks=state.masks.map((m,i)=>m|s.masks[i]);
     state.saved=[...new Set([...state.saved,...s.saved])];
     mergeExplore(s.ex);Classroom.merge(s.study);
+    if(!bluePark)Courses.merge(s);
     state.familiar=[...new Set([...state.familiar,...s.familiar||[]])];
     state.review={...s.review,...state.review};
     if(s.answers.length>state.answers.length)state.answers.push(...s.answers.slice(state.answers.length));
@@ -7409,7 +7442,7 @@ save();render(location.hash.startsWith('#routes/'));
   <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
   <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
   <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 224 份筆記與 8 張 Canvas</a>
+  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 513 份筆記與 8 張 Canvas</a>
   <details>
     <summary>連到自己的筆記庫</summary>
     <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>
