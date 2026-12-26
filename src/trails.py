@@ -1,6 +1,7 @@
 """Study graph and selectable itineraries. The scenic map's roads are navigation,
 whereas needs/oneOf encode what is actually useful before each activity."""
 from catalog import rows
+from regions import archipelago
 
 # Each main branch leads to two parallel districts and a further district.
 DISTRICTS={
@@ -72,5 +73,6 @@ def attach_trails(d):
     assert len({frozenset(r['codes']) for r in routes})==len(routes)
     layout=DISTRICTS[tr]
     assert {k for grp in layout for k in grp}=={g['id'] for g in a['groups']}
-    d['trails']=dict(stations=stations,routes=routes,districts=layout,areas=area_stops)
+    d['trails']=dict(stations=stations,routes=routes,districts=layout,areas=area_stops,
+                     **archipelago(tr,stations,routes))
     return d

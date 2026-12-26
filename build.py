@@ -34,11 +34,12 @@ def pack(track):
 def card(data):
     lang,track=data["lang"],data["track"]
     url=track+'.html'
-    def district(i):return ('land-' if 1<=i<=4 else 'block-')+str(i)
     arrow='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
-    links=''.join(f'<a href="{url}#map/{district(b["i"])}"><span>{b["tag"][-1] if 1<=b["i"]<=4 else b["tag"]}</span>{escape(b["name"])}{arrow}</a>' for b in data["branches"])
-    return f"""<article class="{track}"><h3>{lang}</h3>
-    <div class="route" role="group" aria-label="{lang} 景點">{links}</div>
+    links=''.join(f'<a href="{url}#map/region-{b["id"]}"><span>{i:02}</span>{escape(b["name"])}{arrow}</a>'
+                  for i,b in enumerate(data['trails']['lands'],1))
+    return f"""<article class="{track}"><div class="guide-line"><h3>{lang}</h3>
+    <a href="{url}#map/panorama" aria-label="瀏覽 {lang} 全景">看全景 {arrow}</a></div>
+    <div class="route" role="group" aria-label="{lang} 大區">{links}</div>
     <a class="express" href="{url}#atlas" aria-label="{lang} 探索分支">探索 60 個選修方向{arrow}</a>
     <div class="launch"><a class="button primary" href="{url}" aria-label="{lang} 學習地圖">學習地圖</a>
     <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
@@ -65,7 +66,7 @@ def build():
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
                     EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
-                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('regions.js')+'\n'+(load('replay.js')+'\n'+load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js'),
+                    TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('region-art.js')+'\n'+load('regions.js')+'\n'+(load('replay.js')+'\n'+load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js'),
                     TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css')+'\n'+load('replay.css') if track=='python' else ''),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
@@ -105,11 +106,12 @@ if __name__=='__main__':
     modes.add_argument('--pages',action='store_true',help='Create docs/ without any personal settings or notes.')
     modes.add_argument('--notes',action='store_true',help='Create local worksheets only if none already exist.')
     modes.add_argument('--add-maps',action='store_true',help='Only add the new maps to an existing Obsidian course.')
+    modes.add_argument('--add-regions',action='store_true',help='Add regional canvases and indexes to a course with station maps.')
     args=parser.parse_args()
     tracks=build()
     if args.notes:
         from notes import publish
         publish(tracks)
-    if args.add_maps:
+    if args.add_maps or args.add_regions:
         from trail_notes import install_addenda
-        install_addenda(tracks)
+        install_addenda(tracks,regions_only=args.add_regions)

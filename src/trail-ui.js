@@ -28,19 +28,20 @@ const TrailUI=(()=>{
     const request=T.requested();
     journey=request.r;focus=request.code;graph=T.layout(journey);
     const r=journey,world=r.id==='world';
-    const banner=world?lang+' 學習地圖':r.name;
+    const land=T.getLand(r.regional);
+    const banner=land&&!r.base?two(land.index+1)+'　'+land.name:world?lang+' 學習地圖':r.name;
     const controls=basic('out','縮小（−）','minus')+'<button class="zoom-read" data-trail="reset" title="回到 100%" aria-label="重設縮放比例">100%</button>'+basic('in','放大（＋）','plus');
     const total=r.codes.filter(complete).length;
     const sub=world?'主線 '+r.codes.slice(0,24).filter(complete).length+' / 24　選修 '+r.codes.slice(24).filter(complete).length+' / 60':
-      lang+' · '+r.kind+'　'+total+' / '+r.codes.length+' 站完成';
+      lang+' · '+(land&&!r.base?DATA.trails.coasts[land.coast]+' · ':'')+r.kind+'　'+total+' / '+r.codes.length+' 站完成';
     const nav=r.regional>=1&&r.regional<=4?'<a class="region-return" href="'+Regions.home(r.regional)+'">'+ic('back',16)+'選區</a>':'';
-    const allZones='<a class="region-return" href="#map">'+ic('park',17)+'全區</a>';
-    return '<div class="trail-shell"><div class="trail-toolbar"><div class="trail-title">'+
+    const allZones='<a class="region-return" href="'+(land?Regions.home(land.key):'#map')+'">'+ic('park',17)+'大地圖</a>';
+    return '<div class="trail-shell'+(land&&!r.base?' region-trail':'')+'"><div class="trail-toolbar"><div class="trail-title">'+
       '<h1 title="'+esc(banner)+'">'+esc(banner)+'</h1><small>'+sub+'</small></div>'+
       '<div class="trail-tools"><button class="trail-choose" data-trail="picker">'+ic('route',18)+'選路線 <b>'+T.routes.length+'</b>'+ic('down',15)+'</button>'+
       '<button class="trail-find" data-trail="search" aria-label="搜尋所有站點">'+ic('search',18)+'<span>找站點</span></button>'+
       '<div class="trail-views to-regions">'+nav+allZones+'</div></div></div>'+
-      '<div class="trail-layout"><section class="trail-frame" aria-label="橫向地圖">'+
+      Regions.strip(r,focus)+'<div class="trail-layout"><section class="trail-frame" aria-label="橫向地圖">'+
         '<div id="trail-window" tabindex="0" aria-label="可拖曳的地圖。左右鍵沿路線前進或後退，上下鍵切換分支，加減鍵縮放。">'+
           '<canvas class="trail-canvas" aria-hidden="true"></canvas><div id="trail-signs">'+
           graph.nodes.map(n=>'<button tabindex="-1" type="button" class="trail-sign" data-node="'+n.c+'" aria-label="'+n.c+' '+esc(T.title(n.c))+'"><span>'+codeName(n.c)+'<i>'+marker(n.c)+'</i></span></button>').join('')+'</div>'+
@@ -71,6 +72,7 @@ const TrailUI=(()=>{
     const n=graph.by.get(focus),r=journey;
     const dest=n.to;
     if(!dest.length){
+      if(T.getLand(r.regional)&&!r.base)return Regions.onward(r);
       if(r.regional!==undefined&&!r.base)return '<a class="trail-branch" href="'+Regions.home(r.regional)+'">'+ic('flag',17)+(r.regional===0?'挑一個進階方向':r.regional===5?'回到大區':'探索同區路線')+ic('arrow',17)+'</a>';
       if(r.target)return '<a href="'+(trailBack||routeLink('world',r.target))+'" class="trail-branch">'+ic('back',16)+(trailBack?'回到原路線':'回到所屬區域')+'</a>';
       return '<button class="trail-branch" data-trail="picker">'+ic('flag',17)+'探索其他路線'+ic('arrow',17)+'</button>'
@@ -92,6 +94,7 @@ const TrailUI=(()=>{
     const unmet=T.direct(c,r.codes,r.via).filter(k=>!known(k));
     const n=graph.by.get(c),world=r.id==='world';
     const tagName=t?'選修':'主線';
+    const part=T.getLand(r.regional)?.parts.find(p=>p.codes.includes(c));
     const hasPrereq=s.needs.length||s.oneOf.length;
     const preLink=r.target===c?'<button data-trail="summary">先備清單 '+ic('right',15)+'</button>':
       '<a href="'+routeLink(T.preId(c,r),c)+'" data-trace>追溯先備 '+ic('tree',15)+'</a>';
@@ -100,7 +103,7 @@ const TrailUI=(()=>{
     const campaign=r.target?'<button class="route-info" data-trail="summary">'+ic('tree',17)+'先備順序與分支'+ic('right',15)+'</button>':
       !world?'<button class="route-info" data-trail="summary">'+ic('flag',16)+'路線目標與先備'+ic('right',15)+'</button>':'';
     $('#trail-reader').innerHTML=
-      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時</small></div>'+
+      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(part?.name||n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時</small></div>'+
       '<h2 aria-live="polite">'+esc(T.title(c))+'</h2><p>'+esc(titleFor(c))+'</p>'+
       '<div class="way-action"><a class="button primary" href="'+T.href(c)+'">'+(isDone?'複習本站':count?'繼續學習':'進入課堂')+' '+ic('arrow',18)+'</a>'+
       '<span class="way-status">'+(isDone?ic('check',16)+' 已完成':skip?'已熟悉':count+' / '+max+' 任務')+'</span></div></div>'+
@@ -122,6 +125,11 @@ const TrailUI=(()=>{
     const list=$('.trail-sign[aria-current="step"]');
     $('#trail-window').setAttribute('aria-label','地圖已選 '+c+' '+T.title(c)+'。方向鍵換站，Enter 進入課堂。');
     list.title=T.title(c);
+    for(const link of document.querySelectorAll('[data-part]')){
+      const part=Number(link.dataset.part);
+      const id='region-'+r.regional+(part?'-'+part:'');
+      link.href=routeLink(id,T.catalog(id).codes.includes(c)?c:'')
+    }
     T.remember(r,c);
     document.title=lang+' · '+(world?'學習地圖':r.name)+' · '+c+' '+label(c)+' · CodeTree'
   }
@@ -143,7 +151,7 @@ const TrailUI=(()=>{
     const direct=(target,text,icon)=>'<a class="need-chip" href="'+routeLink(target)+'">'+ic(icon,15)+text+'</a>';
     sheet('選擇一條路線',searchBox('搜尋路線、站點或關鍵詞')+
       '<div class="route-tabs">'+kinds.map(k=>'<button data-category="'+k+'" aria-pressed="'+(k==='全部')+'">'+k+(k==='全部'?'':' '+T.routes.filter(t=>t.kind===k).length)+'</button>').join('')+'</div>'+
-      '<div class="route-options">'+direct('lands','六大區域','park')+direct('network/'+focus,'完整路網','route')+(mine?direct('mine','我的路線 · '+mine.codes.length+' 站','mark'):'<a class="need-chip" href="#journey">'+ic('add',15)+'自訂路線</a>')+'<small>點路線後可查看完整先備</small></div>'+
+      '<div class="route-options">'+'<button class="need-chip" data-trail="directory">'+ic('park',16)+T.lands.length+' 區總覽</button>'+direct('network/'+focus,'完整路網','route')+(mine?direct('mine','我的路線 · '+mine.codes.length+' 站','mark'):'<a class="need-chip" href="#journey">'+ic('add',15)+'自訂路線</a>')+'<small>點路線後可查看完整先備</small></div>'+
       '<div id="route-cards"></div>',true);
     const input=$('#find-trail');
     let kind='全部';
@@ -168,7 +176,7 @@ const TrailUI=(()=>{
   }
   function searchWords(c){
     const t=records[c],w=t?null:W[T.num(c)-1];
-    return [c,label(c),T.title(c),T.area(c),DATA.lessons[c].name,DATA.lessons[c].reading.title,DATA.lessons[c].explain,DATA.lessons[c].reading.body,DATA.lessons[c].video[2],t?.tags,t?.why,w?.q,stations[c].ability].join(' ')
+    return [c,label(c),T.title(c),T.area(c),T.homeOf(c).name,T.homeOf(c).parts.find(p=>p.codes.includes(c)).name,DATA.lessons[c].name,DATA.lessons[c].reading.title,DATA.lessons[c].explain,DATA.lessons[c].reading.body,DATA.lessons[c].video[2],t?.tags,t?.why,w?.q,stations[c].ability].join(' ')
   }
   function related(){
     const future=T.all.filter(c=>stations[c].needs.includes(focus)||stations[c].oneOf.includes(focus));
@@ -191,11 +199,11 @@ const TrailUI=(()=>{
     }
     input.oninput=show;show();input.focus()
   }
-  function row(c,note=T.area(c),cls=''){
+  function row(c,note=T.homeOf(c).name,cls=''){
     const body=codePill(c)+'<span>'+esc(T.title(c))+'<small>'+esc(note)+'</small></span>'+marker(c)+ic('right',17);
     const style='way-row '+cls+(c===focus?' now':'');
     if(graph.by.has(c))return jump(c,body,style);
-    return '<a class="'+style+'" href="'+routeLink('world',c)+'">'+body+'</a>'
+    return '<a class="'+style+'" href="'+routeLink('locate',c)+'">'+body+'</a>'
   }
   function overview(){
     const {left,right,top,bottom}=graph.bounds;
@@ -278,7 +286,7 @@ const TrailUI=(()=>{
       '<h3>道路與先備知識</h3><p>全圖的道路是建議走法，可以跳站。按「追溯先備」會切換成由基礎通往目標的關係圖。直接先備列在站點內，分支專題只需任選一項成果。</p>'+
       '<h3>從作品反推學習順序</h3><p>按「選路線」挑選方向，再看「路線目標與先備」。選擇「連同先備一起走」會在需要之前補入尚未熟悉的站點。自評只影響建議，完成任務才會累積進度。</p>'+
       '<h3>滑鼠、鍵盤與觸控</h3><p>滾輪或雙指縮放，Shift 加滾輪左右移動。方向鍵 ← → 沿路換站，↑ ↓ 切換平行道路，Home / End 到起終點。按 0 定位，Enter 進入課堂，Esc 收起展開模式。</p>'+
-      '<div class="route-decisions"><a class="button light" href="#tree/'+selected+'">六區地圖</a><a class="button light" href="#list">主線清單</a><a class="button light" href="#branches">選修分支樹</a></div></div>')
+      '<div class="route-decisions"><a class="button light" href="#tree/'+selected+'">經典地圖</a><a class="button light" href="#list">主線清單</a><a class="button light" href="#branches">選修分支樹</a></div></div>')
   }
   function select(c,restore=false){
     if(!graph.by.has(c))return;
@@ -330,7 +338,7 @@ const TrailUI=(()=>{
     if(!journey.target)trailBack='';
     const level=Regions.mode();
     if(level===null)renderReader();
-    const actions={close:()=>pop().close(),info,help,picker,related,overview,search:seek,jump:jumps,summary:routeSummary,add,wide,
+    const actions={close:()=>pop().close(),directory:()=>Regions.directory(sheet),info,help,picker,related,overview,search:seek,jump:jumps,summary:routeSummary,add,wide,
       back:()=>step('back'),forward:()=>step('forward'),center:()=>cam.move(focus,focus),
       in:()=>cam.zoom(1.25),out:()=>cam.zoom(.8),reset:()=>cam.reset(),
       familiar:()=>{

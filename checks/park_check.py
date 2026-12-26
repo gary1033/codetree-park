@@ -77,7 +77,7 @@ def desktop(browser):
     hit('[data-motion]')
     assert not contains_motion(page,'.sea')
     hit('#guide')
-    assert L('#timetable').is_visible() and L('#timetable .route a').count()==12
+    assert L('#timetable').is_visible() and L('#timetable .route a').count()==36
     page.keyboard.press('Escape')
     hit('.python .hit')
     assert L('h1').inner_text().startswith("Python")
@@ -93,7 +93,10 @@ def desktop(browser):
     for track in ['python','cpp']:
         page.goto(home)
         hit('#guide')
-        hit('.guides .'+track+' a[href$="map/land-2"]')
+        hit('.guides .'+track+' a[href$="map/region-algorithms"]')
+        L('.region-trail').wait_for()
+        assert '#map/region-algorithms/' in page.url and L('.trail-sign').count()==(6 if track=='python' else 4)
+        page.goto(url(track,'#map/land-2'))
         page.wait_for_url(url(track,'#map/land-2'))
         assert L('.land-link').count()==4
         page.goto(url(track,'#tree/2'))

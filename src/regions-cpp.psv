@@ -1,0 +1,24 @@
+# 大區代號|名稱|地標|學習目標|推薦下一區|推薦路線|主題及課程（E 表示選修）
+@程式基礎
+basics|語言基礎|oak|掌握參考、物件生命週期與資源管理，用測試驗證解析和錯誤處理。|tools algorithms|main-1|值與生命週期:1 2|容器與資源:3 4|除錯與契約:5 6
+tools|建置與工程|crane|釐清編譯與連結的分工，把模板和自動測試整理成命令列工具。|modern quality|main-1|連結與模板:7 8|CMake 與工具:9 10
+algorithms|STL 解題|wheel|用標準容器解決查找、排名與最短路問題，記錄解法的時間成本。|contest performance|main-2|查找與排名:11 12|圖論與解題集:13 14
+@程式設計
+modern|現代 C++|library|用概念限制模板、正確轉送參數，再探索檢視、編譯期計算與模組。|objects compiler|project-1|泛型與檢視:E01 E02 E03|編譯期與模組:E04 E05
+objects|物件與資源|mill|設計物件所有權、借用和失敗契約，決定何時替換策略或整批分配。|quality systems|project-2|所有權與借用:E06 E07|介面與記憶體:E08 E09 E10
+quality|測試與交付|lab|用測試替身與診斷工具檢查程式，讓套件在不同平台可以建置和連結。|threads apps|project-3|測試與診斷:E12 E13|套件、整合與 ABI:E11 E14 E15
+contest|演算法競賽|coaster|從連通性和配對走到背包、區間查詢與字串比對，練習反例。|compiler performance|project-4|連通性與網路流:E16 E19|動態規劃與查詢:E17 E18 E20
+@系統與網路
+threads|多執行緒|factory|從單一工作執行緒進入同步機制，做出可以安全關閉的執行緒池。|parallel systems|main-3|生命週期與鎖:15 16|等待與工作池:17 18
+systems|作業系統|observatory|追蹤檔案、行程、虛擬記憶體與快取如何影響實際操作。|network compute|project-5|檔案與行程:E21 E22 E23|記憶體與快取:E24 E25
+parallel|並行與同步|carousel|分析原子操作與協作取消，再設計有背壓的通道並重播測試。|network devices|extra-race|可見性與協程:E26 E27 E29|通道與並行測試:E28 E30
+network|網路與儲存|beacon|處理 TCP 訊息邊界、跨服務契約、資料查詢與副本一致性。|apps project|project-8|通訊與服務:E31 E32|資料庫與副本:E33 E34 E35
+@運算與工具
+performance|數值與效能|planet|比較資料布局與誤差，實作向量搜尋並用量測支持效能結論。|compute graphics|main-4|布局與數值:19 20|搜尋與量測:21 22
+compiler|編譯器工具|towers|把文字切成記號、建成語法樹，實作程式生成、靜態分析或腳本介面。|apps project|extra-compiler|詞法與語法:E56 E57|生成與分析:E58 E59 E60
+compute|高效能運算|launch|先建立矩陣運算的參考答案，再比較 CPU 平行、向量化、GPU 和推論。|graphics apps|project-9|矩陣與 CPU:E36 E37 E39|GPU 與推論:E38 E40
+graphics|圖學與遊戲|arcade|從相機與座標開始，畫出第一個場景並把模擬核心帶進遊戲引擎。|apps project|extra-render|相機與渲染:E41 E42 E43|物理與遊戲:E44 E45
+@應用與專題
+apps|跨平台開發|dish|把共用的影音核心連接到 Qt 桌面、瀏覽器和行動裝置。|devices project|extra-portable|桌面與影音:E46 E47 E48|網頁與行動:E49 E50
+devices|嵌入式控制|bot|從按鍵與序列訊息進入即時排程、回授控制和機器人通訊。|parallel project|extra-robotics|感測與序列埠:E51 E52|即時控制與 ROS:E53 E54 E55
+project|專題實作|castle|從任一分支帶入一份作品，整理成可重用函式庫並附上可執行的驗收。|quality compute|main-1|封裝與專題驗收:23 24

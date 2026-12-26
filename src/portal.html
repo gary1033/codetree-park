@@ -26,19 +26,23 @@
 <section class="cards" aria-label="課程入口">
 <article class="course python"><a class="primary ticket" href="python.html" aria-label="進入 Python 森林島學習地圖">
 <span class="hit"></span>
-<span class="plaque"><span class="board-title"><strong>Python</strong>森林島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go">/*ARROWPY*/</span>
+<span class="plaque"><span class="board-title"><strong>Python</strong>森林島</span><span class="board-sub">18 大區 · 24 主線 · 60 選修</span></span><span class="go">/*ARROWPY*/</span>
 </a></article>
 <article class="course cpp"><a class="primary ticket" href="cpp.html" aria-label="進入 C++ 機械島學習地圖">
 <span class="hit"></span>
-<span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go">/*ARROWCPP*/</span>
+<span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">18 大區 · 24 主線 · 60 選修</span></span><span class="go">/*ARROWCPP*/</span>
 </a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
 <div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-<p>先選大區，再進教室讀講解、預測輸出或改程式、輸入測資並執行。每門有 84 章、39 條路線。每週 10 小時分給兩個語言，約 24 週走完主線，選修另計。</p>
+<p>每門有 18 大區、36 條支線。點大區看章節和先備。每週共 10 小時，約 24 週完成兩門主線。</p>
+<div class="guide-choice" role="group" aria-label="選課語言">
+<label><input type="radio" name="quick-lang" value="python" checked>Python</label>
+<label><input type="radio" name="quick-lang" value="cpp">C++</label>
+</div>
 <div class="guides">/*CARDS*/</div>
-<p>兩門課的進度各自存在本機瀏覽器。可在「學習進度」匯出備份。</p>
+<p>進度分開儲存在瀏覽器，可從「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
 <noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a> 的課程。</noscript>
@@ -56,7 +60,7 @@ modal.addEventListener('click',e=>{if(e.target===modal){
 function refreshSigns(){
   for(let id of ['python','cpp']){
     const label=document.querySelector('.course.'+id+' .board-sub');
-    label.textContent='24 個主線單元 · 60 個選修';
+    label.textContent='18 大區 · 24 主線 · 60 選修';
     try{
       const s=JSON.parse(localStorage.getItem('codetree.learning.v2.'+id));
       if(s?.track!==id||s?.v!==2||!Array.isArray(s.masks)||s.masks.length!==24)continue;

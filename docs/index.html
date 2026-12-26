@@ -4,14 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#68c9f4">
 <title>CodeTree · 程式冒險樂園</title>
-<meta name="description" content="從六大區選課，探索 Python 與 C++ 的 168 章繁中課程。在瀏覽器編輯執行程式、自訂測資、看影片，再用自測和作品檢查學習成果。">
+<meta name="description" content="Python 與 C++ 各有 18 個大區、36 條區內支線，合計 168 章繁中課程。在瀏覽器編輯執行程式、自訂測資、看影片，再用自測和作品檢查學習成果。">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://gary1033.github.io/codetree-park/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM5IiBoZWlnaHQ9IjM5IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KPHBhdGggZmlsbD0iIzE3M2IyZCIgZD0iTTIgN2g5djJoNHYzaDNWN2gzVjRoNVYyaDh2OWgtMnY0aC01djJoLTZ2Nmg2djJoNHYzaDJ2NUg0di01aDJ2LTNoNXYtMmg1di01SDl2LTJINXYtM0gyeiIvPgo8cGF0aCBmaWxsPSIjNDliOTUwIiBkPSJNNSA5aDZ2MmgzdjJoMnYzSDl2LTJIN3YtMkg1ek0yMCAxMWgyVjdoNVY1aDV2NmgtM3YyaC01djJoLTR6Ii8+CjxwYXRoIGZpbGw9IiNhN2U2NTYiIGQ9Ik01IDloNnYySDV6TTIyIDdoNVY1aDV2MmgtNXYyaC01ek0xOCAxNmgxdjhoLTF6TTEwIDI3aDV2LTJoOHYyaDN2MkgxMHoiLz4KPHBhdGggZmlsbD0iIzQyYTQ1YiIgZD0iTTcgMjloMjJ2Mkg3eiIvPjwvc3ZnPg==">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CodeTree · 程式冒險樂園">
-<meta property="og:description" content="從六大區選課，探索 Python 與 C++ 的 168 章繁中課程。在瀏覽器編輯執行程式、自訂測資、看影片，再用自測和作品檢查學習成果。">
+<meta property="og:description" content="Python 與 C++ 各有 18 個大區、36 條區內支線，合計 168 章繁中課程。在瀏覽器編輯執行程式、自訂測資、看影片，再用自測和作品檢查學習成果。">
 <meta property="og:url" content="https://gary1033.github.io/codetree-park/">
 <meta property="og:image" content="https://gary1033.github.io/codetree-park/cover.png">
 <meta property="og:image:alt" content="程式冒險樂園的 Python 森林島與 C++ 機械島">
@@ -338,12 +338,25 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .portrait .hit{height:min(29cqh,var(--hitH))}
 #legacy{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap}
 #old{font-size:13px;background:#103b5c;color:white;padding:6px 15px;border-radius:20px}
-#timetable{width:min(710px,94%);max-height:90svh;border:2px solid var(--navy);background:#fffef6;color:var(--navy);padding:24px 28px;scrollbar-gutter:stable}
-#timetable p:last-child{margin-bottom:0}
-.guides{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#timetable{width:min(970px,95%);max-height:93svh;border:2px solid var(--navy);background:#fffef6;color:var(--navy);padding:24px 28px;scrollbar-gutter:stable}
+#timetable p{font-size:14px;line-height:1.55;margin:6px 0 13px}
+#timetable p:last-child{font-size:13px;margin:10px 0 0}
+@media(min-width:766px) and (max-height:810px){
+  #timetable{padding-block:16px}
+  #timetable .route{row-gap:4px}
+  #timetable .guides article{padding-block:14px}
+  #timetable .guides .route a{padding-block:6px}
+}
+.guide-choice{display:none}
+.guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.guide-line,.guide-line a{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.guide-line{margin-bottom:10px}
+.guide-line a{color:var(--main);font-size:15px;font-weight:700;padding-block:4px}
+.guide-line a:hover{text-decoration:underline}
+.guides .route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .guides article{background:white;border:1px solid var(--line);padding:18px;border-radius:15px}
-.guides h3{margin-bottom:12px;font-size:22px;color:var(--deep)}
-.guides .route a{display:flex;align-items:center;gap:12px;background:var(--soft);margin-top:4px;padding:8px 10px;border-radius:7px;font-size:15px;font-weight:600}
+.guides h3{margin:0;font-size:22px;color:var(--deep)}
+.guides .route a{display:flex;align-items:center;gap:8px;background:var(--soft);padding:7px 9px;line-height:1.5;border-radius:7px;font-size:15px;font-weight:650}
 .guides .route a:hover{box-shadow:inset 0 0 0 1px var(--main)}
 .guides .route span{font:700 13px Consolas,monospace;color:var(--main)}
 .guides .route a svg{margin-left:auto}
@@ -360,6 +373,36 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 @media(max-width:659px){.archipelago:not(.portrait) .hero{top:14%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
 .guides .express{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0 -5px;padding:10px 11px;border:1px solid #eec54c;border-radius:8px;font-size:15px;font-weight:750;color:#57420c;background:#fff4c8}
 .guides .express:hover{background:#ffe083}
+@media(max-width:910px){
+  #timetable{padding:17px;scrollbar-gutter:auto}
+  .guides{gap:10px}
+  .guides article{padding:13px}
+  .guides .route a{font-size:14px;gap:6px;padding-inline:7px}
+}
+@media(max-width:765px){
+  #timetable{width:min(95%,530px)}
+  .guide-choice{display:flex;gap:4px;padding:4px;margin-bottom:9px;border-radius:11px;background:#edf2eb}
+  .guide-choice label{flex:1;font-size:15px;font-weight:700;padding:7px 5px;border-radius:9px;text-align:center;cursor:pointer}
+  .guide-choice label:has(:checked){background:var(--deep);color:white}
+  .guide-choice label:has(:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
+  .guide-choice label input{position:absolute;opacity:0;width:1px;height:1px}
+  .guide-choice:has([value="cpp"]:checked) + .guides .python,
+  .guide-choice:has([value="python"]:checked) + .guides .cpp{display:none}
+  .guides{grid-template-columns:1fr}
+}
+@media(max-width:445px){
+  #timetable{padding:13px}
+  #timetable p{font-size:13px;margin-bottom:9px}
+  #timetable .route{row-gap:4px}
+  #timetable .guides .express{padding-block:7px}
+  .guides article{padding:9px}
+  .guides .route a svg{display:none}
+  .guides .route a{font-size:13px;min-height:37px}
+}
+@media(max-width:355px){
+  .guides .route a{font-size:12px;padding-inline:4px;gap:4px}
+  .guides .route span{font-size:11px}
+}
 #notebooks{width:min(500px,94vw);max-height:90svh;overscroll-behavior:contain;background:white;color:var(--ink);text-align:left;line-height:1.6;overflow-wrap:anywhere}
 #notebooks h2{font-size:21px}
 #notebooks .row{gap:10px}
@@ -403,27 +446,33 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <section class="cards" aria-label="課程入口">
 <article class="course python"><a class="primary ticket" href="python.html" aria-label="進入 Python 森林島學習地圖">
 <span class="hit"></span>
-<span class="plaque"><span class="board-title"><strong>Python</strong>森林島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+<span class="plaque"><span class="board-title"><strong>Python</strong>森林島</span><span class="board-sub">18 大區 · 24 主線 · 60 選修</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
 </a></article>
 <article class="course cpp"><a class="primary ticket" href="cpp.html" aria-label="進入 C++ 機械島學習地圖">
 <span class="hit"></span>
-<span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">24 個主線單元 · 60 個選修</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+<span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">18 大區 · 24 主線 · 60 選修</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
 </a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
 <div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-<p>先選大區，再進教室讀講解、預測輸出或改程式、輸入測資並執行。每門有 84 章、39 條路線。每週 10 小時分給兩個語言，約 24 週走完主線，選修另計。</p>
-<div class="guides"><article class="python"><h3>Python</h3>
-    <div class="route" role="group" aria-label="Python 景點"><a href="python.html#map/block-0"><span>主幹</span>語言基礎<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/land-1"><span>A</span>工具開發<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/land-2"><span>B</span>解題與面試<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/land-3"><span>C</span>非同步與並行<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/land-4"><span>D</span>資料與 AI<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/block-5"><span>終點</span>專題實作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+<p>每門有 18 大區、36 條支線。點大區看章節和先備。每週共 10 小時，約 24 週完成兩門主線。</p>
+<div class="guide-choice" role="group" aria-label="選課語言">
+<label><input type="radio" name="quick-lang" value="python" checked>Python</label>
+<label><input type="radio" name="quick-lang" value="cpp">C++</label>
+</div>
+<div class="guides"><article class="python"><div class="guide-line"><h3>Python</h3>
+    <a href="python.html#map/panorama" aria-label="瀏覽 Python 全景">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <div class="route" role="group" aria-label="Python 大區"><a href="python.html#map/region-basics"><span>01</span>語言基礎<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-tools"><span>02</span>工具開發<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-algorithms"><span>03</span>演算法解題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-internals"><span>04</span>進階語法<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-testing"><span>05</span>測試與協作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-web"><span>06</span>網站後端<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-automation"><span>07</span>日常自動化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-parallel"><span>08</span>非同步與並行<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-analysis"><span>09</span>資料分析<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-cloud"><span>10</span>雲端維運<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-engineering"><span>11</span>資料工程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-science"><span>12</span>科學計算<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-ml"><span>13</span>機器學習<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-deep"><span>14</span>深度學習<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-genai"><span>15</span>生成式 AI<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-media"><span>16</span>遊戲與影音<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-devices"><span>17</span>模擬與機器人<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="python.html#map/region-project"><span>18</span>專題實作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
     <a class="express" href="python.html#atlas" aria-label="Python 探索分支">探索 60 個選修方向<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="python.html" aria-label="Python 學習地圖">學習地圖</a>
-    <a class="button light" aria-label="Python 起點測驗" href="python.html#quiz">起點測驗</a></div></article><article class="cpp"><h3>C++</h3>
-    <div class="route" role="group" aria-label="C++ 景點"><a href="cpp.html#map/block-0"><span>主幹</span>語言基礎<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/land-1"><span>A</span>建置與工程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/land-2"><span>B</span>STL 與演算法<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/land-3"><span>C</span>多執行緒<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/land-4"><span>D</span>數值與效能<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/block-5"><span>終點</span>專題實作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="button light" aria-label="Python 起點測驗" href="python.html#quiz">起點測驗</a></div></article><article class="cpp"><div class="guide-line"><h3>C++</h3>
+    <a href="cpp.html#map/panorama" aria-label="瀏覽 C++ 全景">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <div class="route" role="group" aria-label="C++ 大區"><a href="cpp.html#map/region-basics"><span>01</span>語言基礎<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-tools"><span>02</span>建置與工程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-algorithms"><span>03</span>STL 解題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-modern"><span>04</span>現代 C++<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-objects"><span>05</span>物件與資源<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-quality"><span>06</span>測試與交付<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-contest"><span>07</span>演算法競賽<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-threads"><span>08</span>多執行緒<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-systems"><span>09</span>作業系統<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-parallel"><span>10</span>並行與同步<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-network"><span>11</span>網路與儲存<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-performance"><span>12</span>數值與效能<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-compiler"><span>13</span>編譯器工具<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-compute"><span>14</span>高效能運算<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-graphics"><span>15</span>圖學與遊戲<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-apps"><span>16</span>跨平台開發<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-devices"><span>17</span>嵌入式控制<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-project"><span>18</span>專題實作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
     <a class="express" href="cpp.html#atlas" aria-label="C++ 探索分支">探索 60 個選修方向<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="cpp.html" aria-label="C++ 學習地圖">學習地圖</a>
     <a class="button light" aria-label="C++ 起點測驗" href="cpp.html#quiz">起點測驗</a></div></article></div>
-<p>兩門課的進度各自存在本機瀏覽器。可在「學習進度」匯出備份。</p>
+<p>進度分開儲存在瀏覽器，可從「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
 <noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a> 的課程。</noscript>
@@ -1161,7 +1210,7 @@ const ParkArt=(()=>{
     }
   }
 
-  function island(blue,id=-1,discovery=false){
+  function island(blue,id=-1,discovery=false,landmark=null){
     const big=id===-1,pal=palette[+blue],seed=365+id*537+Number(blue)*187;
     const sz=big?[340,264,170,165,151,56,26]:[198,227,99,154,87,34,19];
     const [w,h,x,y,rx,ry,cliff]=sz;
@@ -1213,7 +1262,8 @@ const ParkArt=(()=>{
           ['factory','castle','launch','oak','coaster','mill','beacon','crane','carousel','wheel','bot','lab']:
           ['bot','beacon','castle','factory','crane','wheel','oak','carousel','launch','mill','lab','coaster'])[id]:names[id];
         const dx=id===5?0:id%2?-4:4;
-        ride(kind,a,x+dx,y+4,pal,blue);
+        if(landmark)landmark(a,x+dx,y+4,pal,blue);
+        else ride(kind,a,x+dx,y+4,pal,blue);
         if(id===2||id===4)H(-48,11,.71,!blue);
         if((id===1&&!blue)||id===0)H(43,13,.81,blue);
         if(id===3)H(blue?36:46,18,.69);
@@ -1793,7 +1843,7 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier};
+  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
 })();
 
 // A single animation clock per page. Pausing never disables selection or navigation.
@@ -1908,7 +1958,7 @@ modal.addEventListener('click',e=>{if(e.target===modal){
 function refreshSigns(){
   for(let id of ['python','cpp']){
     const label=document.querySelector('.course.'+id+' .board-sub');
-    label.textContent='24 個主線單元 · 60 個選修';
+    label.textContent='18 大區 · 24 主線 · 60 選修';
     try{
       const s=JSON.parse(localStorage.getItem('codetree.learning.v2.'+id));
       if(s?.track!==id||s?.v!==2||!Array.isArray(s.masks)||s.masks.length!==24)continue;
@@ -1945,7 +1995,7 @@ try{
   <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
   <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
   <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 222 份筆記與 6 張 Canvas</a>
+  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 224 份筆記與 8 張 Canvas</a>
   <details>
     <summary>連到自己的筆記庫</summary>
     <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>

@@ -8,7 +8,7 @@ const Classroom=(()=>{
   const canSave=study=>study===undefined||study!==null&&typeof study==='object'&&!Array.isArray(study)&&
     Object.entries(study).every(([code,v])=>T.has(code)&&Number.isInteger(v)&&v>0&&v<=7);
   const station=c=>T.records[c]||W[T.num(c)-1];
-  const localMap=c=>'#map/'+T.district(c)+'/'+c;
+  const localMap=c=>'#map/'+T.homeOf(c).id+'/'+c;
   const version=()=>bluePark?'C++20':'Python 3.11+';
   function merge(study={}){
     for(const [c,value] of Object.entries(study))state.study[c]=bitsFor(c)|value
@@ -64,12 +64,17 @@ const Classroom=(()=>{
   }
   function context(c){
     const route=trailReturn?T.route(trailReturn.split('/')[1]):null;
-    return route&&route.id!=='world'&&route.codes.includes(c)?route:T.catalog(T.district(c))
+    return route&&route.id!=='world'&&route.codes.includes(c)?route:T.catalog(T.homeOf(c).id)
   }
   function nextLink(c){
     const r=context(c),i=r.codes.indexOf(c),next=r.codes[i+1];
-    return next?'<a class="lesson-next" data-next="'+next+'" href="'+T.href(next)+'"><small>下一課</small>'+esc(T.label(next))+ic('arrow',16)+'</a>':
-      '<a class="lesson-next" href="'+Regions.home(r.regional)+'">'+ic('park',17)+'回地圖選區'+ic('arrow',16)+'</a>'
+    if(next)return '<a class="lesson-next" data-next="'+next+'" href="'+T.href(next)+'"><small>下一課</small>'+esc(T.label(next))+ic('arrow',16)+'</a>';
+    const land=T.getLand(r.regional);
+    if(!r.base&&r.part>0&&land?.parts[r.part]){
+      const nextPart=T.catalog(land.id+'-'+(r.part+1));
+      return '<a class="lesson-next" href="#map/'+nextPart.id+'"><small>下一條支線</small>'+esc(nextPart.name)+ic('arrow',16)+'</a>'
+    }
+    return '<a class="lesson-next" href="'+Regions.home(r.regional)+'">'+ic('park',17)+'回地圖選區'+ic('arrow',16)+'</a>'
   }
   // Only inline code is allowed in authored walkthroughs, never arbitrary HTML.
   const inline=s=>s.split('`').map((part,i)=>i%2?'<code>'+esc(part)+'</code>':esc(part)).join('');
@@ -91,9 +96,9 @@ const Classroom=(()=>{
       '<button data-scroll-to="materials" class="text-action">查看本章資料 '+ic('down',15)+'</button></div></div></section>'
   }
   function article(c){
-    const s=sections[c],record=T.records[c],t=station(c),area=T.area(c);
+    const s=sections[c],record=T.records[c],t=station(c),land=T.homeOf(c);
     const related=T.stations[c],route=context(c),direct=T.direct(c,route.codes,route.via),concept=record?t.why:t.concept;
-    const intro=area,g=s.guide;
+    const intro=two(land.index+1)+' '+land.name,g=s.guide;
     const jump=(id,icon,title)=>'<button data-scroll-to="'+id+'">'+ic(icon,16)+title+'</button>';
     return '<article class="classroom" data-lesson="'+c+'">'+
       '<div class="weekhead lesson-head'+(record?' x-head':'')+'"><div class="lesson-landmark"><canvas width="198" height="162" aria-hidden="true"></canvas></div>'+
@@ -171,8 +176,7 @@ const Classroom=(()=>{
     const el=$('.classroom');
     if(!el)return;
     const c=el.dataset.lesson,s=sections[c],outputs=s.cases;
-    const t=station(c),record=!!T.records[c];
-    const pic=ParkArt.island(bluePark,record?t.g:t.b,record);
+    const pic=RegionArt.island(T.homeOf(c));
     pic.draw(el.querySelector('canvas').getContext('2d'),0,0,-49);
     const cover=el.querySelector('.movie-still canvas').getContext('2d');
     cover.imageSmoothingEnabled=false;

@@ -730,7 +730,7 @@ const ParkArt=(()=>{
     }
   }
 
-  function island(blue,id=-1,discovery=false){
+  function island(blue,id=-1,discovery=false,landmark=null){
     const big=id===-1,pal=palette[+blue],seed=365+id*537+Number(blue)*187;
     const sz=big?[340,264,170,165,151,56,26]:[198,227,99,154,87,34,19];
     const [w,h,x,y,rx,ry,cliff]=sz;
@@ -782,7 +782,8 @@ const ParkArt=(()=>{
           ['factory','castle','launch','oak','coaster','mill','beacon','crane','carousel','wheel','bot','lab']:
           ['bot','beacon','castle','factory','crane','wheel','oak','carousel','launch','mill','lab','coaster'])[id]:names[id];
         const dx=id===5?0:id%2?-4:4;
-        ride(kind,a,x+dx,y+4,pal,blue);
+        if(landmark)landmark(a,x+dx,y+4,pal,blue);
+        else ride(kind,a,x+dx,y+4,pal,blue);
         if(id===2||id===4)H(-48,11,.71,!blue);
         if((id===1&&!blue)||id===0)H(43,13,.81,blue);
         if(id===3)H(blue?36:46,18,.69);
@@ -1362,5 +1363,5 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier};
+  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
 })();

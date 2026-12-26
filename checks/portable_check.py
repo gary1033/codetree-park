@@ -28,7 +28,12 @@ for name,d in tracks.items():
     valid.update(f'week/{n}' for n in range(1,len(d['weeks'])+1))
     valid.update(f'tree/{n}' for n in range(len(d['branches'])))
     valid.update(f'routes/{n}' for n in range(len(a['routes'])))
-    valid.add('map')
+    valid.update(('map','map/panorama'))
+    for land in d['trails']['lands']:
+        valid.add('map/near-'+land['id'])
+        for part in range(len(land['parts'])+1):
+            route='region-'+land['id']+('-'+str(part) if part else '')
+            valid.update(('map/'+route, 'map/plan-'+route))
     valid.update('map/land-'+str(i) for i in range(1,5))
     valid.update('map/block-'+str(b['i']) for b in d['branches'])
     valid.update('map/zone-'+g['id'] for g in a['groups'])
@@ -88,6 +93,8 @@ with sync_playwright() as p:
         a=d['atlas']
         page.goto((cache/'index.html').as_uri())
         L('#guide').click()
+        if L('.guide-choice').is_visible():
+            L('.guide-choice label').nth(0 if name=='python' else 1).click()
         L('.guides .'+name+' .express').click()
         url=(cache/(name+'.html')).as_uri()
         page.wait_for_url(url+'#atlas')

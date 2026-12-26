@@ -3,6 +3,25 @@ const Trails=(()=>{
   const {stations,routes,districts}=DATA.trails;
   const records=Object.fromEntries(topics.map(t=>[t.code,t]));
   const byId=new Map(routes.map(r=>[r.id,r]));
+  // A chapter has one home in the new map. The classic branches and itineraries
+  // remain separate views of exactly the same station and progress records.
+  const homes=new Map(),districtRoutes=new Map(),landsById=new Map();
+  const lands=DATA.trails.lands.map((item,i)=>{
+    const codes=item.parts.flatMap(p=>p.codes);
+    const land={...item,codes,index:i,id:'region-'+item.id,key:item.id};
+    const make=(id,name,group,part)=>{
+      const n=group.filter(c=>records[c]).length;
+      const kind=n===0?'主線':n===group.length?'選修':'主線與選修';
+      districtRoutes.set(id,{id,name,kind,codes:group,about:land.about,regional:item.id,part})
+    };
+    make(land.id,land.name,codes,0);
+    item.parts.forEach((p,j)=>make(land.id+'-'+(j+1),p.name,p.codes,j+1));
+    codes.forEach(c=>homes.set(c,land));
+    landsById.set(land.key,land);
+    return land
+  });
+  const homeOf=c=>homes.get(c);
+  const getLand=k=>landsById.get(k);
   const all=Object.keys(stations);
   const has=c=>typeof c==='string'&&Object.hasOwn(stations,c);
   const validFamiliar=a=>a===undefined||Array.isArray(a)&&a.length<=all.length&&a.every(has)&&new Set(a).size===a.length;
@@ -65,6 +84,7 @@ const Trails=(()=>{
     return {ordered,extra,adj}
   }
   function catalog(id){
+    if(districtRoutes.has(id))return districtRoutes.get(id);
     if(/^block-[0-5]$/.test(id)){
       const i=Number(id.at(-1)),b=B[i];
       return {id,regional:i,kind:'主線',codes:b.ids.map(tag),name:b.name,about:b.desc,goal:b.project}
@@ -98,6 +118,7 @@ const Trails=(()=>{
   function requested(){
     let [,id,code]=location.hash.slice(1).split('/');
     if(id==='world'&&has(code))id=district(code);
+    if(id==='locate'&&has(code))id=homeOf(code).id;
     const r=route(id||'world');
     if(!r.codes.includes(code))code=r.target||r.codes.find(c=>!known(c))||r.codes[0];
     return {r,code}
@@ -180,5 +201,5 @@ const Trails=(()=>{
     }
     return {nodes,by,roads,bounds,world:r.id==='world'}
   }
-  return {all,stations,routes,records,has,validFamiliar,num,title,label,area,href,complete,known,hours,time,visit,remember,recalled,choice,preId,direct,trace,route,requested,layout,catalog,district}
+  return {all,stations,routes,records,lands,homeOf,getLand,has,validFamiliar,num,title,label,area,href,complete,known,hours,time,visit,remember,recalled,choice,preId,direct,trace,route,requested,layout,catalog,district}
 })();

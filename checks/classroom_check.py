@@ -17,30 +17,38 @@ YOUTUBE='https://www.youtube-nocookie.com/embed/'
 REGION_CHECK=r"""async () => {
   const T=Trails,issues=[],check=(yes,msg)=>{if(!yes)issues.push(msg)};
   const cards=Regions.cards(0),codes=cards.flatMap(d=>d.codes);
-  check(codes.length===84&&T.all.every(c=>codes.includes(c)),'coverage of 6 regions');
+  check(cards.length===18&&codes.length===84&&T.all.every(c=>codes.includes(c)),'coverage of 18 regions');
   let n=0;
   for(const item of cards){
-    const parts=item.link.startsWith('#map/land-')?Regions.cards(item.section):[item];
-    const actual=parts.flatMap(e=>e.codes);
-    check(actual.length===item.codes.length&&item.codes.every(c=>actual.includes(c)),'partitions of '+item.name);
-    for(const e of parts){
-      const id=e.link.split('/').at(-1),route=T.catalog(id);
+    const full=T.catalog(item.id);
+    check(full.regional===item.key&&JSON.stringify(full.codes)===JSON.stringify(item.codes),'region '+item.id);
+    check(item.codes.length<=6&&item.codes.every(c=>T.homeOf(c).key===item.key),'home '+item.id);
+    check(item.link==='#map/'+item.id&&item.onward.every(k=>T.getLand(k)),'navigation '+item.id);
+    check(item.codes.some(c=>T.catalog(item.featured).codes.includes(c)),'extension '+item.id);
+    for(const [i,part] of item.parts.entries()){
+      const id=item.id+'-'+(i+1),route=T.catalog(id);
       n++;
-      check(route.regional===item.section&&JSON.stringify(route.codes)===JSON.stringify(e.codes),'route '+id);
-      check(e.codes.length<=6&&e.codes.every(c=>T.district(c)===id),'district '+id)
+      check(route.regional===item.key&&route.part===i+1&&JSON.stringify(route.codes)===JSON.stringify(part.codes),'part '+id);
+      check(part.codes.length<=4&&part.codes.every(c=>full.codes.includes(c)),'subset '+id)
     }
   }
-  check(n===18,'leaves');
+  check(n===36,'subroutes');
+  for(let level=1;level<=4;level++){
+    const group=Regions.cards(level);
+    check(group.length===4&&group.every(d=>d.codes.every(c=>T.district(c)===d.id)),'classic zone '+level);
+  }
   return issues
 }"""
 GEOMETRY=r"""async () => {
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const box=e=>e.getBoundingClientRect(), boundary=box($('.land-sea'));
-  const labels=[...document.querySelectorAll('.land-plaque,.region-hud>span,.region-hud button')];
+  const frame=box($('.island-track'));
+  const labels=[...document.querySelectorAll('.land-plaque,.region-hud a,.region-hud button')];
   const problems=[];
   for(const [i,e] of labels.entries()){
     const a=box(e);
-    if(a.left<boundary.left||a.top<boundary.top||a.right>boundary.right||a.bottom>boundary.bottom)
+    const area=e.classList.contains('land-plaque')?frame:boundary;
+    if(a.left<area.left-.5||a.top<area.top||a.right>area.right+.5||a.bottom>area.bottom)
       problems.push('clipped '+e.textContent);
     for(const other of labels.slice(i+1)){
       const b=box(other);
@@ -49,7 +57,7 @@ GEOMETRY=r"""async () => {
     }
     if(e.closest('a')){
       const cx=a.x+a.width/2,cy=a.y+a.height/2;
-      if(cy<innerHeight&&cy>=0&&document.elementFromPoint(cx,cy)?.closest('a')!==e.closest('a'))
+      if(cy<innerHeight&&cy>=0&&cx>=boundary.left&&cx<boundary.right&&document.elementFromPoint(cx,cy)?.closest('a')!==e.closest('a'))
         problems.push('not clickable '+e.textContent)
     }
   }
@@ -78,11 +86,11 @@ def maps(browser,tr):
     def go(h):p.goto(root+h,timeout=35000)
     def click(selector):L(selector).first.click()
     assert p.evaluate(REGION_CHECK)==[]
-    assert L('.land-link').count()==6 and L('.trail-sign').count()==0
+    assert L('.land-link').count()==18 and L('.trail-sign').count()==0
     for i in range(5):
         go('#map'+('/land-'+str(i) if i else ''))
-        L('.land-sea'+('.inside' if i else '')).wait_for()
-        assert L('.land-link').count()==(4 if i else 6)
+        L('.sea-frame'+('.inside' if i else '')+' .land-sea').wait_for()
+        assert L('.land-link').count()==(4 if i else 18)
         assert not L('.trail-sign').count()
         for w in WIDTHS:
             p.set_viewport_size(dict(width=w,height=900 if w>=700 else 812))
@@ -94,10 +102,14 @@ def maps(browser,tr):
     p.keyboard.press('ArrowRight')
     assert p.evaluate('document.activeElement.dataset.land')=='1'
     p.keyboard.press('Enter')
-    L('.inside').wait_for()
-    click('[data-land="1"]')
     L('.trail-sign').first.wait_for()
-    assert L('.trail-sign').count()==5
+    assert L('.trail-sign').count()==4 and '#map/region-tools/' in p.url
+    click('.region-return')
+    click('.sea-directory')
+    first='internals' if tr=='python' else 'modern'
+    click('[data-destination="'+first+'"]')
+    L('.trail-sign').first.wait_for()
+    assert L('.trail-sign').count()==(6 if tr=='python' else 5)
     original=p.evaluate('location.hash')
     second=p.evaluate("Trails.requested().r.codes[1]")
     resumed=original.rsplit('/',1)[0]+'/'+second
@@ -112,13 +124,13 @@ def maps(browser,tr):
     L('.trail-sign[aria-current="step"]').wait_for()
     assert p.url.endswith(resumed)
     click('.region-return')
-    L('.inside').wait_for()
-    click('.back-zone')
     L('.resume-journey').wait_for()
+    assert p.url.endswith('#map/near-'+first)
     click('.resume-journey')
     L('[data-lesson="'+second+'"]').wait_for()
-    for i,count in [(0,6),(5,2)]:
+    for i,count in [(0,6),(17,2)]:
         go('#map')
+        click('[data-coast="'+('0' if i==0 else '4')+'"]')
         click('[data-land="'+str(i)+'"]')
         L('#trail-reader').wait_for()
         assert L('.trail-sign').count()==count
@@ -128,7 +140,7 @@ def maps(browser,tr):
     L('#find-trail').fill(prefix+'E59')
     click('#found-stops a')
     L('[data-node="'+prefix+'E59"]').wait_for()
-    assert L('.trail-sign').count()==5 and '#map/zone-' in p.url
+    assert L('.trail-sign').count()==(3 if tr=='python' else 5) and '#map/region-' in p.url
     go('#map/world/'+prefix+'01')
     L('[data-node="'+prefix+'01"]').wait_for()
     assert L('.trail-sign').count()==6 and '#map/block-0/' in p.url
@@ -162,7 +174,7 @@ def maps(browser,tr):
         assert p.url.endswith(required)
     assert not errors,errors[:4]
     ctx.close()
-    print(tr,'OK 6 lands, 4 districts, 18 regions, 84 unique lessons, 39 routes, resume, search and',len(WIDTHS),'widths')
+    print(tr,'OK 18 regions, 36 subroutes, 4 classic districts, 84 unique lessons, 39 routes, resume, search and',len(WIDTHS),'widths')
 
 def read_download(p,selector):
     with p.expect_download() as event:
@@ -180,7 +192,7 @@ def controls(browser,tr):
     def click(s):L(s).first.click()
     click('.resume-journey')
     L('[data-lesson="'+code+'"]').wait_for()
-    assert L('.map-crumb a').first.get_attribute('href')=='#map/block-0/'+code
+    assert L('.map-crumb a').first.get_attribute('href')=='#map/region-basics/'+code
     click('[data-scroll-to="experiment"]')
     L('[data-variant="0"]').focus()
     p.keyboard.press('ArrowRight')
@@ -266,6 +278,7 @@ ALL_LESSONS=r"""async checkAnswers=>{
    issue($('.foundation h2').textContent===s.name&&!seen.has(s.name),'title');
    seen.add(s.name);
    issue($('.lesson-place').getAttribute('href')===Classroom.localMap(c),'link to district');
+   issue($('.lesson-place').textContent.includes(T.homeOf(c).name),'region label');
    issue($('.foundation p').textContent===s.explain&&$('.transfer details p').textContent===s.solution,'explanation');
    issue($('.map-crumb .view-prereqs').getAttribute('href')==='#map/pre-'+c+'/'+c,'prerequisites');
    issue(T.direct(c).every(k=>all('.class-prereqs a').some(a=>a.getAttribute('href')===T.href(k))),'prerequisite anchor');

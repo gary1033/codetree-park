@@ -1,0 +1,24 @@
+# 大區代號|名稱|地標|學習目標|推薦下一區|推薦路線|主題及課程（E 表示選修）
+@程式基礎
+basics|語言基礎|oak|釐清共用物件、參數和資料流，寫出能找出壞資料的測試。|tools algorithms|main-1|物件與函式:1 2|容器與串流:3 4|例外與測試:5 6
+tools|工具開發|mill|把一份腳本拆成可測試的模組，做出能安裝的紀錄分析工具。|internals automation|main-1|模組與資料設計:7 8|套件與命令列:9 10
+algorithms|演算法解題|wheel|從查找、排名和走訪學會估算成本，再練路線搜尋與排程。|parallel science|main-2|查找與排名:11 12|圖走訪與面試:13 14|尋路與排程:E51 E52
+@軟體開發
+internals|進階語法|library|從迭代、裝飾器和物件介面深入語言機制，讀懂程式結構。|testing web|project-4|惰性運算與資源:E01 E02 E04|物件、型別與語法樹:E03 E05 E55
+testing|測試與協作|lab|讓失敗可以重播，再把測試隔離、錯誤重試和套件檢查接在一起。|parallel cloud|extra-race|隔離與性質測試:E06 E07|替身、並行與整合:E08 E09 E10
+web|網站後端|beacon|從 HTTP 和交易開始，替借書服務設計端點、資料模型與即時通知。|cloud engineering|project-2|請求與資料庫:E11 E14|網站與即時服務:E12 E13 E15
+automation|日常自動化|factory|把檔案、試算表、網頁和 PDF 轉成可核對的日常報表。|analysis web|project-1|批次與報表:E16 E17|網頁與文件:E18 E19 E20
+@系統與資料
+parallel|非同步與並行|coaster|比較執行緒、行程和協程，處理逾時、共享狀態與記憶體成本。|cloud devices|main-3|同步與取消:15 16 17 18|記憶體與行程:E53 E54
+analysis|資料分析|observatory|清理表格、解讀分組結果，再把空間資料與指標放進儀表板。|science ml|main-4|清理與統計:19 20|空間與儀表板:E30 E41
+cloud|雲端維運|launch|讓服務能重建、部署和追蹤，處理快取過期與資料隱私。|engineering project|project-11|容器與部署:E46 E47|追蹤、快取與隱私:E48 E49 E50
+engineering|資料工程|crane|比較欄式查詢與分散處理，讓事件重送和排程失敗後能接續。|science ml|project-6|查詢與分散運算:E21 E22 E23|事件與排程:E24 E25
+@研究與 AI
+science|科學計算|planet|用線性代數與最佳化求解，再用取樣、時間切分和筆記重跑驗證。|ml deep|extra-science|代數與最佳化:E26 E57 E28|統計與實驗重現:E27 E29 E56
+ml|機器學習|bot|先建立比較基準，檢查資料洩漏，再嘗試模型調參和決策策略。|deep genai|main-4|基準與評估:21 22|調參與強化學習:E31 E35
+deep|深度學習|towers|檢查神經網路的梯度，再將模型用在影像、文字和推論。|genai project|project-9|神經網路與視覺:E32 E33|文字與推論:E34 E40
+genai|生成式 AI|dish|用向量搜尋找證據，做出可追溯的問答系統並比較不同版本。|media project|extra-paper|搜尋與檢索問答:E36 E37|評測與版本追蹤:E38 E39
+@應用與專題
+media|遊戲與影音|arcade|做出能回應操作的桌面介面，練習遊戲更新、音高分析和 3D 場景。|devices project|extra-arcade|桌面與遊戲:E42 E43|音訊與 3D:E44 E45
+devices|模擬與機器人|carousel|用模擬時間處理事件，從感測器的有效讀數一路追到機器人通訊。|engineering project|project-15|模擬與感測通訊:E58 E59 E60
+project|專題實作|castle|任選一份主線作品，完成封裝、驗收和可重現的成果報告。|testing cloud|main-1|封裝與專題驗收:23 24

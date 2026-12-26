@@ -68,7 +68,7 @@ with sync_playwright() as p:
         width(1366,768)
         click('.course.'+track+' .primary')
         page.wait_for_url(url)
-        assert L('.land-link').count()==6 and L('.trail-sign').count()==0
+        assert L('.land-link').count()==18 and L('.trail-sign').count()==0
         click('.region-classic')
         L('.isle').first.wait_for()
         assert lang in L('h1').inner_text()

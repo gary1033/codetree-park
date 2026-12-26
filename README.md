@@ -2,11 +2,11 @@
 
 **[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)**
 
-先選一個大區，再選主線或感興趣的領域。Python 與 C++ 各有六大區、24 章主線和 60 章選修，兩門的進度分開保存。每章都能讀繁中講解、預測輸出、直接修改程式與輸入測資、檢查結果，還能做自測和展開教材案例。
+先在 [Python 全景](https://gary1033.github.io/codetree-park/python.html#map/panorama) 或 [C++ 全景](https://gary1033.github.io/codetree-park/cpp.html#map/panorama) 選一個方向，再點進區內看支線與先備知識。每門都有 **18 個大區、36 條區內支線**，涵蓋 24 章主線和 60 章選修。兩門的進度分開保存。每章都有繁中講解、程式推演、自訂測資、程式編輯與執行、自測和教材案例。
 
-[![Python 森林島的六大區域，從語言基礎走向專題實作](preview/CodeTree-Regions.png)](https://gary1033.github.io/codetree-park/python.html#map)
+[![Python 學習地圖全景，從左側的語言基礎到右側的專題實作](preview/CodeTree-Panorama.png)](https://gary1033.github.io/codetree-park/python.html#map/panorama)
 
-[看新版操作示範](preview/CodeTree-Classroom.mp4)　·　[看第二層選區](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
+[看操作示範](preview/CodeTree-Classroom.mp4)　·　[看 C++ 全景](preview/CodeTree-Cpp-Panorama.png)　·　[看區內支線](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
 
 ## Python 的第一堂課
 
@@ -54,11 +54,23 @@ python check.py P01 --answer
 
 ## 第一次走地圖
 
-試走 [Python 工具開發](https://gary1033.github.io/codetree-park/python.html#map/land-1) → [網站與後端](https://gary1033.github.io/codetree-park/python.html#map/zone-web) → [HTTP 與 API 客戶端](https://gary1033.github.io/codetree-park/python.html#elective/client)。切到 `broken`，想想為何伺服器回傳 200，客戶端還是讀不到書名。
+想做網站，可以從 [06 網站後端](https://gary1033.github.io/codetree-park/python.html#map/region-web) 選 [請求與資料庫](https://gary1033.github.io/codetree-park/python.html#map/region-web-1)，進入 [HTTP 與 API 客戶端](https://gary1033.github.io/codetree-park/python.html#elective/client)。將輸入切到 `broken`，想想為何伺服器回傳 200，客戶端還是讀不到書名。想接觸硬體，試試 [17 嵌入式控制](https://gary1033.github.io/codetree-park/cpp.html#map/region-devices) 裡的[感測與序列埠](https://gary1033.github.io/codetree-park/cpp.html#map/region-devices-1)。
 
-- **第一層選方向**　從左側語言基礎出發，中間有四個專業方向，右側是專題實作。也可以按「直接上第一課」或「繼續學習」。
-- **第二層選區**　每個專業方向有一塊主線與三個選修區，選好才顯示該區的四或五章。基礎與專題直接顯示各自的六章與兩章。
-- **選站進入課堂**　點地標看問題與先備，按「進入課堂」。用「下一課」沿著路線前進。已知名稱可用「找課程」，也可按斜線鍵搜尋。
+[![放大後可以看每座島的課程數與時數，按底部五個分段定位](preview/CodeTree-Regions.png)](https://gary1033.github.io/codetree-park/python.html#map)
+
+| 大區編號 | Python 森林島 | C++ 機械島 |
+|---|---|---|
+| 01–03 | [語言基礎](https://gary1033.github.io/codetree-park/python.html#map/region-basics) · [工具開發](https://gary1033.github.io/codetree-park/python.html#map/region-tools) · [演算法解題](https://gary1033.github.io/codetree-park/python.html#map/region-algorithms) | [語言基礎](https://gary1033.github.io/codetree-park/cpp.html#map/region-basics) · [建置與工程](https://gary1033.github.io/codetree-park/cpp.html#map/region-tools) · [STL 解題](https://gary1033.github.io/codetree-park/cpp.html#map/region-algorithms) |
+| 04–07 | [進階語法](https://gary1033.github.io/codetree-park/python.html#map/region-internals) · [測試與協作](https://gary1033.github.io/codetree-park/python.html#map/region-testing) · [網站後端](https://gary1033.github.io/codetree-park/python.html#map/region-web) · [日常自動化](https://gary1033.github.io/codetree-park/python.html#map/region-automation) | [現代 C++](https://gary1033.github.io/codetree-park/cpp.html#map/region-modern) · [物件與資源](https://gary1033.github.io/codetree-park/cpp.html#map/region-objects) · [測試與交付](https://gary1033.github.io/codetree-park/cpp.html#map/region-quality) · [演算法競賽](https://gary1033.github.io/codetree-park/cpp.html#map/region-contest) |
+| 08–11 | [非同步與並行](https://gary1033.github.io/codetree-park/python.html#map/region-parallel) · [資料分析](https://gary1033.github.io/codetree-park/python.html#map/region-analysis) · [雲端維運](https://gary1033.github.io/codetree-park/python.html#map/region-cloud) · [資料工程](https://gary1033.github.io/codetree-park/python.html#map/region-engineering) | [多執行緒](https://gary1033.github.io/codetree-park/cpp.html#map/region-threads) · [作業系統](https://gary1033.github.io/codetree-park/cpp.html#map/region-systems) · [並行與同步](https://gary1033.github.io/codetree-park/cpp.html#map/region-parallel) · [網路與儲存](https://gary1033.github.io/codetree-park/cpp.html#map/region-network) |
+| 12–15 | [科學計算](https://gary1033.github.io/codetree-park/python.html#map/region-science) · [機器學習](https://gary1033.github.io/codetree-park/python.html#map/region-ml) · [深度學習](https://gary1033.github.io/codetree-park/python.html#map/region-deep) · [生成式 AI](https://gary1033.github.io/codetree-park/python.html#map/region-genai) | [數值與效能](https://gary1033.github.io/codetree-park/cpp.html#map/region-performance) · [編譯器工具](https://gary1033.github.io/codetree-park/cpp.html#map/region-compiler) · [高效能運算](https://gary1033.github.io/codetree-park/cpp.html#map/region-compute) · [圖學與遊戲](https://gary1033.github.io/codetree-park/cpp.html#map/region-graphics) |
+| 16–18 | [遊戲與影音](https://gary1033.github.io/codetree-park/python.html#map/region-media) · [模擬與機器人](https://gary1033.github.io/codetree-park/python.html#map/region-devices) · [專題實作](https://gary1033.github.io/codetree-park/python.html#map/region-project) | [跨平台開發](https://gary1033.github.io/codetree-park/cpp.html#map/region-apps) · [嵌入式控制](https://gary1033.github.io/codetree-park/cpp.html#map/region-devices) · [專題實作](https://gary1033.github.io/codetree-park/cpp.html#map/region-project) |
+
+- **移動地圖**　左右拖曳或點下方五個分段。鍵盤可用方向鍵選島，Home 和 End 到兩端，Enter 進區。「全景」一次看所有區，「放大」返回分段。金色招牌標出目前位置，準星可以回到該區。
+- **選擇起點**　按「18 區總覽」查看主線與選修章數、時數和進度。切到[顯示起步先備](preview/CodeTree-Starting-Points.png)，可看各區首個未熟悉章節的直接需求。已知名稱也可按「找課程」或斜線鍵搜尋。
+- **查看區內支線**　每個大區有 2 至 6 章。多條支線的區域可在頂端只選其中一條，例如「網站後端」能分開看「請求與資料庫」和「網站與即時服務」。最後一站會推薦後續支線或兩個大區。
+- **規劃先備**　橋梁標示探索方向，可以自由跳區。選站後按「追溯先備」看完整關係，或在「路線目標與先備」按「連同先備一起走」。地圖上的時數只算區內章節，補強路線會另計未熟悉的先備。
+- **進入課堂**　點地標看問題和先備，再按「進入課堂」。按「下一課」沿著目前路線前進，回到大地圖可按「繼續學習」。舊書籤、章節編號和已完成的進度仍可使用。
 - **看完整路網**　「選路線」裡可打開 [Python 全圖](https://gary1033.github.io/codetree-park/python.html#map/network/P01) 或 [C++ 全圖](https://gary1033.github.io/codetree-park/cpp.html#map/network/C01)。[全景預覽](preview/CodeTree-Survey.png) 和 [橫向地圖影片](preview/CodeTree-Trails.mp4) 展示這個模式。
 
 ## 在一堂課裡學什麼？
@@ -135,9 +147,9 @@ python check.py P01 --answer
 
 教材按需求編入各門課，共用 27 份，去重後有 342 份。包括 93 個影音入口、165 份文件、68 份教學材料、6 本書、5 個互動網站和 5 個習題入口。閱讀免費標示指教材入口，不含硬體、書籍、雲端或額外服務。部分 LeetCode 題目可能要求瀏覽器驗證，Qt 官方文件若無法載入，該方向另附 Qt 的 GitHub 範例與文件原稿。每章另有站內搭配影片，共使用 158 支不同影片，有些與資源庫重複。章節的「案例與影音」提供觀看提示和書面教材的應用實例。教材庫可搜尋單元編號、分支名稱或關鍵字，也能依媒體類型、語言、費用及收藏篩選。
 
-## 分區圖操作
+## 經典地圖操作
 
-從六大區下方選「經典地圖」或「主線清單」，也可以從章節路線的問號開啟。也可從首頁「快速選課」直接前往景點。[主線操作影片](preview/CodeTree-Park.mp4) 和 [探索地圖影片](preview/CodeTree-Atlas.mp4) 示範原有的分區和群島模式。
+從大地圖下方選「經典地圖」或「主線清單」，也可以從章節路線的問號開啟。也可從首頁「快速選課」直接前往景點。[主線操作影片](preview/CodeTree-Park.mp4) 和 [探索地圖影片](preview/CodeTree-Atlas.mp4) 示範原有的分區和群島模式。
 
 每座主線島有六個景點，主幹與專題之間有四條分支，地圖上的軌道供導覽，學習順序可以自選。
 
@@ -161,13 +173,13 @@ python check.py P01 --answer
 | 單元順序 | Python | C++ |
 |---|---|---|
 | 01–06 | 物件、函式、生成器、例外與測試 | 值、參考、生命週期、資源管理與測試 |
-| 07–10 | [工具開發](https://gary1033.github.io/codetree-park/python.html#map/land-1) | [建置與工程](https://gary1033.github.io/codetree-park/cpp.html#map/land-1) |
-| 11–14 | [解題與面試](https://gary1033.github.io/codetree-park/python.html#map/land-2) | [STL 與演算法](https://gary1033.github.io/codetree-park/cpp.html#map/land-2) |
-| 15–18 | [非同步與並行](https://gary1033.github.io/codetree-park/python.html#map/land-3) | [多執行緒](https://gary1033.github.io/codetree-park/cpp.html#map/land-3) |
-| 19–22 | [資料與 AI](https://gary1033.github.io/codetree-park/python.html#map/land-4) | [數值與效能](https://gary1033.github.io/codetree-park/cpp.html#map/land-4) |
+| 07–10 | [工具開發](https://gary1033.github.io/codetree-park/python.html#map/region-tools) | [建置與工程](https://gary1033.github.io/codetree-park/cpp.html#map/region-tools) |
+| 11–14 | [解題與面試](https://gary1033.github.io/codetree-park/python.html#map/region-algorithms) | [STL 與演算法](https://gary1033.github.io/codetree-park/cpp.html#map/region-algorithms) |
+| 15–18 | [非同步與並行](https://gary1033.github.io/codetree-park/python.html#map/region-parallel) | [多執行緒](https://gary1033.github.io/codetree-park/cpp.html#map/region-threads) |
+| 19–22 | [資料分析](https://gary1033.github.io/codetree-park/python.html#map/region-analysis)、[機器學習](https://gary1033.github.io/codetree-park/python.html#map/region-ml) | [數值與效能](https://gary1033.github.io/codetree-park/cpp.html#map/region-performance) |
 | 23–24 | [可重現的分析專案](https://gary1033.github.io/codetree-park/python.html#week/24) | [可驗證的系統工具](https://gary1033.github.io/codetree-park/cpp.html#week/24) |
 
-每門課共 120 小時。右上角可分別選擇每週 3、5、6、10 小時及優先分支。調整順序後，清單和前後單元會一起更新，單元編號不變。
+每門課主線共 120 小時，混合區內的選修不列入這 120 小時。右上角可分別選擇每週 3、5、6、10 小時及優先分支。調整順序後，清單和前後單元會一起更新，單元編號不變。
 
 ## 第一個小時
 
@@ -185,7 +197,7 @@ python check.py P01 --answer
 ### 使用 Obsidian 筆記包
 
 1. 下載 [CodeTree-Obsidian.zip](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)，解壓縮到新位置，在 Obsidian 中將 `CodeTree` 資料夾開成筆記庫。
-2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有路線指南、全站 Canvas 和先備索引。整包共 222 份 Markdown 筆記與 6 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
+2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。整包共 224 份 Markdown 筆記與 8 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
 3. 在網頁點「Obsidian」，確認目前選擇後按「在 Obsidian 開啟這份筆記」。已經有這套筆記時，展開「連到自己的筆記庫」，填入筆記庫名稱和課程資料夾相對位置。若使用完整筆記包，請保留資料夾結構以維持筆記內連結。
 4. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出兩門課的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
 
@@ -201,13 +213,17 @@ python -X utf8 -B build.py
 
 本機建置只寫入專案根目錄的網頁、網站壓縮檔和 `practice/` 練習包。以瀏覽器開啟 `index.html` 即可。首次產生本機筆記時可使用 `python -X utf8 -B build.py --notes`，預設輸出到 `.local/CodeTree`，遇到同名筆記就會停止。個人設定 `.codetree.local.json` 與本機產物由 Git 忽略。
 
-已經有前一版課程時，可執行 `python -X utf8 -B build.py --add-maps` 補入橫向地圖入口與兩門的指南、先備索引和 Canvas。這個模式只會新增檔案，遇到內容不同的同名筆記會保留原檔並停止。
+已安裝逐站地圖時，可用 `python -X utf8 -B build.py --add-regions` 新增每門的總覽 Canvas 和大區索引。若原有的「01 橫向學習地圖」仍是原始版本，會在檔案末尾附上入口。已編輯的入口會保持原樣。
+
+尚未安裝逐站地圖時，可執行 `python -X utf8 -B build.py --add-maps` 補入橫向地圖入口與兩門的指南、先備索引和 Canvas。這個模式只會新增檔案，遇到內容不同的同名筆記會保留原檔並停止。
 
 [Python 站點](src/stations-python.psv) 與 [C++ 站點](src/stations-cpp.psv) 記錄各站短名、增補先備與能力說明，[跨域路線](src/expeditions.psv) 收錄驗收條件。[資料檢查](src/trails.py) 會拒絕循環依賴和不存在的站點。[先備計算與道路](src/trail-graph.js)、[地形](src/trail-art.js)、[鏡頭](src/trail-camera.js)、[站點資訊](src/trail-ui.js) 與 [Obsidian 地圖](src/trail_notes.py) 共用同一份站點資料。
 
 ### 維護站內課堂
 
-[區域地圖](src/regions.js) 依同一組課程編號分成六大區，每門有六個主線區和十二個選修區。[課堂頁](src/classroom.js) 接收[建置時檢查過的資料](src/classroom.py)。各章原稿分為 [Python](src/lessons-python.txt)、[C++](src/lessons-cpp.txt)，補充案例分別在 [Python 教材實例](src/cases-python.psv) 和 [C++ 教材實例](src/cases-cpp.psv)。每個案例都指向該章書目中的一項，正文與例子由本專案撰寫。[主線自測](src/core-checks.psv) 與選修共用作答介面。[影片目錄](src/players.json) 僅保存公開影片識別碼、作者、標題和自行編寫的導讀。
+[區域地圖](src/regions.js) 從 [Python 分區表](src/regions-python.psv) 和 [C++ 分區表](src/regions-cpp.psv) 讀取每門的 18 大區與 36 條支線。[建置檢查](src/regions.py) 會驗證 84 個章節各自只歸屬一區、支線順序與推薦路線。[大區地標](src/region-art.js) 和 [Obsidian 大區總覽](src/region_notes.py) 共用這份資料。
+
+[課堂頁](src/classroom.js) 接收[建置時檢查過的資料](src/classroom.py)。各章原稿分為 [Python](src/lessons-python.txt)、[C++](src/lessons-cpp.txt)，補充案例分別在 [Python 教材實例](src/cases-python.psv) 和 [C++ 教材實例](src/cases-cpp.psv)。每個案例都指向該章書目中的一項，正文與例子由本專案撰寫。[主線自測](src/core-checks.psv) 與選修共用作答介面。[影片目錄](src/players.json) 僅保存公開影片識別碼、作者、標題和自行編寫的導讀。
 
 原稿以 `@@` 開始每一章，`@x` 代表可換的輸入，三個 `#>` 標記對應三行輸出。C++ 範例可在 `---` 前放置 main 以外的宣告。修改程式後，先檢閱變更，再以 `python -X utf8 -B checks/lesson_examples.py --record --python` 或 `--record --cpp` 更新對應的 `outputs-*.json`。建置會檢查原始碼和輸入的指紋。下列檢查不會覆寫預期輸出，`--solo` 會把每組 C++ 程式獨立編譯後執行。
 
@@ -244,12 +260,13 @@ GitHub Pages 從 `main` 的 `/docs` 發布。更動教材、畫面或練習後�
 ```powershell
 python -X utf8 -B build.py --pages
 python -X utf8 -B checks/pages_check.py
+python -X utf8 -B checks/regions_check.py
 python -X utf8 -B checks/trails_check.py --pages
 python -X utf8 -B checks/classroom_check.py --pages
 python -X utf8 -B checks/runner_check.py --all
 ```
 
-發布完成後，可用 `checks/pages_check.py --live`、`checks/trails_check.py --live`、`checks/classroom_check.py --live` 和 `checks/runner_check.py --live --all` 驗證線上版本。公開建置不載入個人設定，從教材原稿重新產生筆記包。網站使用相對連結，分享網址與筆記內的站外連結使用 [網站設定](src/site_config.py) 的 `SITE` 和 `REPO`。若另行部署，請修改這兩個值後重新建置。
+發布完成後，可用 `checks/pages_check.py --live`、`checks/regions_check.py --live`、`checks/trails_check.py --live`、`checks/classroom_check.py --live` 和 `checks/runner_check.py --live --all` 驗證線上版本。公開建置不載入個人設定，從教材原稿重新產生筆記包。網站使用相對連結，分享網址與筆記內的站外連結使用 [網站設定](src/site_config.py) 的 `SITE` 和 `REPO`。若另行部署，請修改這兩個值後重新建置。
 
 ### 功能測試
 

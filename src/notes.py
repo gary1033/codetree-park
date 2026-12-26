@@ -133,6 +133,8 @@ def pages(d):
 
 {web(d,'互動技能樹')}　·　{canvas}　·　{pack}　·　{res}　·　{plan}
 
+**大區導覽**　{wiki(N['regionCanvas'],'18 大區總覽')}　·　{wiki(N['regionIndex'],'36 條支線')}　·　{web(d,'網頁全景','map/panorama')}
+
 **橫向探索**　{wiki(N['trailGuide'],'39 條路線')}　·　{wiki(N['trailCanvas'],'84 站地圖')}　·　{wiki(N['trailIndex'],'先備索引')}　·　{web(d,'從第一站出發','map/world/'+d['prefix']+'01')}
 
 **自由選修**　{exploration}
@@ -260,7 +262,7 @@ def portal(data):
 
 [開啟選課首頁]({site_path('index.html')})
 
-{wiki('01 橫向學習地圖','從橫向學習地圖出發，查看各站先備與跨域作品')}
+{wiki('01 橫向學習地圖','從 18 大區出發，查看各站先備與跨域作品')}
 
 每門課都有自己的進度、教材、測驗、練習包和專題。從任一門開始即可。
 
@@ -275,7 +277,9 @@ def portal(data):
 
 {d['branches'][0]['desc']} 可選{'、'.join(x['name'] for x in d['branches'][1:5])}。
 
-{web(d,'開啟網頁')} · {web(d,'起點測驗','quiz')} · {wiki(n['canvas'],'分支圖')} · {wiki(n['resNote'],'教材索引')} · {wiki(n['planNote'],'學習紀錄')}
+{wiki(n['regionCanvas'],'18 大區總覽')} · {wiki(n['regionIndex'],'36 條支線')} · {web(d,'網頁全景','map/panorama')}
+
+{web(d,'開啟網頁','map')} · {web(d,'起點測驗','quiz')} · {wiki(n['canvas'],'分支圖')} · {wiki(n['resNote'],'教材索引')} · {wiki(n['planNote'],'學習紀錄')}
 
 **自由選修**　{wiki(d['atlas']['index'],'12 個領域與 60 個方向')} · {wiki(d['atlas']['routesNote'],'15 條作品路線')} · {wiki(d['atlas']['canvas'],'探索分支樹')} · {web(d,'開啟動態群島','atlas')}
 
@@ -298,10 +302,10 @@ def artifacts(tracks):
 
 def verify(files,tracks):
     from trail_notes import DIRECTORY
-    assert len(files)==228
+    assert len(files)==232
     for D in tracks.values():
       assert all(r['url'] in files[D['names']['resNote']+'.md'] for r in D['res'].values())
-      for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas']]:
+      for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas'],D['names']['regionCanvas']]:
         canvas=json.loads(files[CANVAS])
         nodes=canvas['nodes']
         ids={x['id'] for x in nodes}
@@ -312,6 +316,20 @@ def verify(files,tracks):
             for b in nodes[i+1:]:
                 assert (a['x']+a['width']<=b['x'] or b['x']+b['width']<=a['x'] or a['y']+a['height']<=b['y'] or b['y']+b['height']<=a['y'])
         content=D['weeks'] if CANVAS==D['names']['canvas'] else D['atlas']['topics']
+        if CANVAS==D['names']['regionCanvas']:
+            assert len(nodes)==24 and len(canvas['edges'])==4
+            coords={n['id']:n['x'] for n in nodes}
+            assert all(coords[e['fromNode']]<coords[e['toNode']] for e in canvas['edges'])
+            index=files[D['names']['regionIndex']+'.md']
+            for j,land in enumerate(D['trails']['lands'],1):
+                heading=f"{j:02} {land['name']}"
+                assert ('#'+heading+'|') in files[CANVAS] and ('## '+heading+'\n') in index
+                url='#map/region-'+land['id']
+                assert (url+')') in files[CANVAS] and (url+')') in index
+                for part in range(1,len(land['parts'])+1):assert url+'-'+str(part)+')' in index
+            for unit in D['weeks']+D['atlas']['topics']:
+                assert wiki(unit['note']).split('|')[0]+'|' in index
+            continue
         if CANVAS==D['names']['trailCanvas']:
             content=D['weeks']+D['atlas']['topics']
             assert len(nodes)==85
@@ -336,7 +354,7 @@ def verify(files,tracks):
             else:
                 assert not PUBLIC and p.is_relative_to(CS.resolve()) and p.is_file(), (name,key)
             refs+=1
-    print(f"{len(files)} files, {refs} internal links and 6 Canvas graphs verified.")
+    print(f"{len(files)} files, {refs} internal links and 8 Canvas graphs verified.")
 
 def publish(data):
     files=artifacts(data)

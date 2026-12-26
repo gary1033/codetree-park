@@ -4,6 +4,7 @@ import random
 from notes import wiki,web,fm
 from pathways import DEST,PORTAL,CS
 from site_config import PUBLIC
+from region_notes import entrances, regional_files
 
 DIRECTORY='01 橫向學習地圖'
 
@@ -14,11 +15,12 @@ def station_data(d):
     assert set(index)==set(units)
     return index,units
 
-def directory(tracks):
+def directory(tracks, include_regions=True):
     lines=[fm('橫向學習地圖','map-portal','').rstrip(),'','# 橫向學習地圖','',
            wiki(PORTAL,'回到課程首頁'),'',
            '先選一門語言，從左邊的基礎一路往右。每門有 84 個獨立站點，另有 39 條可選的走法。路線會重用站點，時數請勿直接相加。','',
            '兩門並學可各用每週 5 小時，約 24 週走完兩門主線。選修另計。','']
+    if include_regions:lines+=entrances(tracks)
     for d in tracks.values():
         n=d['names']
         lines+=['## '+d['lang'],'',web(d,'開啟動態地圖','map/world/'+d['prefix']+'01')+' · '+wiki(n['trailCanvas'],'橫向 Canvas')+' · '+wiki(n['trailGuide'],'路線指南')+' · '+wiki(n['trailIndex'],'先備索引'),'']
@@ -130,16 +132,19 @@ def canvas(d):
 
 def addenda(tracks):
     files={DIRECTORY+'.md':directory(tracks)}
-    for d in tracks.values():files.update(companion(d))
+    for d in tracks.values():
+        files.update(companion(d))
+        files.update(regional_files(d))
     return files
 
-def install_addenda(tracks):
+def install_addenda(tracks, regions_only=False):
     """Add new maps to an existing course in exclusive-create mode only."""
     if PUBLIC or not DEST.is_dir() or DEST.resolve().parent!=CS.resolve():
         raise RuntimeError('An existing local course is required.')
     from notes import artifacts
     expected=artifacts(tracks)
-    new=addenda(tracks)
+    new=({k:v for d in tracks.values() for k,v in regional_files(d).items()}
+         if regions_only else addenda(tracks))
     assert all(expected[k]==v for k,v in new.items())
     if not all((DEST/name).is_file() for name in expected if name not in new):
         raise RuntimeError('Install the original course first.')
@@ -154,3 +159,17 @@ def install_addenda(tracks):
         path.parent.mkdir(parents=True,exist_ok=True)
         with path.open('x',encoding='utf-8',newline='\n') as out:out.write(body)
         print('Added',name)
+    if regions_only:
+        # Only append navigation links to the exact original, untouched course directory.
+        # Learner edits, even line-ending changes, keep priority.
+        index=DEST/(DIRECTORY+'.md')
+        previous=directory(tracks,include_regions=False)
+        if index.is_symlink() or not index.resolve().is_relative_to(DEST.resolve()):
+            raise ValueError(index)
+        with index.open('r+b') as f:
+            before=f.read()
+            if before==previous.encode('utf-8'):
+                f.write(('\n'+'\n'.join(entrances(tracks))).encode('utf-8'))
+                print('Linked new regions from',index.name)
+            elif '## 18 大區總覽' not in before.decode('utf-8-sig'):
+                print('Left customized directory intact. Open the regional canvases in 08 橫向地圖.')
