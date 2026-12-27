@@ -1,0 +1,50 @@
+CE01D|讓不可複製的探頭也能使用同一套讀值驗證
+先看四個型別的 read 宣告。Good 能從常數物件讀到 int，Editable 沒有 const，Text 則回傳 string。Probe 刻意刪掉複製建構子。先預測哪幾個能傳給 take。
+requires 在編譯期間檢查能不能透過 const T& 呼叫 read，以及結果型別是否恰好為 int。即使某個型別帶有同名方法，介面不符合時也不會進入取樣流程。這裡不需要共用基底。
+把範圍限制留到執行期間。使用 variant 分開表示有效讀值和兩種錯誤，低於 0 或高於 100 時都不進行乘法。比較讀數高於上限和「讀不到 int」分別在哪裡被攔下。
+另加一款 read 回傳 short 的感測器。若改用 convertible_to<int>，哪些以前被拒絕的裝置能進來？請先列出你願意接受的轉換，再修改要求。
+= 程式能完成靜態檢查。負一對應過低，101 對應過高，兩個合格端點是 0 和 1000。不可複製的 42 讀值會得到 420。
+! ["main.cpp","if (v>100)","if (v>=100)","把合法的 100 也判為超界。型別檢查仍會通過，必須真的餵入端點才會看到錯誤。"]
+--- main.cpp
+#include <concepts>
+#include <iostream>
+#include <string>
+#include <variant>
+
+struct Good {int n; int read() const {return n;}};
+struct Editable {int read(){return 1;}};
+struct Text {std::string read() const {return "42";}};
+class Probe {
+    int n;
+public:
+    explicit Probe(int x):n(x){}
+    Probe(const Probe&)=delete;
+    Probe& operator=(const Probe&)=delete;
+    int read() const {return n;}
+};
+
+template<class T>
+concept Sensor=requires(const T& device){
+    {device.read()} -> std::same_as<int>;
+};
+static_assert(Sensor<Good> && Sensor<Probe> && !Sensor<Editable> && !Sensor<Text>);
+static_assert(!std::copy_constructible<Probe>);
+
+enum class Error {Low,High};
+using Result=std::variant<int,Error>;
+Result take(const Sensor auto& sensor){
+    int v=sensor.read();
+    if (v<0) return Error::Low;
+    if (v>100) return Error::High;
+    return v*10;
+}
+int main(){
+    const Probe fixed{42};
+    if (take(fixed)!=Result{420} || take(Good{0})!=Result{0} ||
+        take(Good{100})!=Result{1000} || take(Good{-1})!=Result{Error::Low} ||
+        take(Good{101})!=Result{Error::High}){
+        std::cerr << "FAIL reading or range\n";
+        return 1;
+    }
+    std::cout << "OK value " << std::get<int>(take(fixed)) << " and 4 boundaries\n";
+}

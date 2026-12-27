@@ -1,0 +1,63 @@
+C21D|讓近鄰搜尋逐步擴大候選桶，分別記錄召回與評分量
+把橫座標零到九分成五個寬二的桶，縱座標先不參與篩選。查詢只取同桶，或加入左右相鄰的桶，再逐步擴大。程式在建立資料時就做好索引，計時不含建索引成本。
+篩完後用兩個維度的平方距離重排，距離相同時取編號小的。精確版直接掃過全部點。召回分母用精確結果的實際長度，分子計算前段中有幾個目標編號。結果右邊另列評了幾個候選。
+查詢 (1,1) 的正解可能位在下一個桶，即使查詢和那個點僅隔一格。觀察半徑零與一，分開記錄新增候選與新增命中。半徑四時所有桶都被包含，排序結果必須完全相同。
+每列的時間只是示範如何分開量測。重新排列查詢順序或放大資料再量，不要用一次幾十個點的計時判定真實索引優劣。
+= 三個查詢各有五種半徑。每次擴大半徑，評分數不能減少，最後應比較全部八點並命中前三名。第一個查詢只看同桶時會漏掉至少一名。
+! ["main.cpp","for (int b=first;b<=last;++b)","for (int b=first;b<last;++b)","右端點原本是要包含的桶號。改成不包含後，即使半徑最大也沒有評估最後一桶，候選覆蓋檢查會先失敗。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <iostream>
+#include <numeric>
+#include <utility>
+#include <vector>
+
+struct Point{int x,y;};
+using IDs=std::vector<int>;
+IDs rank_points(const std::vector<Point>& data,const IDs& ids,Point q){
+    std::vector<std::pair<int,int>> score;
+    for (int id:ids){
+        int dx=data.at(id).x-q.x,dy=data.at(id).y-q.y;
+        score.emplace_back(dx*dx+dy*dy,id);
+    }
+    std::sort(score.begin(),score.end());
+    IDs answer;
+    for (auto item:score){
+        if (answer.size()==3) break;
+        answer.push_back(item.second);
+    }
+    return answer;
+}
+int main(){
+    const std::vector<Point> points{{0,8},{1,9},{2,1},{2,3},{5,8},{6,6},{8,2},{9,0}};
+    IDs all(points.size());
+    std::iota(all.begin(),all.end(),0);
+    std::array<IDs,5> buckets;
+    for (int i:all) buckets[points[i].x/2].push_back(i);
+    using Clock=std::chrono::steady_clock;
+    for (auto q:{Point{1,1},Point{5,6},Point{9,3}}){
+        auto exact=rank_points(points,all,q);
+        std::size_t previous=0;
+        for (int radius=0;radius<=4;++radius){
+            auto t=Clock::now();
+            int first=std::max(0,q.x/2-radius),last=std::min(4,q.x/2+radius);
+            IDs candidates;
+            for (int b=first;b<=last;++b)
+                candidates.insert(candidates.end(),buckets[b].begin(),buckets[b].end());
+            auto got=rank_points(points,candidates,q);
+            auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();
+            int hits=0;
+            for (int id:exact) hits+=std::find(got.begin(),got.end(),id)!=got.end();
+            std::cout << q.x << ',' << q.y << " r=" << radius << " recall " << hits << '/'
+                      << exact.size() << " scores " << candidates.size() << " ns " << ns << '\n';
+            if (candidates.size()<previous || (radius==4 && (got!=exact || candidates.size()!=all.size())) ||
+                (q.x==1 && radius==0 && hits==3)){
+                std::cerr << "FAIL coverage or rank\n";
+                return 1;
+            }
+            previous=candidates.size();
+        }
+    }
+}

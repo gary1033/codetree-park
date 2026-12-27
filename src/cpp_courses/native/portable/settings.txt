@@ -1,0 +1,58 @@
+CE07D|建立可整份替換的唯讀設定索引
+想保留每個欄位的原貌，又不想讓相同值反覆複製。用一個不可複製也不可移動的物件持有完整原文，鍵和值都是指向這份原文的 string_view。先建立原文再建立索引，之後不再改寫字元。
+逐欄找逗號，只用第一個等號切分。若沒有鍵名或根本沒有等號就略過。相同鍵再次出現時改寫索引。用 optional 區別查不到與能查到但值為空。
+需要重新載入時，新建一份完整快照再換掉目前使用的指標。舊讀者仍握有原本的 shared_ptr，在它釋放前可以使用自己借到的檢視。新讀者只看新的索引。這裡示範單執行緒交接。
+最後把舊讀者釋放，再從新快照查一次。不要讀取舊的檢視，改用 weak_ptr 觀察其擁有者是否已經不存在。若把 find 的結果傳到另一個工作，還要帶著哪個所有者？
+= 舊版 x 是空值，b 是 c=d，missing 查無此鍵。新版的 x 為 9。舊快照在最後一個舊讀者釋放後才消失。
+! ["main.cpp","index.insert_or_assign","index.try_emplace","重複鍵會保留第一次的數值，舊版 x 變成 1 而非空值。索引指標都有效，錯在覆蓋規則。"]
+--- main.cpp
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+
+class Settings {
+    using View=std::string_view;
+    const std::string source;
+    std::unordered_map<View,View> index;
+public:
+    Settings(const Settings&)=delete;
+    Settings& operator=(const Settings&)=delete;
+    explicit Settings(std::string text):source(std::move(text)){
+        View rest=source;
+        while (!rest.empty()){
+            auto comma=rest.find(',');
+            View part=rest.substr(0,comma);
+            auto split=part.find('=');
+            if (split!=View::npos && split>0)
+                index.insert_or_assign(part.substr(0,split),part.substr(split+1));
+            if (comma==View::npos) break;
+            rest.remove_prefix(comma+1);
+        }
+    }
+    std::optional<View> find(View key) const {
+        auto it=index.find(key);
+        if (it==index.end()) return std::nullopt;
+        return it->second;
+    }
+};
+int main(){
+    auto current=std::make_shared<const Settings>("x=1,,b=c=d,z,x=,=none");
+    auto reader=current;
+    std::weak_ptr<const Settings> prior=reader;
+    current=std::make_shared<const Settings>("x=9");
+    if (reader->find("x")!="" || reader->find("b")!="c=d" ||
+        reader->find("missing") || reader->find("") || current->find("x")!="9"){
+        std::cerr << "FAIL field lookup\n";
+        return 1;
+    }
+    reader.reset();
+    if (!prior.expired() || current->find("x")!="9"){
+        std::cerr << "FAIL snapshot release\n";
+        return 1;
+    }
+    std::cout << "OK old released, x=" << *current->find("x") << '\n';
+}

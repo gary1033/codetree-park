@@ -1,0 +1,818 @@
+@@ CE26A|畫出發布資料所需的先行關係|before:0:1,release:0:1,seen:0:1,acquire:0:1|四個零或一依序表示資料在發布前寫入、發布帶 release、讀到該次發布、接收帶 acquire|races aorder orderv|C16C C17A
+一條執行緒寫入普通變數，再設一個原子旗標。別的執行緒看到旗標後，是否就能安全讀普通變數？先畫關係圖再寫程式。
+先行關係|happens-before 是用來推論兩次操作能否依正確次序觀察的關係。執行緒內的先後、跨執行緒的同步以及傳遞性，能把分散的操作連成一條路徑。
+畫出四個節點|本題只有一次資料寫入 W、一次旗標儲存 S、一次旗標載入 L 和一次資料讀取 R。L 總在 R 之前。要讓 W 先行於 R，還需要 W 在 S 之前，且能從 S 連一條同步邊到 L。
+檢查橋接條件|設定 S 為 release，L 為 acquire，且 L 確實看到 S 發布的值。本模型排除其他同步、重複發布和讀改寫。任一段不成立就標成 GAP，這代表無法用這條路證明安全。
+調整兩條執行緒的 sleep 時間不能代替跨執行緒同步。這堂只判讀圖，避免實際執行缺乏同步的普通讀寫。
+載入有 acquire 卻讀到初始化值時，建立了哪一條發布同步邊？|沒有來自這次發布的同步邊|一定連上未來的寫入|旗標是原子就自動連上|接收必須讀到相應發布或適用的釋放序列。本例的初始值不來自這次發布。
+補上同步邊的完整條件，能沿圖從 W 走到 R 印 HB，否則印 GAP。|將發布模式、讀到哪筆、接收模式三者一起檢查。|旗標本身具備原子性仍不足以傳遞旁邊那份資料。先檢查兩端的模式和讀值來源，再確認資料確實先寫好。
+1 1 1 0|HB|GAP|1 1 1 1|HB|HB|0 1 1 1|GAP|GAP|1 0 1 1|GAP|接收端即使具有 acquire，單靠這個載入也無法把發布端之前的普通寫入接過來。
+示範為什麼讓沒有 acquire 的第一組通過？|資料確實在原子旗標修改之前寫入。|示範將看見該旗標直接當成同步。|接收模式沒有被檢查，兩段布林條件便全部成立。
+---
+:: 所有輸入都是關係圖的標記，並沒有要求編譯器執行不安全的讀寫。
+>>>
+bool syncEdge = seen;
+===
+bool syncEdge = release && seen && acquire;
+<<<
+bool path = before && syncEdge; @ before release seen acquire syncEdge path #> 把執行緒內部的順序與跨執行緒的同步邊拆開，找出缺口在哪一段。
+= (path ? "HB" : "GAP") #> 只回答這個模型是否具有可證明的路徑，不推測實際讀到的隨機整數。
+
+@@ CE26B|讓單次通知發布整份測量紀錄|sensor:1:999,value:-2000:2000|感測器編號與帶正負號的測量值|order awaitv spawn
+把上一堂的四個節點變成真正的兩條執行緒。用一個只會從零變成一的原子狀態，發布一對不用額外原子化的欄位。
+發布與取得|release 儲存前完成的普通寫入，經由讀到該次儲存的 acquire 操作傳遞給後續讀者。同步涵蓋的是前面的寫入，仍需自行確保資料不再被同時修改。
+生產者的工作|先把編號和值寫入同一份 Reading，再將 ready 存為一。notify_one 用來喚醒有可能睡著的等待者。先改狀態才通知，接收者即使晚到也能觀察到改變。
+接收者的工作|`wait(0, acquire)` 會在值仍為零時等待，直到觀察到不同的值。這裡只發布一次，唯一的非零值是生產者的那次 release。此時複製整份紀錄，等讀者結束再印出。
+通知本身無法代替寫入狀態或同步語意。若想連續覆寫多份紀錄，還需讓寫方知道讀方已複製完上一份。
+若通知發生時讀者還沒呼叫 wait，為什麼讀者仍能繼續？|狀態已變為一，和等待舊值不同|通知會永久排隊|系統一定先啟動讀者|原子等待會先比較實際值。這裡狀態不會回到零，已發生的改變仍然可見。
+修正接收端漏複製資料的問題，保留發布與等待順序，輸出接收到的編號與數值。|型別相同時可直接複製整個結構。|得到同步保證後還得讀取正確欄位。只複製編號會讓值一直保留在初始化狀態，數值為零時特別難察覺。
+7 -3|7 0|7 -3|9 0|9 0|9 0|2 47|2 0|2 47|999 -2000|999 -2000|兩個欄位都取到允許範圍的端點，發布過程不應截斷負數或替它套用預設值。
+第一筆送的是負三，示範接收結果為何是零？|接收副本的兩個欄位起初都為零。|讀者確實等待了發布端完成兩個欄位的寫入。|最後的指定只改編號，數值欄位仍保留最初的零。
+---
+% atomic thread
+struct Reading { int id, amount; };
+:: 送出與接收分成不同物件，分辨資料確實已發布和副本確實完整這兩件事。
+Reading slot{}, result{};
+std::atomic<int> ready{0};
+std::thread reader([&] {
+    ready.wait(0,std::memory_order_acquire);
+>>>
+    result.id = slot.id;
+===
+    result = slot;
+<<<
+});
+slot = {sensor,value};
+ready.store(1,std::memory_order_release); #> 先填好兩個欄位，再透過同一個狀態把前面兩筆寫入一同發布。
+ready.notify_one();
+reader.join(); @ slot.id slot.amount result.id result.amount #> 讀者已終了，現在可以比較來源與接收副本，並定位複製漏掉的欄位。
+= result.id << ' ' << result.amount #> 輸出限定從接收端取值，直接印來源會繞過這堂課想檢驗的資料傳遞。
+
+@@ CE26C|經過一次原子讀改寫的交接|value:0:999,bonus:1:50|原始資料與接收端完成交接後要加上的數值|aorder cas order
+中間的轉交者只處理狀態，既不看資料也不改資料。最後的讀者如何透過轉交者的新值，安全讀到最初發布的內容？
+釋放序列|從一個 release 操作開始，同一原子物件在修改順序中緊接著的一連串原子讀改寫，可以延續該次發布。取得端讀到序列內的寫入，就能與序列開頭同步。
+限制中間操作|原始寫方先準備資料並發布狀態一。轉交者在等到一後，用一次 relaxed 的 fetch_add 將一改成二。這是不可分割的讀改寫，整條序列中沒有其他寫入穿插。
+讓最後的讀者取到二|主執行緒只在 acquire 載入得到二之後讀資料。它不必先 join 轉交者。轉交者的 relaxed 操作只負責延續原發布，並沒有順便發布轉交者自己的其他普通寫入。
+不能把中間的讀改寫改成獨立的 relaxed store 再繼續讀普通資料。本例也沒有允許同一個狀態機反覆回到初始值。
+若中間人也要發布一筆自己寫的普通資料，原本的 relaxed 讀改寫是否足夠？|不足，需要替新增資料建立發布關係|足夠，所有執行緒都同步了|只需多一次 notify|原先的關係只保證最初 release 之前的資料。中間人新增的寫入需要自己的同步依據。
+交接完成才取用 payload，把接收端加值一次，輸出新值及最終狀態。不要把狀態碼當數量。|保留取得二才離開的迴圈，改計算結果那一行。|階段編號描述協定走到哪裡，並不是業務值。讀者應先取得第二階段的保證，再用原始值和輸入加值計算。
+30 5|32 2|35 2|4 2|6 2|6 2|0 9|2 2|9 2|999 1|1000 2|階段編號穩定為二，加上去的數字卻可以是一。兩種不同角色的資料在這裡能清楚分辨。
+示範第一組交接成功卻為什麼只加二？|轉交者將狀態從一增加至二。|主執行緒在第二階段才離開等待。|示範把第二階段的編號誤當加值，得到三十二。
+---
+% atomic thread
+:: 原始資料和需要加上的數值都在執行緒啟動前就讀好，中間人只接觸原子狀態。
+int payload = 0;
+std::atomic<int> phase{0};
+std::thread source([&] {
+    payload = value;
+    phase.store(1,std::memory_order_release);
+    phase.notify_all();
+});
+std::thread relay([&] {
+    phase.wait(0,std::memory_order_relaxed);
+    phase.fetch_add(1,std::memory_order_relaxed);
+    phase.notify_all();
+});
+int seen = phase.load(std::memory_order_acquire);
+while (seen != 2) {
+    phase.wait(seen,std::memory_order_relaxed);
+    seen = phase.load(std::memory_order_acquire); #> 等待只是避免空轉，每次醒來重新以 acquire 檢查，直到確定讀到了二。
+}
+>>>
+int result = payload + seen;
+===
+int result = payload + bonus;
+<<<
+source.join(); relay.join(); @ payload seen bonus result #> 實際讀取發生在兩次 join 之前，必須能從前面的取得操作證明安全。
+= result << ' ' << seen #> 把資料結果和協定階段分成兩欄，有助分辨計算錯誤和交接錯誤。
+
+@@ CE26D|設計有回執的單槽字元信箱|word|要傳遞的一段不含空白的英數字元|awaitv order races|C17D
+單次發布改成一連串字元後，寫方不能把讀者尚未取走的字覆蓋掉。替每次接收增加一條反向的同步路徑，讓同一格可安全重用。
+回執協定|傳送者發布滿槽，接收者複製後再發布空槽。兩個方向都需要先行關係，分別保證先寫後讀、先讀後覆寫。
+完整一趟|初始滿槽旗標為 false。寫者等它離開 true 才可寫入並發布 true。讀者等它離開 false，讀完就發布 false。兩邊同時都只可能有一個角色，收到回執之前寫者不能繼續。
+為何這裡能重用布林值|一般等待可能錯過短暫變化。本題要讓旗標恢復原值，必須由目前正在等待的這個角色完成下一次轉換，所以另一邊無法自行繞完一圈。雙方也事先知道要交換幾個字元。
+別把讀者的清空旗標移到複製前，也別把寫者的等空拿掉。這些更動會破壞同一欄位的交接，無法只靠讀幾次輸出來證明安全。
+哪個事件授權下一輪覆寫普通字元？|讀方複製完，發布空槽，寫方取得它|寫方上次已經通知過|讀方執行緒已建立|反向同步從讀者完成複製開始。寫者確認回執之後，下一筆才不會和先前的讀取重疊。
+修正讀者保存字元的順序，保留每次回執。輸出實收長度與原序字串，重複字元也不能省略。|新來的字元應放到已接收內容的末尾。|槽的同步正確只能確保字元交付順序。組裝結果時還需要依序附加，不能讓後來的字元跑到前面。
+ABC2|4 2CBA|4 ABC2|aaa|3 aaa|3 aaa|K9|2 9K|2 K9|abca1|5 abca1|同一個字母分別出現在第一格和第四格，每輪都需要自己的回執。第一個位置的字元不能被移到結尾。
+為何示範收到四筆，第二欄卻成了 2CBA？|傳送者由左到右逐字交接。|讀者先收到 A，下一筆 B 卻插到它前面。|接下來兩筆繼續插在前端，四筆齊全但順序顛倒。
+交付使用同一個普通字元儲存格的傳送與接收程式，所有字元依序傳回。|在紙上標出第 i 輪寫入、讀取、第 i 加一輪寫入之間的兩組發布與取得關係。|讓長度未知的傳送也能結束，設計空、滿與結束三種狀態。傳送最後一字後等回執才發布結束，測試空訊息、單字元及連續兩百筆交接。
+---
+% atomic thread
+:: 每個輸入位元組都要完成一次雙向握手。限制英數字元便於直接查看交換順序。
+char slot{};
+std::atomic<bool> full{false};
+std::string received;
+received.reserve(word.size());
+std::thread reader([&] {
+    for (std::size_t i = 0; i < word.size(); ++i) {
+        full.wait(false,std::memory_order_acquire);
+>>>
+        received.insert(received.begin(),slot);
+===
+        received.push_back(slot);
+<<<
+        full.store(false,std::memory_order_release);
+        full.notify_one();
+    }
+});
+for (char c : word) {
+    full.wait(true,std::memory_order_acquire);
+    slot = c;
+    full.store(true,std::memory_order_release); #> 只有寫完後才發布滿槽。即使讀者此刻仍在處理前一筆，也無法同時讀寫 slot。
+    full.notify_one();
+}
+reader.join(); @ word received full.load() #> 讀者交付最後一筆後應已清空信箱，接下來核對內容與順序。
+= received.size() << ' ' << received #> 將長度和字串同時列出，區分遺失、重複和順序錯誤。
+
+@@ CE27A|把一份停止請求傳到所有訂閱者|n:0:20|對同一個來源呼叫 request_stop 的次數|stopc request|C15A
+程式有數個元件都可能要求取消。把停止要求交給同一個來源，分清楚誰第一次改變狀態，以及持有權杖的工作者看到了什麼。
+停止狀態|std::stop_source 和由它取得的 std::stop_token 指向同一份狀態。來源能提出停止，權杖用來觀察，成功要求後這份狀態不會重設回未停止。
+取得同一份狀態|先以 source.get_token() 取得觀察權杖，再複製給其他函式。新建另一個來源取得的權杖會訂閱另一份狀態，兩者名稱再相似也不會互通。
+分開計數|呼叫 request_stop 的次數是請求量，回傳 true 的次數才是第一次改變狀態的次數。即使第三次呼叫回傳 false，舊權杖仍然觀察得到已停止。
+要求停止不代表工作已加入、資源已釋放或函式立刻返回。接收方必須在自己安全的地方檢查權杖。
+兩個元件對同一來源先後要求停止，狀態共轉換幾次？|一次|兩次|每個權杖各一次|只有第一個成功的請求會改變狀態，其餘請求回傳 false，所有同源權杖仍能看到結果。
+讓 observer 訂閱控制來源，輸出狀態改變的次數和觀察到的停止旗標。|從控制者呼叫 get_token 即可。|建立新來源會失去聯繫。用同一個來源派發權杖，才可以先把觀察者交出去，稍後再提出請求。
+3|1 0|1 1|0|0 0|0 0|1|1 0|1 1|20|1 1|大量重複請求只改一次狀態，最後一個請求即使沒有改變狀態，觀察者仍然會讀到停止。
+為什麼三次請求之後示範一邊顯示一，另一邊顯示零？|控制來源最初沒有收到任何停止請求。|第一個請求成功改變狀態，另兩次只重複要求。|觀察者來自另一個來源，沒有收到這次要求。
+---
+% stop_token
+:: 重複要求同一件事，用兩欄表示第一次成功與最終可見的狀態。
+std::stop_source control;
+>>>
+std::stop_source other;
+auto observer = other.get_token();
+===
+auto observer = control.get_token();
+<<<
+int changes = 0;
+for (int i = 0; i < n; ++i)
+    if (control.request_stop()) ++changes;
+bool stopped = observer.stop_requested(); @ changes stopped control.stop_requested() #> 原始來源與權杖分開觀察，如果兩者不一致就先查權杖的來源。
+= changes << ' ' << stopped #> 輸出變更次數以及布林值，零次請求應保留初始狀態。
+
+@@ CE27B|回呼何時註冊、何時解除|early:0:1,late:0:1|第一個回呼在離開作用域前是否收到停止請求，以及是否另加一個晚到回呼|stcb request
+登記停止回呼時，如果取消已發生，函式還會執行嗎？用兩個具有不同生命週期的觀察者，把呼叫時間看清楚。
+停止回呼|std::stop_callback 把一段可呼叫的操作繫在權杖的停止狀態上。註冊物件仍存活時可收到請求，建立時若早已停止則會在註冊過程直接呼叫。
+作用域就是登記期間|先建立 A，在區塊內依 early 決定是否要求停止。離開區塊時 A 的註冊物件被銷毀。若直到外面才要求停止，就不會補叫已經移除的 A。
+晚到的 B|在來源確定停止之後，依 late 建立 B。它會在建構時立刻加上自己的標記。此處同一條執行緒分段註冊，沒有假設多個同時有效的回呼之間有固定先後。
+停止回呼可能在呼叫 request_stop 的執行緒上同步執行。若呼叫端持有回呼也要取得的互斥鎖，就可能把自己卡住。這裡只更新不會拋例外的布林值。
+在停止請求之後新建的回呼物件會怎麼做？|在建構過程呼叫對應函式|等下一次成功的停止請求|永遠忽略停止|該共享狀態已經停止，新回呼不需要等待不存在的第二次狀態轉換。
+修正 A 註冊物件的作用域，讓它只在區塊內接收早到的請求。印出 A 與 B 是否各自被叫到。|先讓 a 的存續期涵蓋 early 的判斷。|把請求放在註冊物件生命週期內，才會啟動 A。離開後才發出的請求只會影響尚有效或晚來註冊的回呼。
+1 1|0 1|1 1|0 1|0 1|0 1|1 0|0 0|1 0|0 0|0 0|請求雖然一定發生，這組既未在 A 存續期內發出，也沒有增加 B，因此不會留下任何回呼紀錄。
+示範明明選了 early 和 late，為何只有 B 收到通知？|第一個區塊結束時 A 已解除登記。|示範在區塊外才執行提早停止的判斷。|B 在已停止的狀態上登記，當場將自己的旗標設為真。
+---
+% stop_token
+:: 固定在單一執行緒操作，讓註冊與解除登記的時點可以逐句追蹤。
+std::stop_source src;
+auto token = src.get_token();
+bool calledA = false, calledB = false;
+{
+    std::stop_callback a(token,[&]() noexcept { calledA = true; });
+>>>
+}
+if (early) src.request_stop();
+===
+    if (early) src.request_stop();
+}
+<<<
+src.request_stop(); @ calledA calledB token.stop_requested() #> 第二次無條件要求停止，確保 B 建立時狀態一定已停止。
+if (late) {
+    std::stop_callback b(token,[&]() noexcept { calledB = true; });
+}
+= calledA << ' ' << calledB #> 每一欄都表示實際回呼發生過，權杖停止不等於所有曾經登記的回呼都執行過。
+
+@@ CE27C|等待任務時也能接受取消|ready:0:1,cancel:0:1|是否已有工作，以及是否先收到停止請求，兩者皆無時由提供者補入工作|cvstop stopc wait
+工作者睡在條件變數上時，單靠下一輪才檢查權杖可能等不到下一輪。改用接受停止權杖的等待，並約定有工作與停止同時發生時的優先順序。
+可中斷等待|std::condition_variable_any 的權杖多載會等待條件成立或收到停止要求。回傳值說明最後一次條件判斷的結果，停止要求和條件成立可能同時為真。
+安排可重播的案例|ready 與 cancel 分別設定初始狀態。只有兩者皆無才啟動補件執行緒，在鎖內設定有工作並通知。即使補件先到，條件式也能看見已就緒，不會永遠等下去。
+訂出挑選政策|本服務要求一旦停止就不再接新工作。等待回傳後持有鎖，在這個決策點同時檢查工作旗標與權杖。如果改做排空佇列的服務，優先順序就可能相反。
+把 wait 的布林結果直接當成取消與否，在兩個條件同時為真時會做錯決策。跨決策點的取消也不會自動撤回已開始執行的工作。
+工作已存在且權杖已停止，等待回傳 true 代表什麼？|條件式判斷有工作|一定沒有停止請求|執行緒已順利結束|等待只負責回報條件。是否在停止時仍取出已有工作，屬於服務自己必須定義的政策。
+採用停止優先。第一欄輸出條件結果，第二欄在可取件且未停止時印 TAKE，其餘印 STOP。|保留 available，另取權杖狀態判斷能否接受。|條件成立與接受任務是不同決策。保留第一欄才能看見兩個狀態共存時究竟是哪條規則生效。
+1 1|1 TAKE|1 STOP|0 1|0 STOP|0 STOP|0 0|1 TAKE|1 TAKE|1 0|1 TAKE|已有工作且尚未停止時毋須啟動補件者，條件第一次檢查就成立，取件決策也允許繼續。
+為何兩個旗標都為一時示範仍選擇 TAKE？|停止請求已經存在，工作也在佇列中。|條件式只回答有沒有工作，因此等待回傳真。|原始決策沒有再查停止狀態，直接允許接件。
+---
+% condition_variable stop_token mutex thread
+:: 初始狀態固定下來後才開始等待，只有兩個條件都不成立時需要補件者。
+std::mutex m;
+std::condition_variable_any cv;
+std::stop_source src;
+if (cancel) src.request_stop();
+auto token = src.get_token();
+bool hasJob = ready;
+std::thread provider;
+if (!ready && !cancel) provider = std::thread([&] {
+    { std::lock_guard lock(m); hasJob = true; }
+    cv.notify_one();
+});
+std::unique_lock lock(m);
+bool available = cv.wait(lock,token,[&]{ return hasJob; }); @ available token.stop_requested() #> 等待離開時已重新持有互斥鎖，同一時點讀取任務條件與權杖便能比較兩個訊號。
+>>>
+bool take = available;
+===
+bool take = available && !token.stop_requested();
+<<<
+lock.unlock();
+if (provider.joinable()) provider.join();
+= available << ' ' << (take ? "TAKE" : "STOP") #> 將底層的條件結果與上層的取件政策分開顯示，兩者可能不同。
+
+@@ CE27D|可在邊界停止的批次轉檔器|word,k:0:256|英數字元工作序列與完成幾筆後要求停止，超過長度表示不取消|jthread request stopc|CE26B
+替一個背景轉檔器加入取消按鈕。用明確的檢查點代替延遲幾毫秒再按停止，讓零筆、途中與剛好完成都可以重播。
+協作式取消|提出停止要求與安全地離開工作是分開的步驟。執行中的任務選擇何時檢查權杖，以及哪些輸出算已完成、哪些暫存內容應捨棄。
+把按鈕換成測試控制器|工作者抵達第 k 筆完成邊界時，透過 promise 通知主程式，接著等第二個 future。主程式先要求 jthread 停止，再開門讓工作者執行檢查。超出長度就完全不用這道門。
+提交的定義|每個字元只在檢查點通過後才附加到結果。剛好完成所有工作也可能收到請求，這時輸出仍是完整的。顯式 join 讓一般完成的路徑不會因 jthread 解構時自動要求停止而提早結束。
+若 k 大於工作量卻仍然等待通知，任何人都不會抵達那個檢查點。兩邊必須對會不會使用大門有相同判斷。
+k 為零時第一筆工作是否應該提交？|不提交，首次檢查就會看到停止|先交一筆才能取消|一定完成全部|零表示尚未開始第一個字元就提出停止。檢查點在提交之前，已完成的前綴長度因此為零。
+在發布每個新字元之前檢查停止權杖。輸出已提交量及前綴，空前綴用減號代表。|停止請求成立時直接跳出工作迴圈。|一旦收到要求，保留所有先前已完成的資料，下一筆尚未提交就不能再加入。同步大門讓這個邊界可以精確驗證。
+ABCDE 2|3 ABC|2 AB|cat 0|1 c|0 -|RUN 6|3 RUN|3 RUN|GO 2|2 GO|最後一筆已經提交才抵達檢查點，即使此刻要求停止，也不應把剛完成的第二個字移除。
+示範指定完成兩筆後停止，為什麼結果多了一個 C？|前兩筆 A 與 B 先正常提交。|主程式在工作者等待放行時成功要求停止。|示範先加入 C 才查到停止狀態，因此多提交一筆。
+交付能指定停止邊界的 jthread 工作器，回傳恰好已完成的前綴。|逐一測試零、長度減一、長度與超出長度，確認收到請求後仍會等待工作者離開。|改成每三個字元一筆不可分的工作，暫存到整筆完成才發布。加入批次失敗的回傳值，分別驗收完成、取消與失敗時保留下來的輸出。
+---
+% thread stop_token future
+:: 將每個字元視為一筆獨立工作，雙方以同一個長度判定檢查點能不能到達。
+int n = static_cast<int>(word.size());
+std::promise<void> arrived, resume;
+auto checkpoint = arrived.get_future();
+auto permission = resume.get_future();
+std::string output;
+output.reserve(n);
+std::jthread worker([&](std::stop_token token) {
+    for (int i = 0; i <= n; ++i) {
+        if (i == k) {
+            arrived.set_value();
+            permission.wait();
+        }
+        if (i == n) break;
+>>>
+        output.push_back(word[i]);
+        if (token.stop_requested()) break;
+===
+        if (token.stop_requested()) break;
+        output.push_back(word[i]);
+<<<
+    }
+});
+if (k <= n) {
+    checkpoint.wait();
+    worker.request_stop();
+    resume.set_value(); #> 先送出停止要求才解除大門，讓測試不依賴系統排程速度或猜測睡眠時間。
+}
+worker.join(); @ n k output.size() #> 完成會合後再看前綴長度，將它和指定的停止邊界以及總長度比較。
+= output.size() << ' ' << (output.empty() ? "-" : output) #> 即使進度為零也提供可見的符號，方便比對完全未提交的情況。
+
+@@ CE29A|按一次繼續，協程會走到哪裡|seed:0:100,n:0:8|初值與最多按幾次繼續|coro corov suspenda cohandle|CE06B C15A
+逐次執行同一個函式，局部狀態會留到下次。先從一條執行緒開始，用一個中途暫停點和一個結束暫停點畫出控制流程。
+協程框架|編譯器為協程保留恢復位置與跨暫停點仍需存在的狀態。外部可藉由 coroutine_handle 恢復執行，暫停本身不會自動建立背景執行緒。
+從哪裡開始看|先讀下方的 advance。初始掛起使用 suspend_always，因此呼叫 advance 只是先取得擁有控制代碼的 Step。第一次 resume 才執行加一，碰到 co_await 回到呼叫者。第二次從暫停點接續執行乘二。
+誰收拾框架|promise_type 描述這個協程如何開始、完成及回傳控制代碼。結束時再掛起，done 才能供外面判斷完成。Step 禁止複製並在解構時 destroy，初值變數在它被銷毀前一直有效。
+已經停在最後掛起點的協程不能再呼叫 resume。收到多次繼續指令時先檢查 done，提早離開也要釋放未完成的框架。
+初值五，建立這個協程後一次都沒恢復，值是多少？|五|六|十二|initial_suspend 選擇立刻掛起，advance 的函式本體還沒執行到加一。
+修正驅動迴圈，最多恢復 n 次，已完成就停止。印出最後數值及是否完成。|將最多一次的判斷改成帶有 done 檢查的迴圈。|每一次 resume 最遠只能執行到下一個真正的掛起點。需要第二次恢復才能乘二並到達最後掛起點。
+5 2|6 0|12 1|7 0|7 0|7 0|2 1|3 0|3 0|0 8|2 1|雖然要求八次，第二次就已到達最後掛起點。後面六次不會再碰控制代碼，值保持為二。
+給初值五和兩次機會，示範為何還停在六？|呼叫 advance 先停在初始掛起點。|示範只進一次 if，從五增加成六。|協程停在中間的 co_await，乘二仍未執行。
+---
+% coroutine exception
+struct Step {
+    struct promise_type;
+    using Handle = std::coroutine_handle<promise_type>;
+    struct promise_type {
+        Step get_return_object() { return Step(Handle::from_promise(*this)); }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { std::terminate(); }
+    };
+    Handle h;
+    explicit Step(Handle p) : h(p) {}
+    Step(const Step&) = delete;
+    Step& operator=(const Step&) = delete;
+    ~Step() { h.destroy(); }
+};
+Step advance(int& value) {
+    ++value;
+    co_await std::suspend_always{};
+    value *= 2;
+}
+:: 值在呼叫端持有，直到下方的協程控制物件被銷毀前都不會離開作用域。
+int value = seed;
+auto task = advance(value);
+>>>
+if (n > 0 && !task.h.done()) task.h.resume();
+===
+for (int i = 0; i < n && !task.h.done(); ++i) task.h.resume();
+<<<
+bool finished = task.h.done(); @ seed n value finished #> 比較數值與完成旗標，抵達中途暫停點和真正完成會得到不同的組合。
+= value << ' ' << finished #> 初始、暫停、結束是同一個框架的三種位置，結果同時列出資料與控制狀態。
+
+@@ CE29B|用 co_yield 一次交出一個平方數|n:0:200|要依序產生從一到多少的平方數|coro cohandle resumeh
+想逐項處理一長串數字，又不需要一次存完整串。實作只保存當前項目的產生器，特別檢查最後一次恢復究竟有沒有產生值。
+讓值掛起|co_yield 透過 promise_type 的 yield_value 交出一筆資料，再依其回傳的等待物件決定是否掛起。本例把當前平方存進 current，立刻將控制權交回呼叫者。
+生產和消費分開|squares 只知道怎麼依序算平方。外層迴圈負責恢復，確認有新值後立刻更新總和與筆數。即使處理很多筆，這個版本也只有一個 current 槽，不必建立長度為 n 的陣列。
+最後一趟沒有新值|例如 n 等於二，前兩次分別停在一與四，第三次才跑出迴圈，進入 final_suspend。此時 current 仍是四，若當成新項目讀一次就會重複計數。
+不能只在 resume 之前查 done。結束恢復之前協程本來就還沒完成，必須在恢復後分清楚這一趟是交值還是已經走到結尾。
+產生三個數並確認自然結束，會呼叫幾次 resume？|四次|三次|兩次|三次用來分別取得一、四、九。還要再恢復一次，才會跑過迴圈終點並停在最後掛起點。
+在讀 current 前判斷這一趟是否已結束，只統計確實交出的項目。印筆數與平方和。|在 resume 後、增加筆數之前補一個離開條件。|最後一次恢復不保證會經過 yield_value。以掛起位置決定有沒有新值，才能正確處理空序列與最後一筆。
+2|3 9|2 5|0|1 0|0 0|3|4 23|3 14|1|1 1|第一次恢復交出一，第二次只結束。即使舊值仍保留在框架裡，也不能再把它加到總和。
+產生一和四時，為何示範加成了九？|前兩趟的和為一加四等於五。|下一趟走到結尾，沒有寫入新的 current。|示範仍讀出留在欄位的四，因此得到九和三筆。
+---
+% coroutine exception
+struct Numbers {
+    struct promise_type;
+    using Handle = std::coroutine_handle<promise_type>;
+    struct promise_type {
+        int current = 0;
+        std::suspend_always yield_value(int v) noexcept {
+            current = v;
+            return {};
+        }
+        Numbers get_return_object() { return Numbers(Handle::from_promise(*this)); }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { std::terminate(); }
+    };
+    Handle h;
+    explicit Numbers(Handle p) : h(p) {}
+    Numbers(const Numbers&) = delete;
+    Numbers& operator=(const Numbers&) = delete;
+    ~Numbers() { h.destroy(); }
+};
+Numbers squares(int limit) {
+    for (int i = 1; i <= limit; ++i) co_yield i*i;
+}
+:: 允許零筆，這會直接測出沒有任何 yield 的那一趟被如何處理。
+auto seq = squares(n);
+int count = 0, total = 0;
+while (!seq.h.done()) {
+    seq.h.resume();
+>>>
+    ++count;
+===
+    if (seq.h.done()) break;
+    ++count;
+<<<
+    total += seq.h.promise().current;
+}
+bool complete = seq.h.done(); @ complete count total #> 此時協程已經完成但框架仍由 seq 擁有，可以安全觀察完成狀態。
+= count << ' ' << (complete ? total : -1) #> 筆數能看出是否重複消費，平方和能看出重複的是哪一項。
+
+@@ CE29C|讓暫停後發生的錯誤回到呼叫者|a:0:999,b:0:99|非負被除數和除數，零除數用來測試錯誤路徑|coro currex destroyh exc|CE08C
+協程在第二次被恢復後才發現輸入不合法。透過 promise 保存錯誤，讓呼叫端在確認完成後選擇如何呈現，並保證不會真的執行除以零。
+協程例外通道|離開協程本體而未被捕捉的例外會由 promise 的 unhandled_exception 處理。這裡用 std::exception_ptr 保留它，讓擁有者稍後重新拋出並分類。
+錯誤在何時出現|初始恢復只走到第一個 co_await。再按一次才檢查除數，若為零先拋出 domain_error。由於處理器把目前的例外存起來，驅動端會走回一般的完成檢查。
+成功和失敗都能完成|done 告訴你不該再恢復，無法區分是成功返回還是錯誤中止。完成後先看例外指標，只有成功時才採用結果欄。合法的商也可能是零，不適合拿它當錯誤記號。
+不能把空的 exception_ptr 傳入 rethrow_exception。若框架先被銷毀，也不能再經由舊的控制代碼去取它的 promise。
+為什麼結果為零不足以判定失敗？|小於除數的非負整數相除也可能得零|協程不能算出零|done 必定等於失敗|例如二除以五的整數商是零，只有檢查保存的錯誤通道才能與零除數區分。
+在協程完成之後保留例外分類，將零除數印成 DOMAIN，其他情況印出商。|先查 p.error，再於 try 區塊重拋，由對應型別接住。|失敗時結果欄只有預設值。由未處理例外留下的指標帶回失敗原因，外層就能分辨成功的零和沒有算出的值。
+8 0|0|DOMAIN|2 5|0|0|9 2|4|4|0 0|DOMAIN|被除數為零也不能讓零除數成為合法輸入。先在協程內拒絕，完成後仍從錯誤通道交付結果。
+為什麼示範八除以零得到一個看似合法的零？|協程先在做除法之前拋出例外。|promise 保留錯誤，結果欄沒有被寫入。|呼叫端忽略錯誤指標，把預設值零轉成字串。
+---
+% coroutine exception stdexcept
+struct Quotient {
+    struct promise_type;
+    using Handle = std::coroutine_handle<promise_type>;
+    struct promise_type {
+        int value = 0;
+        std::exception_ptr error;
+        std::suspend_never yield_value(int v) { value = v; return {}; }
+        Quotient get_return_object() { return Quotient(Handle::from_promise(*this)); }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { error = std::current_exception(); }
+    };
+    Handle h;
+    explicit Quotient(Handle p) : h(p) {}
+    Quotient(const Quotient&) = delete;
+    Quotient& operator=(const Quotient&) = delete;
+    ~Quotient() { h.destroy(); }
+};
+Quotient divide(int a, int b) {
+    co_await std::suspend_always{};
+    if (b == 0) throw std::domain_error("zero");
+    co_yield a/b;
+}
+:: 除數可以為零，但範例在除法之前先分流，任何測資都不會真的做整數除以零。
+auto job = divide(a,b);
+while (!job.h.done()) job.h.resume();
+auto& p = job.h.promise(); #> yield_value 使用 suspend_never，成功時填好值會繼續前進到最後掛起點。
+std::string answer;
+>>>
+answer = std::to_string(p.value);
+===
+try {
+    if (p.error) std::rethrow_exception(p.error);
+    answer = std::to_string(p.value);
+} catch (const std::domain_error&) {
+    answer = "DOMAIN";
+}
+<<<
+if (!job.h.done()) return 2; @ static_cast<bool>(p.error) p.value answer #> 先比對失敗旗標和原始值欄，就能看見失敗與合法零的相同處與差異。
+= answer #> 這裡保留成功時的整數商，失敗時應使用經過分類的訊息。
+
+@@ CE29D|為兩份逐字工作設計輪班排程器|a,b|兩個不含空白的待輸出字串|resumeh destroyh coro|CE06D
+讓兩個小任務共用一條執行緒。每次被排到的任務最多輸出一個字元，就把控制權交還給排程器，較短的工作結束後另一份仍可繼續。
+協作式排程|排程器只在任務主動掛起或結束時重新取得控制。公平性依賴任務願意在合理時間內暫停，普通的長迴圈不會因為包進協程就自動被切開。
+設計單次工作量|每個 Writer 把自己的字串按值保留在框架中，寫一個字就 co_await。共享輸出由主程式持有，兩個 Writer 生命期都在它之內，始終只有一個任務在改它。
+輪班與退休|每回合先檢查左邊能否恢復，再檢查右邊。某一邊的最後一次恢復可能沒有輸出，只是到達最終暫停。下輪跳過已完成的那邊，直到兩者都結束才釋放框架。
+把 while 寫成雙方都未完成，短工作一結束就會丟下長工作剩餘部分。反過來無條件恢復兩者，又可能重新進入已完成的協程。
+當第一份工作已完成、第二份尚未完成，下一輪應該怎麼做？|只恢復第二份|兩份全部重啟|立即停止|完成的控制代碼不能再次恢復，另外一份仍有自己的進度，應繼續接受輪班。
+把左邊做完才做右邊的策略改成逐回合輪班。每輪從左開始，有剩餘字元的工作可以單獨繼續。|用外層迴圈判斷還有任一工作未完成，各自用 if 恢復一次。|輪班的單位是一次恢復。任務在每個字元後主動暫停，依序恢復就能得到可重現的交織結果。
+ABC xy|ABCxy|AxByC|M 123|M123|M123|ab XYZ|abXYZ|aXbYZ|42 zzz|4z2zz|第一、二輪各輸出一對字元，左邊完成以後只剩右邊最後一個 z，兩邊最終都必須被正確收尾。
+示範的 ABC 與 xy 為何沒有交錯？|每個 Writer 確實在單一字元後掛起。|第一個 while 立刻又恢復同一份工作直到完成。|右邊的 Writer 到第二個迴圈才終於第一次開始。
+交付兩個協程共用單執行緒的輪班排程器，兩組原始字元各自保持順序。|替每次恢復記下任務、是否有輸出與是否完成，解釋為何恢復次數多於字元數。|擴為多個任務的就緒佇列，每次只把仍可恢復的控制代碼放回尾端。以單一擁有者管理框架，加入取消指定任務和提早退出時仍會釋放的測試。
+---
+% coroutine exception
+struct Writer {
+    struct promise_type;
+    using Handle = std::coroutine_handle<promise_type>;
+    struct promise_type {
+        Writer get_return_object() { return Writer(Handle::from_promise(*this)); }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { std::terminate(); }
+    };
+    Handle h;
+    explicit Writer(Handle p) : h(p) {}
+    Writer(const Writer&) = delete;
+    Writer& operator=(const Writer&) = delete;
+    ~Writer() { h.destroy(); }
+};
+Writer write_chars(std::string text, std::string& log) {
+    for (char c : text) {
+        log.push_back(c);
+        co_await std::suspend_always{};
+    }
+}
+:: 兩個框架各自保存進度與輸入，只有結果字串借用自外部，並在最後才銷毀。
+std::string log;
+log.reserve(a.size()+b.size());
+auto left = write_chars(a,log);
+auto right = write_chars(b,log);
+>>>
+while (!left.h.done()) left.h.resume();
+while (!right.h.done()) right.h.resume();
+===
+while (!left.h.done() || !right.h.done()) {
+    if (!left.h.done()) left.h.resume();
+    if (!right.h.done()) right.h.resume();
+}
+<<<
+if (log.size() != a.size()+b.size()) return 2; @ log left.h.done() right.h.done() #> 交織方式可以改變，兩份輸入的總字元數和兩個完成旗標都必須維持正確。
+= log #> 用可辨認左右來源的字串檢查輪班，比只計算輸出長度更容易發現排程錯誤。
+
+@@ CE28A|用三格陣列實作有界環狀佇列|ops|英文字母代表入列，減號代表取出，滿時拒收，空時略過取出|array sema|C03B C17C
+只有三個儲存格，工作卻會不斷進出。先用一條執行緒學會重用已騰出的空間，再把這個資料結構交給同步工具。
+環狀緩衝區|用固定長度陣列儲存先進先出的資料，透過讀取起點與有效長度描述目前內容。走到陣列尾端時用取餘數回到開頭。
+為長度留一個欄位|讀寫位置相同可能表示全空，也可能表示全滿。用 used 保存有效筆數，零代表空，三代表滿。因此三個儲存格都能用，不用犧牲一格來區分狀態。
+算下一個尾端|讀取位置 head 為一、已用兩格時，內容依次在一和二。下一格是 (1 加 2) 除以三的餘數零。若只把 used 當成尾端，就會覆蓋第二格仍待讀的資料。
+只要有取出操作，陣列開頭就不一定是最舊資料。逐一列印底層三格也無法還原真正的 FIFO 順序。
+當 head 等於二、used 等於一，下一筆應寫到哪格？|零|一|二|第二號位置已經保存最舊資料，下一格繞回零，不能再用已占用的第二格。
+修正尾端位置，印出已取出的字串、最後佇列長度與拒收數。沒有取出時用減號。|將 head 也納入取餘數之前的加法。|寫入點應在所有有效元素的後面。以 head 加長度才能在取走部分內容後重用正確的儲存格。
+ABC-D---|ABDA 0 0|ABCD 0 0|ABCZ|- 3 1|- 3 1|AB--|AB 0 0|AB 0 0|-XYZ-Q---|XYZQ 0 0|開頭的空取出要忽略。之後先取走 X 便騰出零號位置，Q 在那裡排到 Y 和 Z 的後面。
+示範對 ABC-D--- 會如何處理第四個字母？|前三個字母填滿陣列，取出 A 後剩兩格使用中。|錯誤的尾端直接採用二，因此把 C 蓋成 D。|下一輪依序讀一、二、零號，最後一格還是舊的 A。
+---
+% array
+:: 每筆命令只做一次入列或取出，滿時不覆寫，空時不讀取無效位置。
+std::array<char,3> slot{};
+std::string out;
+int head = 0, used = 0, rejected = 0;
+for (char op : ops) {
+    if (op == '-') {
+        if (!used) continue;
+        out += slot[head];
+        head = (head+1)%3;
+        --used;
+    } else if (used == 3) ++rejected;
+    else {
+>>>
+        int tail = used;
+===
+        int tail = (head+used)%3;
+<<<
+        slot[tail] = op;
+        ++used;
+    }
+}
+if (out.empty()) out = "-"; @ head used rejected out #> 將讀取位置、剩餘筆數和取出紀錄一起追蹤，繞回時特別檢查舊值是否被誤讀。
+= out << ' ' << used << ' ' << rejected #> 一個成功的取出只改剩餘筆數，拒收只記錄滿載時的新工作。
+
+@@ CE28B|從空位和成品許可推算背壓|capacity:1:15,ops|容量及操作字串，P 放入一筆、C 取出一筆，其他字元略過|sema cv
+生產速度高於消費速度時，下一個生產者應等哪個訊號？先用不會阻塞的事件模型，看清楚等待發生的位置。
+背壓|下游尚未騰出容量時，上游必須放慢或暫停提交。本題把一個容量拆成空位許可和成品許可，用兩種數量表達何時能推進。
+一筆要移交一張許可|生產開始先取得空位，放好資料後釋出成品。消費方向相反，先取得成品，取走後才交還空位。模型每個字元一次完成整筆，所以每步結束兩種許可之和等於容量。
+怎麼表達等待|若指令所需許可為零，這個觀察器只記下這次會等待，不改狀態也不自動重試。後續字元仍可表示其他執行者的操作。實際阻塞版本要讓別的執行者有機會釋出所需許可。
+正在寫或正在讀的真實執行緒可能已拿走一張許可，尚未交到另一邊。兩種可用數量加起來的瞬時值不一定等於容量。
+生產者面對已滿的緩衝區，該等待什麼？|消費者歸還一個空位|更多成品|直接增大已用數量|容量由空位許可限制，只有真正取走一個成品才騰出可再使用的位置。
+在成功消費時交還一個空位。輸出空位、成品、因缺少許可而無法進行的指令數。|和成功生產的兩個更新對稱操作。|每一筆消費既會移除一個成品，也會騰出一個位置。若只做前者，連續運行後系統會錯以為已沒有空間。
+1 PCP|0 0 1|0 1 0|2 PPP|0 2 1|0 2 1|3 CCP|2 1 2|2 1 2|2 PPCCP|1 1 0|先把兩格填滿再逐一騰空，最後仍應能送入新工作。結束時一格空位加一件成品正好符合容量。
+容量一時示範跑完 PCP，為什麼最後的 P 無法進入？|第一次生產已用掉唯一空位。|消費時成品數歸零，空位卻沒有一起增加。|最後一次提交找不到許可，於是等待次數加一。
+---
+:: 一個字元代表一次完整嘗試，觀察時沒有其他操作進行到一半。
+int room = capacity, items = 0, blocked = 0;
+for (char op : ops) {
+    if (op == 'P') {
+        if (!room) { ++blocked; continue; }
+        --room; ++items;
+    } else if (op == 'C') {
+        if (!items) { ++blocked; continue; }
+>>>
+        --items;
+===
+        --items;
+        ++room;
+<<<
+    }
+}
+if (room < 0 || items < 0) return 2; @ capacity room+items room items blocked #> 每個完整指令後都應能找回所有許可。計算總數可以發現只更新了一邊的錯誤。
+= room << ' ' << items << ' ' << blocked #> 先列剩餘空間，再列成品與暫時無法進行的指令，三者代表不同意義。
+
+@@ CE28C|以兩個訊號量搬運字元串流|word|不含空白的英數字元串|sema order spawn|CE26D
+把紙上的兩種許可變成真正的計數訊號量。利用單一生產者和單一消費者的限制，讓兩格陣列不用額外共享讀寫索引。
+單生產者單消費者|只有一條執行緒決定寫入次序，另一條決定讀出次序。兩者的本地索引都從零遞增，依序走過相同位置，靠許可限制兩者的進度差。
+寫完才通知|空位起始兩張，成品起始零張。寫者拿到空位後存入字元，再 release 成品。讀者 acquire 成品後才複製對應位置，複製完成才 release 空位。這兩次移交也提供必要的同步。
+跨過兩格|編號零與二共用第一格。若讀者還沒用完第一格，寫者最多只能繼續填好第二格。第三次 acquire 空位要等讀者完成最早一筆，才可安全重用第一格。
+這個推理仰賴單一生產者和單一消費者的順序。加入第二個生產者卻仍讓它從索引零開始，並不能只靠訊號量分配到不同格。
+在哪一刻才能交還空位許可？|讀者已完成該格的複製|讀者即將取得成品之前|生產者剛開始寫入時|歸還空位就允許後續的寫入。必須先完成原來的讀取，避免兩者同時碰同一格。
+修正來源選擇使輸出保持原序，保留兩種許可的數量、槽索引以及交還時機。|要改的是來源字串的索引，不應改變兩邊約定的槽次序。|寫者與讀者都用相同餘數走訪槽，資料本身應從頭到尾送入。只在一邊調整槽號可能造成未同步的讀寫。
+a1b2c|c2b1a|a1b2c|S|S|S|ABC|CBA|ABC|xYYz|xYYz|四筆工作恰好讓兩格各重用一次。中間字母相同，仍應以第一筆和最後一筆驗證來源方向。
+為何範例搬完五筆，最早（左側）出現的卻是 c？|消費者等待第一格被標為可讀才動作。|第一格的內容來自來源字串最後一個索引。|接著每一筆都逆向選取，所以整串被顛倒。
+---
+% semaphore thread array cstddef
+:: 事先約定要取的總長度，這裡專注於搬運和容量控制，下一堂再處理未知長度的關閉。
+std::counting_semaphore<2> empty(2), ready(0);
+std::array<char,2> slot{};
+std::string out(word.size(),'?');
+std::thread consumer([&] {
+    for (std::size_t r = 0; r < out.size(); ++r) {
+        ready.acquire();
+        out[r] = slot[r%2];
+        empty.release();
+    }
+});
+for (std::size_t w = 0; w < word.size(); ++w) {
+    empty.acquire();
+>>>
+    slot[w%2] = word[word.size()-1-w];
+===
+    slot[w%2] = word[w];
+<<<
+    ready.release(); #> 成品許可只能在對應的資料寫好之後交出，讀者依序領用這些許可。
+}
+consumer.join(); @ word out out.size() #> 固定容量只有兩格，完成後卻應能保留整段依序搬出的長字串。
+= out #> 只驗證實際消費者收集的內容，讀取槽陣列本身只能看到最後兩次寫入。
+
+@@ CE28D|可排空的限量工作通道|limit:1:8,word|佇列上限與字元工作串，零到九為有效工作|cv wait ulock|C17C
+處理一條長度由提供者決定的工作串。容量用來限制待處理資料，關閉代表後續不再有新資料，兩者都不能用某個有效資料值充當訊號。
+關閉與排空|通道關閉後不再接受新工作，但已成功入列的資料仍屬於消費者。只有關閉且沒有待取項目，消費執行緒才能正常結束。
+把等待分成兩個方向|提供者只等有空位，接收者等有資料或已關閉。每成功移除一筆就通知空位，每成功放入一筆就通知資料。這個版本只有提供者能決定關閉，且在所有放入都結束後才關。
+獨立表示資料與控制|工作字元零也要被處理。如果錯把它當成無效值，就算所有鎖和通知都正確，報表仍會少一筆。用處理筆數和各位數總和兩個欄位驗收，才能看見這種遺漏。
+消費者若自行取消卻沒有通知正在等空位的提供者，仍可能讓程式停住。要擴充成雙方都能中止，必須在兩邊的等待條件都加入關閉並喚醒。
+為何只看最後的數字總和，無法驗證所有工作都完成？|遺漏值為零的工作不影響總和|有鎖就必定正確|零不占佇列容量|每個零也是一次合法工作，必須獨立記錄是否被處理。只核對總量會掩蓋漏件。
+修正消費端，令零也算一筆，只略過非數字。印出成功處理的筆數及各位數總和，不能更動關閉條件。|調整字元範圍的下界，控制訊號維持獨立。|資料有沒有價值和是否到達串流終點是兩個判斷。零對總和沒有影響，仍應增加成功處理筆數。
+1 2030|2 5|4 5|3 81|2 9|2 9|2 0x0|0 0|2 0|8 90x10|4 10|容量足以容納整筆輸入時也要逐筆取出。字母被略過，兩個零都算工作，九加一為十。
+容量只有一的 2030 為何示範報成兩筆五分？|四個字元都會輪流取得一個空位。|兩個零也被取出，卻被錯誤的字元條件排除。|只有二與三計入報表，總和碰巧仍然正確。
+交付有容量上限、可關閉並排空的工作通道，支援長度未知和零值資料。|測試容量一與大於工作量的兩種極端，逐一比對接受數、取出數、有效筆數及總和。|增加由接收端發起的停止操作，讓等待空位的傳送者也能醒來並回報拒絕。使用確定的同步檢查點重現滿載中止，核對已接受與已拒絕的項目清單。
+---
+% queue mutex condition_variable thread
+:: 所有字元都會通過通道，取出後才做分類。讓消費者只靠通道判斷何時結束。
+std::queue<char> q;
+std::condition_variable data, space;
+std::mutex m;
+bool closed = false;
+int count = 0, sum = 0;
+std::thread reader([&] {
+    for (;;) {
+        std::unique_lock lock(m);
+        data.wait(lock,[&]{ return !q.empty() || closed; });
+        if (q.empty()) break;
+        char c = q.front();
+        q.pop();
+        lock.unlock();
+        space.notify_one();
+>>>
+        if (c > '0' && c <= '9') { ++count; sum += c-'0'; }
+===
+        if (c >= '0' && c <= '9') { ++count; sum += c-'0'; }
+<<<
+    }
+});
+for (char c : word) {
+    std::unique_lock lock(m);
+    space.wait(lock,[&]{ return static_cast<int>(q.size()) < limit; });
+    q.push(c);
+    lock.unlock();
+    data.notify_one();
+}
+{ std::lock_guard lock(m); closed = true; }
+data.notify_all(); #> 即使所有資料恰好都被取走，讀者也要有機會醒來觀察已關閉並結束。
+reader.join(); @ closed q.size() count sum #> 會合後先核對通道確實排空，再比較筆數與總和，找出分類遺漏。
+= count << ' ' << sum #> 顯示有效工作數和資料內容的總量，讓零值工作也有獨立的驗收依據。
+
+@@ CE30A|用四個事件重播漏加一次的原因|order|A 和 B 各出現兩次，第一次讀取、第二次寫回，其他排列視為無效|atomic order tsan|C16C C06C
+兩個工作者各打算替計數器加一，最終卻只加了一次。先把每個更新拆成兩步，固定事件順序，讓你能逐步追蹤重疊的更新。
+事件重播|把各工作者執行的步驟寫成序列，以固定次序在模型中推進。它可以重現指定步驟交錯造成的結果，模型外的行為仍要另外驗證。
+為每個工作者記錄私有快照|初始值為零。某個字母第一次出現代表將共享值複製到該工作者的快照。第二次出現代表把它原本讀到的值加一再寫回。兩人的快照彼此獨立。
+比較兩種交錯|AABB 會先由 A 寫回一，B 隨後讀到一，再寫回二。ABAB 則兩人皆先讀零，各自寫回一。即使真實程式用分開的原子 load 和 store，這種更新遺失仍可能發生。
+這是單執行緒的事件模型，沒有讓兩條執行緒不安全地存取普通整數。偵測資料競爭與檢驗「總數要加二」是兩個獨立的問題。
+ABBA 中，最後寫入的 A 使用哪個讀值？|它在第一步讀到的零|B 稍後寫入的一|兩次讀值的平均|模型的第二步使用自己先前保存的快照，不會自動再讀一次目前共用的數字。
+依照舊快照模擬第二步寫回，輸出最終值。無效的四步排列印 INVALID。|第一次出現的事件已把讀值存進 snap。|直接對目前值加一，等於把整次更新做成不可分割的步驟，無法重現讀取與寫回之間插入其他事件的情形。
+ABAB|2|1|AABB|2|2|ABAA|INVALID|INVALID|BAAB|1|最後的 B 即使在 A 寫回後才動作，也要使用最開始記下的零。最後兩個更新都寫入一。
+ABAB 為何在示範中得到二，沒有重現遺失更新？|兩個讀動作的確都保存了零。|第一個寫回直接將當前值增加為一。|最後一次又讀目前值增加為二，兩份快照都沒有被採用。
+---
+% algorithm
+:: 先驗證 A 和 B 的事件數，排除某一邊少了一步或混入其他事件的錯誤紀錄。
+auto len = order.size(); @ len order #> 先確認事件數符合預期，格式無效時直接走拒絕路徑。
+if (len != 4 || std::count(order.begin(),order.end(),'A') != 2 ||
+    std::count(order.begin(),order.end(),'B') != 2) {
+    std::cout << "INVALID\n";
+    return 0;
+}
+int value = 0;
+int snap[2] = {-1,-1};
+for (char who : order) {
+    int id = who == 'A' ? 0 : 1; @ id value snap[0] snap[1] #> 每次動作前先讀兩份工作者自己的快照，負一表示該人還沒執行第一步。
+    if (snap[id] < 0) snap[id] = value;
+>>>
+    else ++value;
+===
+    else value = snap[id]+1;
+<<<
+}
+= value #> 這裡刻意重現拆開更新的結果，下一堂才會把真正的原子更新修好。
+
+@@ CE30B|用兩道會合點穩定重現更新遺失|initial:0:500,rounds:1:40|初始值及兩個工作者共同執行的輪數|barrier brwait atomic|C15D
+把上一堂的事件圖搬進真正的兩條執行緒。用會合點固定兩個讀都先發生，再讓兩邊寫回，重複幾輪都能得到相同的錯誤。
+階段屏障|std::barrier 等到該階段的指定參與者都抵達後，才會放行進到下一階段。相同物件可以在後續階段重複使用。
+第一道與第二道|第一道確保兩人都讀完本輪起始值，才允許寫入。第二道確保兩人都已寫完，下一輪才開始。原始數字本身是 atomic，所以兩次寫回都是合法操作，只是結果沒有達成規格。
+修復更新單位|用 fetch_add 把讀改寫變成一個原子操作，保留兩道屏障做相同的壓力測試。兩次加一會各自加入總數。屏障是這項測試的控制手段，修好後的單純原子累加不需要它來保護計數。
+有任一工作者在另一人還會到達屏障時提早 return，就可能永遠湊不滿兩人。請保持兩邊的輪數與參與次數一致。
+假如只把原來分開的 load 和 store 改用最強順序，可以避免同輪讀到一樣的值嗎？|不能，兩次讀仍可在兩次寫之前|一定可以|只有零才不行|較強的記憶體順序不會自動合併兩個分開的操作。屏障正好讓兩人都先完成讀取。
+改成原子加一，保留每輪兩次會合。印出實際值及依兩名工作者推算的預期值。|取代舊值加一再存回的步驟，第一道屏障可直接保留。|同一原子上的兩次讀改寫會按修改順序分別作用，兩個加一都能留下。驗收時仍須等兩個工作者結束。
+0 3|3 6|6 6|5 1|6 7|7 7|9 4|13 17|17 17|100 40|180 180|每輪兩人各加一，四十輪總共增加八十。即使將輪數拉長，也不應只得到一百四十。
+為何示範的兩名工作者總共做了六次更新，最後只有三？|每輪第一道會合使兩人拿到相同的舊值。|兩人接著把相同的新值寫入同一個原子。|第二道會合保證下一輪才繼續，三輪各只多出一。
+---
+% thread atomic barrier
+:: 兩個工作者一律執行相同輪數，初始值在建立執行緒前就已確定。
+std::atomic<int> total{initial};
+std::barrier phase(2);
+auto worker = [&] {
+    for (int r = 0; r < rounds; ++r) {
+>>>
+        int old = total.load();
+        phase.arrive_and_wait();
+        total.store(old+1);
+===
+        phase.arrive_and_wait();
+        total.fetch_add(1);
+<<<
+        phase.arrive_and_wait(); #> 避免某一邊先進入下一輪，固定每輪都在本輪的兩次更新之後才結束。
+    }
+};
+std::thread first(worker), second(worker);
+first.join(); second.join();
+int expected = initial+2*rounds; @ initial rounds total.load() expected #> 由工作規格獨立推出應有的數字，不能從程式實際完成值反過來當預期。
+= total.load() << ' ' << expected #> 前一欄是實際觀察，後一欄是事先約定。即使沒有資料競爭也需兩欄一致。
+
+@@ CE30C|檢查兩筆入列的順序能否解釋回傳值|firstEnd:1:99,secondStart:1:99,returned|A 在時刻零開始的完成時刻，B 的開始時刻，最後的取出值 A 或 B|lincheck wait
+兩個人同時提交工作，之後只取出第一件。若先啟動的 A 反而排在 B 後面，這次觀察一定違反先進先出嗎？
+線性化|若能替每個操作在呼叫與回應之間安排一個生效點，形成符合循序規格、也尊重已完成操作先後的順序，就能用那份循序歷史解釋這次觀察。
+先約定時間模型|佇列起初為空。A 從零到 firstEnd，B 從 secondStart 到一百。兩者都完成之後才取第一件。相同時刻的事件順序未知，當成可能重疊。A 若嚴格早於 B 開始前就完成，唯一候選就是 AB。
+重疊時要放寬候選|如果兩個區間相交，A 仍可先入列，也可能 B 先入列。取出的值必須符合至少一個候選，不能因為 A 比 B 先開始就斷定 A 一定先完成入列。
+通過只說這三次已知操作存在可行解釋。程式所有可能歷史是否都正確，需要更完整的規格與驗證，不能只靠一條成功的紀錄。
+A 在時刻六結束，B 在時刻四開始，之後取出 B 可以接受嗎？|可以，兩次入列有重疊區間|不可以，A 先開始|只有字母相同才可以|可以把 B 的生效點放在四與六之間，再讓 A 生效，兩者仍然落在各自的呼叫期間。
+加入第二個可能的次序。觀察值能符合任一合法順序時印 OK，否則印 FAIL。|當 B 開始不晚於 A 完成，就能多考慮 BA。|AB 總是候選。BA 只有在本題兩區間相交或時間無法嚴格區分時才允許，其他回傳字元一律不能通過。
+6 4 B|FAIL|OK|3 7 B|FAIL|FAIL|2 7 A|OK|OK|4 4 B|OK|此處時間戳相同沒有額外先後資訊，因此保留可重疊的可能性。若另有事件序號，就應優先依序號處理。
+示範看到 B 位於四到一百，為何還拒絕了先取 B？|它只保留最先啟動者先入列的次序。|A 從零開始，候選首項因此只有 A。|示範漏掉兩筆入列在四到六可以重疊的情況。
+---
+:: 時間都落在一到九十九之間，配合固定的零與一百，可確保兩個區間本身有效。
+bool ab = returned == "A"; @ firstEnd secondStart (secondStart<=firstEnd) #> 先觀察表示兩者能否交換順序的條件，再看允許的回傳集合。
+>>>
+bool accept = ab;
+===
+bool overlap = secondStart <= firstEnd;
+bool accept = ab || (overlap && returned == "B");
+<<<
+= (accept ? "OK" : "FAIL") #> 這是固定三個操作的簡化檢查器，較長歷史需要保留整個佇列的候選狀態。
+
+@@ CE30D|列舉兩次更新的所有六種交錯|initial:0:100,x:1:10,y:1:10|初始值及 A 與 B 各自打算增加的正整數|permut atomic tsan|C06D
+單跑一條成功的紀錄無法告訴你還有哪些步驟順序可使結果改變。為兩個固定工作者建立小型列舉器，輸出完整分母和第一個可重播反例。
+有界交錯列舉|在指定步驟數與順序限制下產生所有不同的合併序列。每人的內部順序維持固定，本題兩次讀和兩次寫只有六個不同的字母排列。
+建立獨立規格|不論交錯如何，兩筆完整加法理應得到 initial 加 x 加 y。每一條序列都重新初始化共享值與兩份讀取快照，不能沿用上一條排列的結果。
+記住第一個反例|從排好的 AABB 開始，用 next_permutation 產生不同排列。兩筆更新完全不重疊的 AABB 與 BBAA 應通過，其他四條會遺失其中一筆。保留下第一個失敗序列就能回到入門課逐事件重播。
+四個失敗排列占六種排列的比例並非實際機器發生錯誤的機率。排程器沒有承諾等機率選擇這些排列，模型也只考慮指定的原子步驟。
+為什麼不會有二十四個不同的字母序列？|相同工作者的兩次出現依次代表讀與寫|電腦最多只能執行六次|只有相鄰的同字母才合法|先選 A 占四格中的哪兩格，其他位置留給 B。每個工作者在自己的第一次出現時讀，第二次寫。
+修正排列起點，依序輸出測試總數、失敗總數、第一個失敗序列與規格要求的最終值。|下一排列只向字典序更大的方向推進。|起點必須是最小排列且本身也要測。do 迴圈先處理目前序列，之後才詢問有沒有下一條。
+0 1 1|1 0 - 2|6 4 ABAB 2|2 3 1|1 0 - 6|6 4 ABAB 6|5 2 8|1 0 - 15|6 4 ABAB 15|100 10 10|6 4 ABAB 120|即使兩個工作者的增量都為十，也要分別驗收兩筆。只留下其中一次時最終為一百一十，與正確值差十。
+初值零、雙方加一時，為何示範只跑一次還判成全部成功？|程式從整個排列集合中最大的 BBAA 開始。|這一條完整執行 B 後才執行 A，恰好得到二。|下一排列已不存在，迴圈立刻停止，其他五條都沒跑。
+交付可列舉六種交錯、計算總數與失敗數並保留第一個反例的測試器。|對每一條排列記錄兩份快照、實際寫入順序和最終值，與獨立的加法規格比對。|再加入以單次原子讀改寫為每人一步的模型，重算該模型自己的排列總數。用實際雙工作者屏障測試重播一條失敗與修復，將模型涵蓋和執行觀察分欄。
+---
+% algorithm
+int run(const std::string& order,int value,int x,int y) {
+    int saved[2]{};
+    bool read[2]{};
+    for (char c : order) {
+        int i = c == 'A' ? 0 : 1;
+        if (!read[i]) { saved[i] = value; read[i] = true; }
+        else value = saved[i]+(i == 0 ? x : y);
+    }
+    return value;
+}
+:: 兩個增量都大於零，避免遺失一次加零時無法從最終數字區分。
+int expected = initial+x+y;
+int count = 0, failed = 0;
+std::string first = "-";
+>>>
+std::string order = "BBAA";
+===
+std::string order = "AABB";
+<<<
+do {
+    int actual = run(order,initial,x,y); @ order expected actual #> 每次把全新的初值和兩個增量交給重播函式，逐條保留實測和獨立規格。
+    ++count;
+    if (actual != expected) {
+        if (!failed) first = order;
+        ++failed;
+    }
+} while (std::next_permutation(order.begin(),order.end()));
+= count << ' ' << failed << ' ' << first << ' ' << expected #> 無論有沒有失敗都列出分母，未跑的排列不能算作成功。
+
+@@ CR10|串接可取消的雙格串流處理器|work,cut:0:256|英數工作串與接受多少筆後要求停止，超過長度就正常做完|suspenda stopc wait brwait|CE26D CE27D CE29D CE28D CE30D
+把逐筆產生、限制在途量、停止接件和排空結果放進同一個處理器。目標是收到取消後，已接受的資料一筆不少，也不會多收下一筆。
+提交邊界|本服務把成功寫入通道當作接受一筆工作的時點。取消只阻止產生者繼續提交，已經放進通道的項目仍由接收者處理到結束。
+連上三個角色|Feed 協程逐字交付。主程式既是驅動器也是唯一生產者，拿到空位才把一字放進雙格佇列。消費執行緒在同一把鎖下取出，獨自寫入輸出。主程式在 join 後才能讀它的結果。
+把測試條件做成契約|本題特意在主程式已提交 cut 筆的確定時點要求停止，排除排程快慢造成的歧義。生產者先排除已停止，再恢復協程，也要先檢查它是否只走到了最後掛起點。結束時必須關閉通道並喚醒讀者。
+先進入佇列才檢查取消，會讓已接受資料比契約多一筆。反過來讓消費者看到權杖就離開，又可能讓已提交資料永遠滯留。
+停止發生時仍有兩筆已進入通道的工作，依本服務契約該怎麼辦？|不再收新工作，兩筆都要消費完|立即清空佇列丟棄工作|等待下一筆來才結束|停止只管制提交端。消費端的結束條件是通道關閉而且已無待取資料。
+修正停止檢查的位置，交付接受數、完成數及保持原序的工作前綴，無資料用減號。|不要在新一筆已入列以後才判斷權杖。|先確定仍允許交件，才讓協程前進。接收端繼續排空，最後的兩個數量與內容三者都要獨立比對。
+ABCDE 3|4 4 ABCD|3 3 ABC|ZIP 0|1 1 Z|0 0 -|OK 8|2 2 OK|2 2 OK|aa00 4|4 4 aa00|取消剛好落在最後一次成功提交之後，四個工作都必須交付。兩個重複的零也各算一筆。
+示範在三筆後要求停止，為何接收端仍交回 ABCD？|完成三筆後控制者提出停止。|該回合仍繼續讓協程交出 D，並把 D 放入佇列。|取消檢查來得太晚，接收者依照排空契約把 D 一起送出。
+完成雙格串流的提交、停止與排空，驗收結果恰好等於原工作串的指定前綴。|枚舉零到字串長度加一的停止位置，用循序版取前綴當基準。分別記錄接受、完成及實際字串。|讓外部控制者能在滿載時取消，明定和提交共用的判斷時點。加入可中斷的空位等待，使用會合點安排滿載、剛排空、自然結束三種時機，記錄每次交接並檢查沒有重複或漏件。
+---
+% coroutine exception queue mutex thread condition_variable stop_token
+struct Feed {
+    struct promise_type;
+    using Handle = std::coroutine_handle<promise_type>;
+    struct promise_type {
+        char value{};
+        std::suspend_always yield_value(char c) noexcept { value = c; return {}; }
+        Feed get_return_object() { return Feed(Handle::from_promise(*this)); }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { std::terminate(); }
+    };
+    Handle h;
+    explicit Feed(Handle p) : h(p) {}
+    Feed(const Feed&) = delete;
+    Feed& operator=(const Feed&) = delete;
+    ~Feed() { h.destroy(); }
+};
+Feed stream(std::string text) {
+    for (char ch : text) co_yield ch;
+}
+:: 這裡只由產生者模擬按下停止，接收者依靠通道是否關閉決定是否結束。
+auto feed = stream(work);
+std::stop_source source;
+auto token = source.get_token();
+std::mutex m;
+std::condition_variable cv;
+std::queue<char> q;
+bool closed = false;
+std::string out;
+out.reserve(work.size());
+std::thread sink([&] {
+    for (;;) {
+        std::unique_lock lock(m);
+        cv.wait(lock,[&]{ return closed || !q.empty(); });
+        if (q.empty()) return;
+        char c = q.front(); q.pop();
+        lock.unlock();
+        cv.notify_one();
+        out.push_back(c);
+    }
+});
+int sent = 0;
+while (!feed.h.done() && !token.stop_requested()) {
+    if (sent == cut) source.request_stop();
+>>>
+    feed.h.resume();
+===
+    if (token.stop_requested()) break;
+    feed.h.resume();
+<<<
+    if (feed.h.done()) break;
+    std::unique_lock lock(m);
+    cv.wait(lock,[&]{ return q.size() < 2; });
+    q.push(feed.h.promise().value);
+    ++sent;
+    lock.unlock();
+    cv.notify_one();
+    // 下一輪會重新檢查權杖。 #> 此時一筆工作已正式入列，等到下輪才查停止狀態就可能太晚。
+}
+{ std::lock_guard lock(m); closed = true; }
+cv.notify_all();
+sink.join(); @ cut sent out.size() q.size() token.stop_requested() #> 排空後再核對截止位置。即使接受數和完成數相同，仍可能兩者都超過契約。
+= sent << ' ' << out.size() << ' ' << (out.empty() ? "-" : out) #> 同時提供數量與順序證據，驗收能分辨過早停止、過晚停止和讀取錯序。

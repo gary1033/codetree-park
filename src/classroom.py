@@ -93,11 +93,21 @@ def attach_lessons(d):
             sections[key]['walks']=walks[key]
     d['lessons']=sections
     if d['track']=='python':
-        from coursebook import curriculum, note_name, INDEX, recorded_walks
-        from pathways import uri
-        d['coursebook']=curriculum(d)
-        d['courseIndex']=uri(INDEX)
-        d['courseWalks']=recorded_walks(d['coursebook'])
-        for unit in d['coursebook'].values():
-            unit['uri']=uri(note_name(unit))
+        import coursebook as graded
+    else:
+        import cpp_coursebook as graded
+    from pathways import uri
+    d['coursebook']=graded.curriculum(d)
+    if d['track']=='cpp':
+        from cpp_workshops import connection
+        from cpp_syntax import annotate
+        d['workshops'] = connection(d['coursebook'])
+        d['cppSyntax'] = annotate(d['coursebook'])
+        d['syntaxIndex'] = uri(graded.SYNTAX)
+    d['courseIndex']=uri(graded.INDEX)
+    d['courseLevels']=graded.LEVELS
+    d['courseWalks']=graded.recorded_walks(d['coursebook'])
+    for unit in d['coursebook'].values():
+        unit['uri']=uri(graded.note_name(unit))
+        unit.pop('watches',None)
     return d

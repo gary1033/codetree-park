@@ -1,0 +1,66 @@
+CE15A CE15B CE15C CE15D CR06|從 DLL 匯出不跨邊界分配記憶體的費用介面
+在 native/parcel-dll 使用 Windows 的 x64 Developer PowerShell、Ninja 與 CMake。建置期間產生共享函式庫與匯入程式庫，測試程式以目標名稱連結。Windows 版本會在建置輸出目錄產生 parcel.dll 和 quote.exe。
+閱讀 fee.h。生產端設定 PARCEL_BUILD 以匯出函式，客戶端則匯入。extern "C" 提供 C 語言連結規則。函式只使用規格約定的整數、大小、狀態碼與呼叫者提供的連續緩衝區，任何一端都不代替另一端 delete 記憶體。
+先檢查介面版本，再驗證輸入指標、長度、容量及每筆金額。確認整批都合法才開始寫入。這個實作約定兩邊資料不重疊，長度由客戶端據實提供。C++ 例外不跨越介面。
+用 dumpbin 觀察匯出的兩個 API。自行改動版本回傳值後重建，檢查消費端在讀寫資料之前就拒絕不同版本。再把測試傳入的容量改成恰好足夠，確認輸出緩衝區由客戶端管理。
+= CTest 的 contract 通過，quote 顯示 v1 15 0。另有短緩衝、負金額和空指標檢查，拒絕時輸出仍維持原值。x64 匯出清單應包含 parcel_abi 和 parcel_fees。
+--- 命令
+$env:CXX = "cl"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure --no-tests=error
+.\build\quote.exe
+dumpbin /exports .\build\parcel.dll
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.20)
+project(ParcelDLL LANGUAGES CXX)
+add_library(parcel SHARED fee.cpp)
+target_compile_features(parcel PUBLIC cxx_std_20)
+target_compile_definitions(parcel PRIVATE PARCEL_BUILD)
+add_executable(quote client.cpp)
+target_link_libraries(quote PRIVATE parcel)
+enable_testing()
+add_test(NAME contract COMMAND quote)
+--- fee.h
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+#if defined(_WIN32) && defined(PARCEL_BUILD)
+#define PARCEL_API __declspec(dllexport)
+#elif defined(_WIN32)
+#define PARCEL_API __declspec(dllimport)
+#else
+#define PARCEL_API
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+PARCEL_API uint32_t parcel_abi(void);
+PARCEL_API int parcel_fees(const int32_t* input, size_t n, int32_t* out, size_t capacity);
+#ifdef __cplusplus
+}
+#endif
+--- fee.cpp
+#include "fee.h"
+uint32_t parcel_abi(void) { return 1; }
+int parcel_fees(const int32_t* input, size_t n, int32_t* out, size_t capacity) {
+    if (!input || !out || n == 0 || n > capacity) return 1;
+    for (size_t i = 0; i < n; ++i) if (input[i] < 0) return 2;
+    for (size_t i = 0; i < n; ++i) out[i] = input[i] >= 100 ? 0 : 15;
+    return 0;
+}
+--- client.cpp
+#include "fee.h"
+#include <iostream>
+int main() {
+    if (parcel_abi() != 1) return 1;
+    const int32_t ok[]{40,100}, bad[]{40,-1};
+    int32_t out[]{-1,-1};
+    if (parcel_fees(ok,2,out,1) != 1) return 2;
+    if (parcel_fees(bad,2,out,2) != 2) return 3;
+    if (parcel_fees(nullptr,2,out,2) != 1) return 4;
+    if (out[0] != -1 || out[1] != -1) return 5;
+    if (parcel_fees(ok,2,out,2) != 0) return 6;
+    if (out[0] != 15 || out[1] != 0) return 7;
+    std::cout << "v" << parcel_abi() << ' ' << out[0] << ' ' << out[1] << '\n';
+}

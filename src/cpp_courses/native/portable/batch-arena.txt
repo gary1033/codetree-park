@@ -1,0 +1,74 @@
+CE10D|用固定工作區觀察每一批真正提出的配置請求
+這裡把資料列當成恰好四個位元組的陣列，總共有十列。只有十二個位元組可用，最多同時裝三列。實際放進去的是陣列物件，不含額外欄位，因此可用 sizeof(Row) 驗證前提。
+先在堆疊準備緩衝，再建立 monotonic_buffer_resource。上游接 null_memory_resource，額外的配置要求就會拋出 bad_alloc。Meter 只記錄成功配置給使用者的位元組，沒有把堆疊、對齊空隙和函式庫內部計入。
+每一批讓 polymorphic_allocator 配置剛好的列數，逐列建構並記錄原始編號。先結束物件生命週期，再歸還給計量器，最後才呼叫 release。下一批用同一段外部儲存重新建構資源。實測 MSVC 19.44 在 release 後再向同一資源要求配置時會走上游，這裡採取逐批建構的方式。
+把上限改成十三個位元組。比較最高請求和總預算為何差一。再用原始預算單獨要求四列，檢查超過預算的分支能否被測試辨認。
+= 依序處理 3、3、3、1 列，最高同時請求 12 位元組，結束時使用者持有 0 位元組。要求 16 位元組的額外試驗應得到 bad_alloc。
+! ["main.cpp","base<10;base+=capacity","base+capacity<=10;base+=capacity","最後一批雖然沒有裝滿也包含第九號資料。只檢查配置峰值會漏掉遺失的最後一列，比對完整編號才抓得到。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <iostream>
+#include <memory>
+#include <memory_resource>
+#include <new>
+#include <vector>
+
+struct Meter final:std::pmr::memory_resource {
+    std::pmr::memory_resource* base;
+    std::size_t live=0,peak=0;
+    explicit Meter(std::pmr::memory_resource* resource):base(resource){}
+    void* do_allocate(std::size_t n,std::size_t a) override{
+        auto p=base->allocate(n,a);
+        live+=n;
+        peak=std::max(peak,live);
+        return p;
+    }
+    void do_deallocate(void* p,std::size_t n,std::size_t a) override{
+        base->deallocate(p,n,a);
+        live-=n;
+    }
+    bool do_is_equal(const std::pmr::memory_resource& r) const noexcept override{return this==&r;}
+};
+using Row=std::array<unsigned char,4>;
+static_assert(sizeof(Row)==4);
+int main(){
+    std::byte storage[12];
+    constexpr std::size_t budget=sizeof storage;
+    std::size_t peak=0, live=0;
+    std::vector<int> seen;
+    std::size_t capacity=budget/sizeof(Row);
+    if (!capacity) {std::cerr << "FAIL FULL\n";return 1;}
+    for (std::size_t base=0;base<10;base+=capacity){
+        std::pmr::monotonic_buffer_resource arena(storage,budget,std::pmr::null_memory_resource());
+        Meter meter(&arena);
+        std::pmr::polymorphic_allocator<Row> alloc(&meter);
+        auto count=std::min(capacity,10-base);
+        Row* rows=alloc.allocate(count);
+        for (std::size_t i=0;i<count;++i){
+            std::construct_at(rows+i);
+            rows[i][0]=static_cast<unsigned char>(base+i);
+            seen.push_back(rows[i][0]);
+        }
+        std::cout << count << " rows, " << meter.live << " bytes\n";
+        std::destroy_n(rows,count);
+        alloc.deallocate(rows,count);
+        peak=std::max(peak,meter.peak);
+        live+=meter.live;
+        arena.release();
+    }
+    bool denied=false;
+    try {
+        std::pmr::monotonic_buffer_resource arena(storage,budget,std::pmr::null_memory_resource());
+        std::pmr::polymorphic_allocator<Row> alloc(&arena);
+        auto p=alloc.allocate(4);
+        alloc.deallocate(p,4);
+    } catch (const std::bad_alloc&){denied=true;}
+    if (!denied || peak!=12 || live!=0 ||
+        seen!=std::vector<int>{0,1,2,3,4,5,6,7,8,9}){
+        std::cerr << "FAIL memory budget or missing rows\n";
+        return 1;
+    }
+    std::cout << "OK peak " << peak << " live " << live << '\n';
+}

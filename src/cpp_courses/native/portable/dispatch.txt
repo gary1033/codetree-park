@@ -1,0 +1,53 @@
+C04D|讓工單跨兩站重試，確認轉交的確實是原件
+A 匣有 37，B 匣有 88。兩邊都想往對方送，先各試一次。兩筆都應得到 busy。若直接賦值給已占用的 unique_ptr，原本的目的物件就會被釋放，無法重試。
+試著讀完每個 return 前的判斷。送出之前只借用兩個指標，檢查來源、連線和空位。通過後才讓 std::move 參與賦值。回傳成功時要同時見到來源為空與接收端持有原件。
+將 88 號移到歸檔匣。再試一次離線和兩次上線。用不可複製的 Ticket 表達唯一性，測試也比對成功送出的原始物件位址。紀錄只保留工單編號，不延長物件壽命。
+加一個「來源也是目的地」的測試。呼叫前先寫下你認為應有的狀態，若希望它回報專門的錯誤，該在哪一個判斷以前插入？
+= 先後為 busy、busy、offline、sent、empty。最後 B 為 37，archive 為 88，結束時兩張工單會各自隨所有者離開作用域。
+! ["main.cpp","if (!online) return \"offline\";","if (!online && to) return \"offline\";","接收匣空著的時候，這個錯誤版本會忽略離線狀態。第三行會提早送出，之後的上線重試反而找不到來源。"]
+--- main.cpp
+#include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+struct Ticket {
+    int number;
+    explicit Ticket(int n):number(n){}
+    Ticket(const Ticket&)=delete;
+    Ticket& operator=(const Ticket&)=delete;
+};
+using Box=std::unique_ptr<Ticket>;
+
+std::string send(Box& from,Box& to,bool online) {
+    if (!from) return "empty";
+    if (!online) return "offline";
+    if (to) return "busy";
+    to=std::move(from);
+    return "sent";
+}
+int id(const Box& b){return b ? b->number : 0;}
+
+int main(){
+    Box a=std::make_unique<Ticket>(37), b=std::make_unique<Ticket>(88);
+    const Ticket* original=a.get();
+    std::vector<std::string> history;
+    auto record=[&](Box& src,Box& dst,bool up){
+        history.push_back(send(src,dst,up));
+        std::cout << history.back() << ' ' << id(a) << ' ' << id(b) << '\n';
+    };
+    record(a,b,true);
+    record(b,a,true);
+    bool preserved=id(a)==37 && id(b)==88;
+    Box archive=std::move(b);
+    record(a,b,false);
+    record(a,b,true);
+    record(a,b,true);
+    const std::vector<std::string> want{"busy","busy","offline","sent","empty"};
+    if (!preserved || history!=want || a || id(archive)!=88 || b.get()!=original) {
+        std::cerr << "FAIL dispatch history\n";
+        return 1;
+    }
+    std::cout << "OK two tickets\n";
+}

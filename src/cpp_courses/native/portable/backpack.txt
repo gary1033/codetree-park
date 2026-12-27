@@ -1,0 +1,70 @@
+CE17D|核對裝箱最佳值和真正要拿走的物品
+對前 i 件、容量 c 記下最高價值。第 i 件如果能裝下，才比較不選與選入兩種結果。選入會扣掉重量，並從上一列接續，因此同一件不可能重複使用。
+從最終格往上追。兩列相等表示可以略過較晚那件。不同就記錄該編號，接著扣掉它的重量。刻意把資料表留完整，時間與空間都是件數乘容量的量級。只求值可以倒序更新一列，卻不能直接沿用此回溯方法。
+用固定種子的亂數引擎產生零到八件的短資料。慢速答案只枚舉子集合並計算最佳值。對快速版的清單另行檢查編號遞增、使用量和加總價值，確保並列最佳解也能被接受。
+第一筆資料重二與三，價值四與九，總容量三。若忘了縮小剩餘容量，兩件都會被列入。試印出每次回溯的格子，找出第一步從哪裡走錯。
+= 手工反例只能取第二件。再驗收 500 組固定種子的資料，每組都會檢查最佳值和實際清單，不需要亂數函式庫提供相同的機率分布實作。
+! ["main.cpp","remaining-=input[i-1].weight;","remaining=capacity;","回溯時每次都恢復滿容量，第一組會拿走重量五的清單。最佳值那一格仍是九，僅驗數值無法發現。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <random>
+#include <vector>
+struct Item {int weight,value;};
+using Items=std::vector<Item>;
+bool check(const Items& input,int capacity){
+    int n=static_cast<int>(input.size());
+    std::vector<std::vector<int>> dp(n+1,std::vector<int>(capacity+1));
+    for (int i=1;i<=n;++i){
+        auto [w,v]=input[i-1];
+        for (int c=0;c<=capacity;++c){
+            dp[i][c]=dp[i-1][c];
+            if (w<=c) dp[i][c]=std::max(dp[i][c],dp[i-1][c-w]+v);
+        }
+    }
+    int remaining=capacity;
+    std::vector<int> picked;
+    for (int i=n;i>=1;--i) if (dp[i][remaining]!=dp[i-1][remaining]){
+        picked.push_back(i);
+        remaining-=input[i-1].weight;
+    }
+    std::reverse(picked.begin(),picked.end());
+    int sum=0,weight=0,last=0;
+    for (int i:picked){
+        if (i<=last || i>n) return false;
+        last=i;
+        weight+=input[i-1].weight;
+        sum+=input[i-1].value;
+    }
+    int best=0;
+    for (int bits=0;bits<(1<<n);++bits){
+        int w=0,v=0;
+        for (int j=0;j<n;++j) if (bits&(1<<j)){
+            w+=input[j].weight;
+            v+=input[j].value;
+        }
+        if (w<=capacity) best=std::max(best,v);
+    }
+    return best==dp[n][capacity] && sum==best && weight<=capacity;
+}
+int main(){
+    if (!check({{2,4},{3,9}},3)){
+        std::cerr << "FAIL recovered list\n";
+        return 1;
+    }
+    std::mt19937 rng(417);
+    for (int trial=0;trial<500;++trial){
+        int n=static_cast<int>(rng()%9);
+        Items input;
+        for (int i=0;i<n;++i){
+            int w=1+static_cast<int>(rng()%8);
+            int v=static_cast<int>(rng()%12);
+            input.push_back({w,v});
+        }
+        if (!check(input,static_cast<int>(rng()%16))){
+            std::cerr << "FAIL trial " << trial << '\n';
+            return 1;
+        }
+    }
+    std::cout << "OK 501 packing checks\n";
+}

@@ -45,12 +45,19 @@ for name,d in tracks.items():
         valid.update(page+'/'+item['id'] for item in a[key])
     classes = [p for p in valid if p.startswith(('week/','elective/'))]
     valid.update(p+'/run' for p in classes)
+    valid.update(('courses','terms','path/all'))
+    valid.update(route+'/'+land['id'] for route in ('courses','path','terms') for land in d['trails']['lands'])
+    for uid in d['coursebook']:
+        valid.add('path/'+uid)
+        valid.update('learn/'+uid+suffix for suffix in ('','/run','/task','/predict','/replay'))
+    if name=='cpp':
+        valid.update(('courses/projects', 'courses/native', 'terms/syntax'))
+        for uid,u in d['coursebook'].items():
+            valid.update('learn/'+uid+'/syntax/'+w for _,w in u['syntax']+u['answerSyntax'])
+        valid.update('courses/native/'+land['id'] for land in d['trails']['lands'])
+        valid.update('terms/'+uid for uid in d['coursebook'])
+        valid.update('learn/'+uid+'/native' for uid in d['coursebook'])
     if name=='python':
-        valid.update(('courses','terms','path/all'))
-        valid.update(route+'/'+land['id'] for route in ('courses','path','terms') for land in d['trails']['lands'])
-        for uid in d['coursebook']:
-            valid.add('path/'+uid)
-            valid.update('learn/'+uid+suffix for suffix in ('','/run','/task','/predict','/replay'))
         valid.update(p+'/replay' for p in classes)
         valid.update(p+'/fix' for p in classes)
         valid.update(p+'/project' for p in classes)
@@ -131,6 +138,20 @@ with sync_playwright() as p:
         L('.tasksbox').wait_for()
         L('.crumb a').first.click()
         L('#p-12[aria-current="location"]').wait_for()
-        print('OK:',name,'offline downloads, saved state, 15 deep links and returns on narrow and wide screens.')
+        page.goto(url+'#courses')
+        download('[data-get-coursebook]', 'CodeTree-'+name+'-coursebook.zip')
+        page.goto(url+('#learn/C01A/replay' if name=='cpp' else '#learn/P01A/replay'))
+        L('.replay[open]').wait_for()
+        if name=='cpp':
+            page.goto(url+'#courses/native/basics')
+            with page.expect_download() as task:
+                L('[data-get-native=ledger]').click()
+            from course_pack import workshop_pack
+            assert task.value.path().read_bytes()==workshop_pack('ledger',d['workshops']['ledger'])
+            page.goto(url+'#learn/C01D')
+            L('[data-build-check="1"]').check()
+            page.reload()
+            assert L('[data-build-check="1"]').is_checked()
+        print('OK:',name,'offline downloads, graded lessons, saved state, 15 deep links and returns on narrow and wide screens.')
     assert not errors,errors
     browser.close()

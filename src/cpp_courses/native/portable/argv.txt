@@ -1,0 +1,48 @@
+C10D|讓真實命令列認得選項終點和帶空白的檔名
+使用無引數模式先跑六組內建測試。解析器獨立接收一列字串，只看選項結束符以前的內容。第一次遇見兩個減號就切換模式，之後所有引數都按檔名保留。
+錯誤優先序必須與引數順序無關。把未知、詳細、安靜三種資訊分開保存，掃描全部引數後先處理未知，再看互斥。傳入真正的 argv 時，索引零是程式名稱，所以從一開始。
+在 PowerShell 執行 .\verify.exe -v -v -- -q "May list.txt"。最後兩個引數是檔名，-q 不能把模式翻成靜音。有空白的檔名用引號分組，程式不需自行再按空白切開。
+試兩次 .\verify.exe -v -q -z 與 .\verify.exe -z -q -v。若在看見 -q 與 -v 的當下就返回，第一個命令會錯過最後的 -z。
+= 不帶引數印 OK 6 parses。帶兩次 -v 的示範印 2 [-q] [May list.txt]，兩個含 -z 的示範都印 UNKNOWN。此工具只列出檔名，不開啟檔案。
+! ["main.cpp","if (filenames) files+=","if (filenames && a!=\"-q\") files+=","檔名剛好為 -q 時被錯認成選項。原本應有詳細等級二和兩份檔名，現在卻會出現 CONFLICT。"]
+--- main.cpp
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+using Args=std::vector<std::string>;
+std::string parse(const Args& args){
+    bool filenames=false, quiet=false, unknown=false;
+    int level=0;
+    std::string files;
+    for (const auto& a:args){
+        if (filenames) files+=" ["+a+"]";
+        else if (a=="--") filenames=true;
+        else if (a=="-v") ++level;
+        else if (a=="-q") quiet=true;
+        else unknown=true;
+    }
+    if (unknown) return "UNKNOWN";
+    if (quiet && level) return "CONFLICT";
+    return (quiet ? "QUIET" : std::to_string(level))+files;
+}
+int main(int argc,char** argv){
+    if (argc>1){
+        std::cout << parse(Args(argv+1,argv+argc)) << '\n';
+        return 0;
+    }
+    const std::vector<std::pair<Args,std::string>> tests{
+        {{"-v","-v","--","-q","May list.txt"},"2 [-q] [May list.txt]"},
+        {{"-q","-v"},"CONFLICT"},{{"-v","-q","-z"},"UNKNOWN"},
+        {{"-z","-q","-v"},"UNKNOWN"},{{"-q","-q"},"QUIET"},
+        {{"--","--","-v"},"0 [--] [-v]"}
+    };
+    for (auto& [args,expected]:tests){
+        if (parse(args)!=expected){
+            std::cerr << "FAIL expected " << expected << '\n';
+            return 1;
+        }
+    }
+    std::cout << "OK " << tests.size() << " parses\n";
+}

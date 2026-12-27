@@ -1,0 +1,109 @@
+CE38A CE38B CE38C CE38D|實際啟動 CUDA 核心並驗收每個區塊的平方和
+在有 NVIDIA GPU、相容驅動、CUDA Toolkit 和受支援主機編譯器的環境開啟 native/cuda-sum。以下命令以 Windows x64 開發人員 PowerShell、CUDA 12.9 為例。native 讓編譯器依可見顯示卡選擇目標，沒有 GPU 時可以先完成網站上的索引、傳輸及歸約模型。
+輸入 n 決定陣列長度，資料依次為零到九循環。每個區塊使用 128 條執行緒和 128 個共享整數，最後不足一個區塊的通道填零，所有人都要到達每一道同步點。讀取資料前檢查 i 小於 n，避免把無效位置也算進來。
+先用一個區塊暖機。正式量測分別用事件記下輸入複製、核心、區塊結果複製的時間，另以主機時鐘量整段提交到完成的時間。資料配置、輸入準備及 CPU 比對不在其中。這裡用一般主機記憶體和同步複製，事件區段可能包含排程間隙，不能當成純匯流排頻寬。
+CPU 為每段重新求和，逐區塊比對，再由 CPU 累計最終總和。先測 127、128、129，接著放大工作量。將輸入模式改成只有最後一格非零，再驗收尾端，以及其他區塊確實都是零。不要把不足一塊的執行緒提早 return，否則會破壞區塊同步契約。
+範例紀錄使用 Windows x64、CUDA 12.9 和 RTX 3060 Ti。下列 sample.tsv 的輸入與總量可以重算，時間只代表當次觀察。建置與其他背景工作會影響數字。正式報告應暖機並重複多輪，保留環境與原始紀錄。
+= 第一列為 OK、區塊數與平方總和。十筆是 OK 1 285，一百二十九筆是 OK 2 3624。後續四欄為輸入、核心、輸出、主機整段毫秒數，不驗收時間大小。CUDA 錯誤與結果錯誤各有獨立的訊息與狀態碼。
+--- 命令
+nvcc.exe -std=c++17 -O2 -arch=native -Xcompiler=/utf-8 squares.cu -o squares.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+foreach ($n in 10,127,128,129,1000000) { "$n" | .\squares.exe }
+--- squares.cu
+#include <cuda_runtime.h>
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+constexpr int threads = 128;
+__global__ void squares(const int* input,int n,int* sums) {
+    __shared__ int tmp[threads];
+    int t = threadIdx.x;
+    int i = blockIdx.x*blockDim.x+t;
+    int x = i < n ? input[i] : 0;
+    tmp[t] = x*x;
+    __syncthreads();
+    for (int step = threads/2; step > 0; step /= 2) {
+        if (t < step) tmp[t] += tmp[t+step];
+        __syncthreads();
+    }
+    if (t == 0) sums[blockIdx.x] = tmp[0];
+}
+void check(cudaError_t status) {
+    if (status != cudaSuccess) throw std::runtime_error(cudaGetErrorString(status));
+}
+struct Memory {
+    int* ptr = nullptr;
+    explicit Memory(int n) { check(cudaMalloc(&ptr,n*sizeof(int))); }
+    ~Memory() { cudaFree(ptr); }
+    Memory(const Memory&) = delete;
+    Memory& operator=(const Memory&) = delete;
+};
+struct Stamp {
+    cudaEvent_t event{};
+    Stamp() { check(cudaEventCreate(&event)); }
+    ~Stamp() { cudaEventDestroy(event); }
+    Stamp(const Stamp&) = delete;
+    Stamp& operator=(const Stamp&) = delete;
+    void mark() { check(cudaEventRecord(event)); }
+    float since(const Stamp& a) const {
+        float ms = 0;
+        check(cudaEventElapsedTime(&ms,a.event,event));
+        return ms;
+    }
+};
+int main() try {
+    int n = 0;
+    if (!(std::cin >> n) || n < 1 || n > 1000000) return 1;
+    int groups = (n+threads-1)/threads;
+    std::vector<int> input(n), output(groups);
+    for (int i = 0; i < n; ++i) input[i] = i%10;
+    Memory x(n), result(groups);
+    Stamp a, b, c, d;
+    check(cudaMemset(x.ptr,0,n*sizeof(int)));
+    squares<<<1,threads>>>(x.ptr,n,result.ptr);
+    check(cudaGetLastError());
+    check(cudaDeviceSynchronize());
+    auto start = std::chrono::steady_clock::now();
+    a.mark();
+    check(cudaMemcpy(x.ptr,input.data(),n*sizeof(int),cudaMemcpyHostToDevice));
+    b.mark();
+    squares<<<groups,threads>>>(x.ptr,n,result.ptr);
+    check(cudaGetLastError());
+    c.mark();
+    check(cudaMemcpy(output.data(),result.ptr,groups*sizeof(int),cudaMemcpyDeviceToHost));
+    d.mark();
+    check(cudaEventSynchronize(d.event));
+    std::chrono::duration<double,std::milli> elapsed = std::chrono::steady_clock::now()-start;
+    long long total = 0;
+    for (int g = 0; g < groups; ++g) {
+        int expected = 0;
+        for (int i = g*threads; i < std::min(n,(g+1)*threads); ++i)
+            expected += input[i]*input[i];
+        if (output[g] != expected) {
+            std::cerr << "block " << g << " differs\n";
+            return 2;
+        }
+        total += output[g];
+    }
+    std::cout << "OK " << groups << ' ' << total << '\n';
+    std::cout << "ms " << b.since(a) << ' ' << c.since(b) << ' '
+              << d.since(c) << ' ' << elapsed.count() << '\n';
+} catch (const std::exception& e) {
+    std::cerr << "CUDA " << e.what() << '\n';
+    return 3;
+}
+--- sample.tsv
+n	groups	sum	input_ms	kernel_ms	output_ms	host_ms
+1	1	0	0.027648	0.01536	0.044064	0.1066
+10	1	285	0.023552	0.013312	0.04384	0.0978
+127	1	3511	0.028672	0.019744	0.045856	0.1148
+128	1	3560	0.02912	0.014912	0.06656	0.1342
+129	2	3624	0.02416	0.01536	0.043296	0.105
+255	2	7155	0.032704	0.012224	0.047136	0.1096
+256	2	7180	0.0232	0.013312	0.042528	0.1
+257	3	7216	0.024704	0.015232	0.046016	0.1067
+4096	32	116620	0.031072	0.015008	0.045216	0.112
+1000000	7813	28500000	0.639872	0.053376	0.0392	0.7626

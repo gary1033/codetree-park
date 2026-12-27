@@ -1,0 +1,72 @@
+CE44D|定位第一次狀態分歧，讓跳躍事件按物理步重播
+四毫秒為一步，三組畫格輸入的總時間都是二十五毫秒。先算出會執行六步並留下餘額一。把跳躍速度寫在物理步一與五，不使用畫格編號，避免同樣的事件因為切分方式不同而提前。
+每一步先套用本步輸入，再扣掉一單位的速度並更新高度。向下碰地時高度夾回零，速度減半後反向。保留輸入、前置狀態與更新後狀態，才能區分分歧源自哪一筆事件。
+先比較三組切分的每一步。另製作一份把第二個跳躍移到第六步的紀錄。差異檢查遇見第一個不相等的事件或狀態就回報，毋須一路倒推到第一幀。
+觀察列印的差異屬於刻意設定的對照。把事件保留在相同位置而只改第一步的速度，預測最早不符的步號。這裡用整數玩具模型驗收順序，不模擬真實物體的測量單位。
+= 三種分幀各走六步，餘額一。另將第二個輸入推遲一個物理步，最早差異恰在第五步，輸入分別為 4 與 0。所有對照成立才印 OK。
+! ["main.cpp","int number=1+static_cast<int>(log.steps.size());","int number=static_cast<int>(log.steps.size());","若物理步從零開始查詢，兩個跳躍都會晚一步。三份切分仍然相等，需要額外核對最早差異或事件表才能找到整體偏移。"]
+--- main.cpp
+#include <iostream>
+#include <map>
+#include <string>
+#include <vector>
+struct State {
+    int height=0,speed=0,hits=0;
+    bool operator==(const State&) const=default;
+};
+struct Step {
+    State before,after;
+    int input;
+    bool operator==(const Step&) const=default;
+};
+struct Record {
+    std::vector<Step> steps;
+    int rest=0;
+    bool operator==(const Record&) const=default;
+};
+Record replay(const std::string& frames,const std::map<int,int>& jumps){
+    State s;
+    Record log;
+    for (char f:frames){
+        log.rest+=f-'0';
+        while (log.rest>=4){
+            log.rest-=4;
+            int number=1+static_cast<int>(log.steps.size());
+            int boost=jumps.contains(number)?jumps.at(number):0;
+            State before=s;
+            if (boost) s.speed=boost;
+            if (s.height || s.speed){
+                s.height+=--s.speed;
+                if (s.height<=0 && s.speed<0){
+                    s.height=0;s.speed=-s.speed/2;++s.hits;
+                }
+            }
+            log.steps.push_back({before,s,boost});
+        }
+    }
+    return log;
+}
+void describe(Step step){
+    auto print=[](State s){std::cout << '(' << s.height << ',' << s.speed << ',' << s.hits << ')';};
+    std::cout << "input " << step.input << ' ';
+    print(step.before);std::cout << " -> ";print(step.after);std::cout << '\n';
+}
+int main(){
+    std::map<int,int> jumps{{1,3},{5,4}};
+    auto a=replay("997",jumps),b=replay("55555",jumps),c=replay("4444441",jumps);
+    auto delayed=replay("997",{{1,3},{6,4}});
+    if (a!=b || a!=c || a.rest!=1 || a.steps.size()!=6 || delayed.steps.size()!=6){
+        std::cerr << "FAIL frame split or step count\n";return 1;
+    }
+    int first=0;
+    for (int i=0;i<6;++i) if (a.steps[i]!=delayed.steps[i]){
+        first=i+1;
+        std::cout << "difference " << first << '\n';
+        describe(a.steps[i]);describe(delayed.steps[i]);
+        break;
+    }
+    if (first!=5 || a.steps[4].input!=4){
+        std::cerr << "FAIL event timing\n";return 1;
+    }
+    std::cout << "OK 6 steps, rest 1\n";
+}

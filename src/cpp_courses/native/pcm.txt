@@ -1,0 +1,101 @@
+CE47A CE47B CE47C CE47D|透過 miniaudio 的空裝置驗收連續回呼
+在 native/pcm 的 x64 開發人員 PowerShell 準備 MSVC 和 miniaudio 0.11.23 的單一標頭。命令從官方原始碼庫下載並核對 SHA-256。以編譯選項只啟用 null 後端，再明確指定空裝置，不會開啟硬體播放或錄音。輸入為十三個數值測試訊框，完全不需要音樂或聲音檔。
+先看 fill。它只接收預先準備的狀態和已經配置的輸出緩衝區。每格輸入包含左右聲道，先擴成 int，再向零截斷取平均。當十三個訊框耗盡，之後每個輸出位置寫零。position 跨回呼共用，在回呼內不做配置、等待、印字或檔案操作。
+離線測試先用大小五、四、十一的三塊呼叫相同的函式。再由空裝置啟動真正的回呼，讓後端決定每次需要幾個訊框。回呼只保存前二十筆結果並累加無鎖計數，主執行緒等到至少兩次呼叫及足夠資料才停止，關閉裝置後再讀回結果，最長等待約兩秒。
+先看兩種分塊是否得到同一份預期資料。接著在 fill 開頭暫時把 position 歸零，你會看到第二個區塊重複讀到開頭。還原後試著把空裝置的 periodSizeInFrames 從六十四改成一百二十八。這個實驗驗收格式、狀態與回呼接線，不能推論實體音效卡的延遲或零中斷保證。
+= 正常輸出 OFFLINE OK、CALLBACK OK 和實際回呼次數。回呼次數由排程決定，但至少兩次。跨區塊重設位置會讓離線階段先報 OFFLINE FAIL 並回傳非零退出碼。若裝置沒有及時提供足夠回呼，也會另外報出錯誤。
+--- 命令
+curl.exe -fsSL 'https://raw.githubusercontent.com/mackron/miniaudio/0.11.23/miniaudio.h' -o miniaudio.h
+if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+if ((Get-FileHash miniaudio.h -Algorithm SHA256).Hash -ne '7e4f3f13c8fe66df2080ac3dd12a89193e3c2463cb7f067c798abd7331cd8ee6') { throw 'check header' }
+cl.exe /std:c++20 /EHsc /utf-8 /O2 /W3 callback.cpp /Fe:pcm.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+.\pcm.exe
+if ($LASTEXITCODE -ne 0) { throw 'pcm test failed' }
+--- callback.cpp
+#define MA_ENABLE_ONLY_SPECIFIC_BACKENDS
+#define MA_ENABLE_NULL
+#define MINIAUDIO_IMPLEMENTATION
+#include "miniaudio.h"
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <iostream>
+#include <thread>
+
+struct Pair { ma_int16 left, right; };
+constexpr std::array<Pair,13> input{{
+    {30000,30000},{-30000,-30000},{9,-8},{0,0},{4,2},{-4,-3},
+    {123,77},{42,0},{7,9},{1000,-1000},{-6,0},{2,0},{-19,-21}
+}};
+using Result = std::array<ma_int16,20>;
+constexpr Result expected{30000,-30000,0,0,3,-3,100,21,8,0,-3,1,-20,0,0,0,0,0,0,0};
+static_assert(std::atomic<unsigned>::is_always_lock_free);
+
+struct State {
+    std::size_t position{};
+    std::size_t saved{};
+    Result copy{};
+    std::atomic<unsigned> calls{0};
+    std::atomic<bool> ready{false};
+};
+static_assert(std::atomic<bool>::is_always_lock_free);
+
+void fill(State& s, ma_int16* out, ma_uint32 count) noexcept {
+    for (ma_uint32 i=0; i<count; ++i) {
+        ma_int16 y=0;
+        if (s.position<input.size()) {
+            const auto p=input[s.position++];
+            y=static_cast<ma_int16>((int(p.left)+int(p.right))/2);
+        }
+        out[i]=y;
+        if (s.saved<s.copy.size()) s.copy[s.saved++]=y;
+    }
+}
+
+void process(ma_device* device, void* out, const void*, ma_uint32 frames) {
+    auto& s=*static_cast<State*>(device->pUserData);
+    fill(s,static_cast<ma_int16*>(out),frames);
+    s.calls.fetch_add(1,std::memory_order_relaxed);
+    if (s.saved==s.copy.size()) s.ready.store(true,std::memory_order_release);
+}
+
+int main() {
+    State test;
+    Result samples;
+    samples.fill(99);
+    fill(test,samples.data(),5);
+    fill(test,samples.data()+5,4);
+    fill(test,samples.data()+9,11);
+    if (samples!=expected) { std::cerr << "OFFLINE FAIL\n"; return 1; }
+    std::cout << "OFFLINE OK\n";
+    State state;
+    ma_backend backend=ma_backend_null;
+    ma_context ctx;
+    if (ma_context_init(&backend,1,nullptr,&ctx)!=MA_SUCCESS) {
+        std::cerr << "CONTEXT FAIL\n"; return 2;
+    }
+    auto config=ma_device_config_init(ma_device_type_playback);
+    config.playback.format=ma_format_s16;
+    config.playback.channels=1;
+    config.sampleRate=48000;
+    config.periodSizeInFrames=64;
+    config.dataCallback=process;
+    config.pUserData=&state;
+    ma_device device;
+    if (ma_device_init(&ctx,&config,&device)!=MA_SUCCESS) {
+        ma_context_uninit(&ctx);
+        std::cerr << "DEVICE FAIL\n"; return 3;
+    }
+    const bool started=ma_device_start(&device)==MA_SUCCESS;
+    if (started) for (int wait=0;wait<200;++wait) {
+        if (state.calls.load()>=2 && state.ready.load(std::memory_order_acquire)) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    ma_device_uninit(&device);
+    ma_context_uninit(&ctx);
+    if (!started || !state.ready.load() || state.calls.load()<2 || state.copy!=expected) {
+        std::cerr << "CALLBACK FAIL\n"; return 4;
+    }
+    std::cout << "CALLBACK OK " << state.calls.load() << '\n';
+}

@@ -1,0 +1,57 @@
+C11D|用 1,093 份短事件流核對最長不重複區段
+替每一個字母保存上次出現位置的下一格。若沒看過，預設為零。讀取新字元時，左界必須在原左界與這個新限制中取較大者，停在先前已排除的範圍以右。
+手算 ABBA。第二個 B 把左界推到二，最後一個 A 的舊位置卻只要求左界至少為一。若把左界直接退回一，就把兩個 B 重新放進片段。相同長度只保留最早的起點。
+另外寫 slow，從每一個起點擴展到第一個重複字母為止。這一版直接建立集合，不共用快速版的左界公式。由短到長產生用 A、B、C 組成的所有零到六字元序列。
+試把更新最佳長度時的嚴格大於改成大於等於。看程式能否找到長度正確、起點卻不同的最小反例，記下兩個片段。
+= ABBA 的最佳片段為起點 0 的 AB。總數為 1 加 3 加 9，一直加到 729。比對起點與片段本身，全部通過會印 OK 1093。
+! ["main.cpp","std::max(left,next[s[r]])","next[s[r]]","碰上早已被排除的舊字母，左界可能退回。測試應輸出一條反例，請標出它第一次違反視窗互異的兩個位置。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <set>
+#include <string>
+#include <unordered_map>
+#include <utility>
+using Hit=std::pair<int,std::string>;
+Hit fast(const std::string& s){
+    std::unordered_map<char,int> next;
+    int left=0,best=0,start=0;
+    for (int r=0; r<static_cast<int>(s.size()); ++r){
+        left=std::max(left,next[s[r]]);
+        next[s[r]]=r+1;
+        if (r-left+1>best){
+            start=left;
+            best=r-left+1;
+        }
+    }
+    return {start,s.substr(start,best)};
+}
+Hit slow(const std::string& s){
+    Hit result{0,""};
+    for (int i=0; i<static_cast<int>(s.size()); ++i){
+        std::set<char> used;
+        for (int j=i;j<static_cast<int>(s.size());++j){
+            if (!used.insert(s[j]).second) break;
+            if (used.size()>result.second.size()) result={i,s.substr(i,used.size())};
+        }
+    }
+    return result;
+}
+int main(){
+    auto [i,piece]=fast("ABBA");
+    std::cout << i << " [" << piece << "]\n";
+    int count=0;
+    for (int n=0,ways=1;n<=6;++n,ways*=3){
+        for (int id=0;id<ways;++id){
+            int value=id;
+            std::string s;
+            for (int j=0;j<n;++j,value/=3) s+=char('A'+value%3);
+            if (fast(s)!=slow(s)){
+                std::cerr << "FAIL input " << s << '\n';
+                return 1;
+            }
+            ++count;
+        }
+    }
+    std::cout << "OK " << count << '\n';
+}

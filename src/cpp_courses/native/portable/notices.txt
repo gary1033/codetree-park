@@ -1,0 +1,70 @@
+CE12D|通知失敗後只補送訊息，訂位不再扣一次
+把訂位資料和通知抽成兩個介面。測試用本機記憶體實作，倉庫負責把同一個代號最多扣一次。通知端預先安排第一次失敗、後續成功，讓測試不依靠網路或運氣。
+畫出順序。A 預約成功但通知失敗，B 正常收到通知，A 重送訂位時只回覆既有結果，C 因滿座失敗。此時只有 A 在待送集合。先看庫存和待送數，再做兩輪補送。
+重試只巡覽待送集合，成功就用 erase 回傳的下一個迭代器繼續。這能保證同一個行程內，不會因已記住的重送再扣位。若通知服務已收件卻遺失回覆，不能單靠這份記憶體清單保證收件方只看到一次。
+讓第二次通知也失敗，改寫預期的待送集合。若想跨程式重啟保留待送紀錄，參考網路與儲存區的交易課，試畫出訂位與待送紀錄要一起提交的範圍。
+= A 與 B 用完兩席，第二次 A 仍成功，C 缺貨。補送前待送只有 A，最後的嘗試順序為 ABA，交付順序為 BA，兩次補送不再碰庫存。
+! ["main.cpp","state==Result::Fresh &&","state!=Result::Full &&","重送訂位也會發送通知，待送集合還留著 A。庫存看來正確，通知卻會多交付一次，嘗試紀錄能辨識這個差異。"]
+--- main.cpp
+#include <iostream>
+#include <set>
+#include <string>
+enum class Result {Fresh,Repeat,Full};
+struct Repository {
+    virtual Result reserve(char id)=0;
+    virtual ~Repository()=default;
+};
+struct Notifier {
+    virtual bool send(char id)=0;
+    virtual ~Notifier()=default;
+};
+struct Inventory final:Repository {
+    int left=2;
+    std::set<char> known;
+    Result reserve(char id) override{
+        if (known.contains(id)) return Result::Repeat;
+        if (!left) return Result::Full;
+        known.insert(id);
+        --left;
+        return Result::Fresh;
+    }
+};
+struct Script final:Notifier {
+    std::string attempts,delivered;
+    bool send(char id) override{
+        attempts+=id;
+        if (attempts.size()==1) return false;
+        delivered+=id;
+        return true;
+    }
+};
+struct Service {
+    Repository& db;
+    Notifier& sender;
+    std::set<char> pending;
+    bool request(char id){
+        auto state=db.reserve(id);
+        if (state==Result::Fresh && !sender.send(id)) pending.insert(id);
+        return state!=Result::Full;
+    }
+    void retry(){
+        for (auto it=pending.begin();it!=pending.end();){
+            if (sender.send(*it)) it=pending.erase(it);
+            else ++it;
+        }
+    }
+};
+int main(){
+    Inventory db;
+    Script io;
+    Service s{db,io,{}};
+    bool valid=s.request('A') && s.request('B') && s.request('A') && !s.request('C');
+    valid=valid && db.left==0 && s.pending==std::set<char>{'A'};
+    s.retry();
+    s.retry();
+    if (!valid || db.left!=0 || !s.pending.empty() || io.attempts!="ABA" || io.delivered!="BA"){
+        std::cerr << "FAIL reservation or retry\n";
+        return 1;
+    }
+    std::cout << "OK attempts " << io.attempts << " delivered " << io.delivered << '\n';
+}

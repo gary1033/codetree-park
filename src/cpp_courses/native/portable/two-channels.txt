@@ -1,0 +1,73 @@
+C17D|兩條出貨佇列共用一個條件變數，各自決定何時結束
+每條通道擁有自己的待處理佇列與 closed 標記，兩名工作者只看自己的條件。推入、判斷已關閉、取出都在同一把 mutex 保護下進行。準備出貨之後就可以放開鎖。
+工作者要等的是「這條通道有貨或已關閉」。醒來仍在鎖內檢查條件。如果通道已關閉但還有工單，必須繼續處理。只有佇列空且已關閉才退出。
+兩種等待者共用條件變數，通知一人未必剛好喚到有貨那邊。這裡改用 notify_all 讓兩人都重查自己的條件。完成紀錄由各自唯一的工作者寫入，主執行緒在 join 後讀取。
+先關閉 A，再替 B 加上新批次。調換 A 與 B 的出貨規則再跑一次，最後用完全沒有貨的日子驗收。試設計一份同一通道連續到貨的測資，確認仍保有到貨先後。
+= 每次出貨都保留本批原始編號。已關閉的通道會拒絕 99 號，另一條仍能接收 5、6 號。正常、對調和空工作三案全部通過。
+! ["main.cpp","pending[lane].push(id);","pending[lane].push(id==6 ? 5 : id);","最後一筆被誤記為五號，兩邊收到的數量仍然一樣。按通道比對完整工單編號，才能辨認重複與遺失同時發生。"]
+--- main.cpp
+#include <array>
+#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <vector>
+
+class Hub {
+    std::mutex mutex;
+    std::condition_variable ready;
+    std::array<std::queue<int>,2> pending;
+    bool closed[2]{};
+public:
+    bool push(int lane,int id){
+        std::lock_guard lock(mutex);
+        if (closed[lane]) return false;
+        pending[lane].push(id);
+        ready.notify_all();
+        return true;
+    }
+    void close(int lane){
+        std::lock_guard lock(mutex);
+        closed[lane]=true;
+        ready.notify_all();
+    }
+    void worker(int lane,std::vector<int>& sent){
+        for (;;){
+            std::unique_lock lock(mutex);
+            auto& q=pending[lane];
+            ready.wait(lock,[&]{return closed[lane] || !q.empty();});
+            if (q.empty()) return;
+            int id=q.front();
+            q.pop();
+            lock.unlock();
+            sent.push_back(id);
+        }
+    }
+};
+bool trial(int first,bool empty){
+    Hub hub;
+    using Row=std::vector<int>;
+    std::array<Row,2> sent;
+    std::jthread a([&]{hub.worker(0,sent[0]);});
+    std::jthread b([&]{hub.worker(1,sent[1]);});
+    int other=1-first;
+    if (!empty){
+        for (int i=1;i<=4;++i) hub.push(i%2 ? first : other,i);
+    }
+    hub.close(first);
+    bool rejected=!hub.push(first,99);
+    if (!empty){hub.push(other,5);hub.push(other,6);}
+    hub.close(other);
+    a.join();
+    b.join();
+    if (empty) return rejected && sent[0].empty() && sent[1].empty();
+    return rejected && sent[first]==Row{1,3} && sent[other]==Row{2,4,5,6};
+}
+int main(){
+    if (!trial(0,false) || !trial(1,false) || !trial(0,true)){
+        std::cerr << "FAIL closed channel or order\n";
+        return 1;
+    }
+    std::cout << "OK 3 channel schedules\n";
+}

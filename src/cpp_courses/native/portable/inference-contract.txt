@@ -1,0 +1,54 @@
+CE40D|在推論前後區分張量結構、分數誤差與類別差異
+這份驗收程式把推論當作可以替換的函式，在不用外部套件的情況下分開練習三種檢查。接著打開同區的 ONNX Runtime 專案，用相同四列資料核對真實模型。這裡只產生一份能控制偏差的測試輸出。
+第一道檢查比對輸出名稱 logits、非空列數、兩個欄位與緩衝區元素總數。先限制欄數，再用除法與餘數核對形狀，錯誤資料不能進入逐列解包。輸入也要提供成對特徵。
+用另一份手算表保存四筆正確 logits。逐欄檢查是否為有限值，絕對差上限設為 0.00001。再按第二欄嚴格較大才選一的規則，統計類別是否改變。兩欄同加常數時，分類可以全部正確，原始數值仍錯。
+在 ONNX 附件中先改輸出名稱，再單獨改第二個偏置。分別記錄模型能否載入、第一處不相等的欄位、以及原本平手的第三列類別。恢復模型後再做一次單筆與整批比對。
+= 預設四列全部匹配。錯名或欄數不對都回 SHAPE。共同偏差令八個分數不同但不改變分類，只調第三列第二欄才會有一筆分類改變。
+! ["main.cpp","bool actual=b.data[i+1]>b.data[i];","bool actual=b.data[i+1]>=b.data[i];","平手改選第二欄，第三列與第四列就會分類錯誤。無論逐欄容許多小的誤差，原始分數完全相同仍需要核對決策。"]
+--- main.cpp
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+struct Batch {std::string name;std::size_t cols;std::vector<float> data;};
+using Summary=std::pair<int,int>;
+Summary audit(const Batch& b){
+    const std::vector<float> expected{1,4,8,-1,1,1,3,3};
+    if (b.name!="logits" || b.cols!=2 || b.data.size()%2 ||
+        b.data.size()/2!=expected.size()/2) return {-1,-1};
+    int values=0,labels=0;
+    for (std::size_t i=0;i<b.data.size();i+=2){
+        for (std::size_t j=i;j<i+2;++j)
+            if (!std::isfinite(b.data[j]) || std::abs(b.data[j]-expected[j])>1e-5f) ++values;
+        bool actual=b.data[i+1]>b.data[i];
+        labels+=actual!=(expected[i+1]>expected[i]);
+    }
+    return {values,labels};
+}
+int main(){
+    const std::string xs="1402",ys="2102";
+    if (xs.size()!=ys.size()){std::cerr << "FAIL input\n";return 1;}
+    Batch exact{"logits",2,{}};
+    for (std::size_t i=0;i<xs.size();++i){
+        float x=static_cast<float>(xs[i]-'0'),y=static_cast<float>(ys[i]-'0');
+        exact.data.push_back(2*x-y+1);
+        exact.data.push_back(2*y-x+1);
+    }
+    auto shifted=exact,changed=exact,names=exact,columns=exact;
+    for (auto& v:shifted.data) v+=2;
+    changed.data[5]+=1;
+    names.name="scores";
+    columns.cols=4;
+    if (audit(exact)!=Summary{0,0} || audit(shifted)!=Summary{8,0} || audit(changed)!=Summary{1,1} ||
+        audit(names)!=Summary{-1,-1} || audit(columns)!=Summary{-1,-1}){
+        std::cerr << "FAIL inference contract\n";
+        return 1;
+    }
+    for (const auto& b:{exact,shifted,changed,names,columns}){
+        auto [scores,labels]=audit(b);
+        if (scores<0) std::cout << "SHAPE\n";
+        else std::cout << scores << " values, " << labels << " labels\n";
+    }
+}

@@ -75,6 +75,10 @@ const ProgramLab=(()=>{
             <button data-lab="extra" title="用同一份程式跑另一組測資，保留自訂輸入">${ic('play',15)}加測一組</button>
             <details><summary>先看加測輸入</summary><pre>${esc(s.extra.stdin)}</pre><p>自訂輸入會保留，加測另行比對。</p></details>
           </div>`:''}
+          ${s.suite?`<div class="unit-suite">
+            <button data-lab="suite">${ic('list',17)}專題測試 · ${s.suite.length} 組</button>
+            <small>含課堂 3 組、加測和 3 個新情境。只比對核心功能，保留自訂輸入與進度。</small>
+          </div>`:''}
           <small class="engine-size"></small>
         </div>
         <div class="result-area" data-state="idle">
@@ -84,6 +88,7 @@ const ProgramLab=(()=>{
           <div class="result-detail" hidden>
             ${s.extra?`<div class="unit-extra-input" hidden>加測輸入<pre>${esc(s.extra.stdin)}</pre></div>`:''}
             <div class="batch-tabs" hidden role="group" aria-label="各組比對結果"></div>
+            ${s.suite?`<div class="suite-input" hidden><b></b><pre></pre></div>`:''}
             <small class="last-run" hidden>程式或測資已修改，下方是上次的結果。</small>
             <div class="stream-head"><strong>標準輸出 <small>stdout</small></strong><button data-lab="copy-output">${ic('copy',14)} 複製輸出</button></div>
             <pre class="run-out" id="program-stdout" tabindex="0" aria-label="標準輸出 stdout"></pre>
@@ -144,7 +149,8 @@ const ProgramLab=(()=>{
     const out=q('#program-stdout'),err=q('#program-stderr'),summary=q('.run-summary');
     const reference=q('.reference-out'),line=q('[data-lab="line"]'),advice=q('.run-advice');
     const compare=q('.batch-tabs'),copy=q('[data-lab="copy-output"]'),message=q('.last-run');
-    let entries=[],start=null,batch=false,extra=false,busy=false,stopping=false;
+    let entries=[],start=null,batch=false,extra=false,suite=false,busy=false,stopping=false;
+    const batchSize=()=>suite?s.suite.length:s.inputs.length;
     const matches=row=>row.result.code===0&&!row.result.fault&&same(row.result.stdout,row.expected);
     function clear(){
       entries=[];start=null;
@@ -184,20 +190,33 @@ const ProgramLab=(()=>{
       streams(result,true);
       const info=Number.isInteger(result.code)?'結束碼 '+result.code:'';
       const time=result.elapsed>=1000?(result.elapsed/1000).toFixed(2)+' 秒':Math.ceil(result.elapsed)+' 毫秒';
-      summary.textContent=[batch?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
+      summary.textContent=[batch&&!suite?'測資 '+input:'',info,'總計 '+time].filter(Boolean).join('  ·  ');
       reference.hidden=expected===null||result.code!==0||!!result.fault;
       reference.open=false;
       reference.querySelector('summary').textContent=s.repair||s.challenge?
         (matches(row)?'與預期輸出相同':'輸出不同，查看預期值'):(matches(row)?'與原範例輸出相同':'輸出不同，查看原範例');
       if(extra)reference.querySelector('summary').textContent=matches(row)?'加測通過，查看推導':'查看加測預期與推導';
+      if(suite){
+        const test=s.suite[i];
+        const label=q('.suite-input');
+        label.hidden=false;
+        label.querySelector('b').textContent=(i+1)+' · '+test.title+'　輸入';
+        label.querySelector('pre').textContent=test.stdin;
+        reference.querySelector('summary').textContent=matches(row)?'比對通過，查看推導':'查看預期輸出與推導';
+        q('.unit-extra-why').innerHTML=Classroom.inline(test.why);
+      }
       reference.querySelector('pre').textContent=expected||'';
       reference.classList.toggle('different',!matches(row));
       stale();
     }
-    function begin(draft,all,additional){
-      clear();start=draft;batch=all;extra=additional;busy=true;stopping=false;
+    function begin(draft,mode){
+      clear();start=draft;busy=true;stopping=false;
+      suite=mode==='suite';batch=suite||mode==='all';extra=mode==='extra';
+      if(s.suite)q('.suite-input').hidden=true;
       if(s.extra){
-        q('.unit-extra-input').hidden=q('.unit-extra-why').hidden=!extra;
+        q('.unit-extra-input').hidden=!extra;
+        q('.unit-extra-why').hidden=!(extra||suite);
+        if(extra)q('.unit-extra-why').innerHTML=Classroom.inline(s.extra.why);
         q('.unit-extra details').open=false
       }
       box.dataset.state='busy';status.textContent='準備中';
@@ -208,7 +227,7 @@ const ProgramLab=(()=>{
     }
     function update(result,done,total){
       if(!busy||stopping)return;
-      const prefix=extra?'加測 · ':batch?'第 '+(entries.length+1)+' / 3 組 · ':'';
+      const prefix=extra?'加測 · ':batch?'第 '+(entries.length+1)+' / '+batchSize()+' 組 · ':'';
       meter.hidden=!total;
       if(total){meter.max=total;meter.value=done}
       const pct=total?' '+Math.floor(done*100/total)+'%':'';
@@ -218,7 +237,7 @@ const ProgramLab=(()=>{
     }
     function add(input,result) {
       const v=s.project?-1:s.inputs.indexOf(input.replace(/\n$/,''));
-      const row={input,result,expected:extra?s.extra.stdout:v===-1?null:s.cases[v].join('\n')};
+      const row={input,result,expected:suite?s.suite[entries.length].stdout:extra?s.extra.stdout:v===-1?null:s.cases[v].join('\n')};
       entries.push(row);
       const index=entries.length-1;
       if(batch){
@@ -226,6 +245,10 @@ const ProgramLab=(()=>{
         b.dataset.resultCase=index;
         b.dataset.same=matches(row);
         b.textContent=(index+1)+' · '+(matches(row)?'相同':result.fault||result.code?'錯誤':'不同');
+        if(suite){
+          b.title=s.suite[index].title;
+          b.setAttribute('aria-label',b.textContent+'　'+b.title)
+        }
         b.disabled=true;compare.appendChild(b);
       }
       select(index);
@@ -249,11 +272,11 @@ const ProgramLab=(()=>{
         text=passed?'加測通過':'加測輸出不同';
         state=passed?'ok':'notice'
       }else if(batch){
-        text=passed+' / 3 組相同';
-        state=passed===3?'ok':'notice';
-        if(passed===3&&s.challenge&&root.isConnected)s.onPass?.();
+        text=(suite?'專題測試 ':'')+passed+' / '+batchSize()+' 組相同';
+        state=passed===batchSize()?'ok':'notice';
+        if(!suite&&state==='ok'&&s.challenge&&root.isConnected)s.onPass?.();
       }else if(result.stderr){text='完成，含診斷訊息';state='notice'}
-      if(batch&&entries.length<3)text+=' · 跑完 '+entries.length+' / 3 組';
+      if(batch&&entries.length<batchSize())text+=' · 跑完 '+entries.length+' / '+batchSize()+' 組';
       status.textContent=text;box.dataset.state=state;
       const diff=entries.findIndex(row=>!matches(row));
       select(cancelled?entries.length-1:failed>=0?failed:diff>=0?diff:0);
@@ -289,6 +312,7 @@ const ProgramLab=(()=>{
     const busy=b=>{
       btn('execute').hidden=b;btn('stop').hidden=!b;
       if(s.extra)btn('extra').disabled=b;
+      if(s.suite)btn('suite').disabled=b;
       btn('all').disabled=b;btn('restore').disabled=b;btn('undo').disabled=b;
       root.dataset.running=String(b);
     };
@@ -359,7 +383,7 @@ const ProgramLab=(()=>{
         say('瀏覽器未允許複製，已將內容下載為文字檔。')
       }
     }
-    async function run(all=false,extra=false){
+    async function run(mode='single'){
       if(control||!alive||root.hidden)return;
       const draft=readDraft();
       if(!draft.source.trim()){say('請輸入程式碼，或從上方還原範例。');editor.focus();return}
@@ -367,11 +391,12 @@ const ProgramLab=(()=>{
       const controller=new AbortController();
       const {signal}=controller;
       control=controller;
-      busy(true);report.begin(draft,all,extra);
+      const inputs=mode==='suite'?s.suite.map(item=>item.stdin):mode==='all'?s.inputs:[mode==='extra'?s.extra.stdin:draft.input];
+      busy(true);report.begin(draft,mode);
       const mobile=matchMedia('(max-width:800px)').matches;
       if(mobile)btn('stop').scrollIntoView({block:'start'});
       try{
-        for(const input of all?s.inputs:[extra?s.extra.stdin:draft.input]){
+        for(const input of inputs){
           const result=await engine.run({
             source:draft.source,filename:c+suffix,input:stdin(cleanInput(input)),
             threads:draft.force||engine.needsThreads(draft.source),
@@ -411,7 +436,8 @@ const ProgramLab=(()=>{
       if(e.key==='Escape'&&root.classList.contains('wide')&&!e.defaultPrevented)expand(false)
     }
     const actions={
-      execute:()=>run(),all:()=>run(true),extra:()=>s.extra&&run(false,true),stop,restore,undo,
+      execute:()=>run(),all:()=>run('all'),extra:()=>s.extra&&run('extra'),
+      suite:()=>s.suite&&run('suite'),stop,restore,undo,
       wrap:b=>{const enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));editor.wrap(enabled)},
       expand:()=>expand(!root.classList.contains('wide')),
       copy:()=>copy(editor.read()),

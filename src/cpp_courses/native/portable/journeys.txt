@@ -1,0 +1,48 @@
+CE45D|給兩台列車獨立旅程編號，重置後仍然只通知一次
+每台列車除了位置，還保存自己的旅程編號與是否已抵達。step 抵達十時回傳一份帶車名和旅程的事件。後續再呼叫 step 都不得產生新事件。reset 只重設指定車，開始下一個旅程。
+第一趟先讓 B 抵達，A 仍在半途。再讓 A 抵達兩次並確認只有第一次產生通知。第二趟只重設 A。事件必須列為 A2，B 的旅程和位置都不能受到影響。
+把控制規則放在與引擎無關的類別內先寫測試。接下來開啟本區 Godot 專案，將新增的 reset 方法與旅程欄位做成引擎可呼叫介面，將旅程編號附在抵達訊號。這支程式本身不需啟動引擎。
+試把 A 第二次重設的呼叫放在中途。先定義「重設是否算中止前一趟」和「舊旅程事件是否保留」，再增加測資。判斷重複時要同時看列車和旅程編號。
+= 接收端依序保留 B1、A1、A2。第二趟結束後 A 和 B 都在十，只有 A 的旅程編號變成二。
+! ["main.cpp","pos=0;arrived=false;++trip;","pos=0;++trip;","位置與旅程編號看似已更新，抵達旗標卻仍屬於第一趟。第二趟所有位移都會被忽略，收不到 A2。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <optional>
+#include <string>
+#include <vector>
+
+class Tram {
+    char name;
+    int pos=0,trip=1;
+    bool arrived=false;
+public:
+    explicit Tram(char id):name(id){}
+    std::optional<std::string> step(int amount){
+        if (amount<0 || arrived) return {};
+        pos+=std::min(amount,10-pos);
+        if (pos<10) return {};
+        arrived=true;
+        return std::string(1,name)+std::to_string(trip);
+    }
+    void reset(){pos=0;arrived=false;++trip;}
+    int position() const{return pos;}
+    int journey() const{return trip;}
+};
+int main(){
+    Tram a('A'),b('B');
+    std::vector<std::string> events;
+    auto run=[&](Tram& t,int n){
+        if (auto signal=t.step(n)) events.push_back(*signal);
+    };
+    run(a,4);run(b,12);
+    if (a.position()!=4 || b.position()!=10){std::cerr << "FAIL instance\n";return 1;}
+    run(a,6);run(a,3);
+    a.reset();
+    run(b,8);run(a,3);run(a,7);run(a,1);
+    for (auto& event:events) std::cout << event << '\n';
+    if (events!=std::vector<std::string>{"B1","A1","A2"} || b.journey()!=1 ||
+        a.journey()!=2 || a.position()!=10 || b.position()!=10){
+        std::cerr << "FAIL trip id or duplicate signal\n";return 1;
+    }
+}

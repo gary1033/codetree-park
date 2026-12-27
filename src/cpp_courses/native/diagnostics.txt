@@ -1,0 +1,65 @@
+CE12D CE13A CE13B CE13C CE13D|用 MSVC AddressSanitizer 和行為測試檢查訂位服務
+在 Windows 開啟 Visual Studio 2022 的 x64 Developer PowerShell，需有 C++ 工具及 AddressSanitizer 元件。解壓後進入 native/diagnostics，先用 /Zi 保留偵錯資訊，以 /fsanitize=address 編譯，並停用增量連結。
+這個程式用陣列記錄每個代號是否已被接受，用字串充當通知替身。第一輪驗收正常、重送、無空位、無效代號和 Z 邊界。另有一個獨立的生命週期檢查，確認銷毀擁有者後不再持有借用的物件。
+再用 /DDUPLICATE_NOTICE 建立故意多通知一次的版本。這個變更沒有越界存取，記憶體診斷不能替你判斷業務規則。核對標準錯誤與離開碼，分辨兩次執行的證據來源。練習時不需要刻意解參考無效指標。
+診斷工具若回報錯誤，先找發生讀寫位置與對應的檔名行號，再檢查物件的配置、有效範圍和結束時機。即使這批資料沒有診斷，也只能說明這次執行涵蓋的路徑。可自行加入由二十六個不同大寫字母組成的測資，檢查整個有效域。
+= 正常版顯示 6 checks passed 且結束碼為 0。多通知版會報出實際通知字串與預期不符，返回 1。第二項是測試斷言回報的失敗。
+--- 命令
+cl /nologo /std:c++20 /EHsc /Zi /fsanitize=address /Fe:seats.exe seats.cpp /link /INCREMENTAL:NO
+.\seats.exe
+$LASTEXITCODE
+cl /nologo /std:c++20 /EHsc /Zi /fsanitize=address /DDUPLICATE_NOTICE /Fe:mutant.exe seats.cpp /link /INCREMENTAL:NO
+.\mutant.exe
+$LASTEXITCODE
+--- seats.cpp
+#include <array>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <string_view>
+
+struct Report {
+    int left;
+    std::string sent;
+};
+
+Report reserve(int seats, std::string_view ids) {
+    std::array<bool,26> accepted{};
+    Report out{seats,{}};
+    for (char c : ids) {
+        if (c < 'A' || c > 'Z') continue;
+        auto i = static_cast<std::size_t>(c - 'A');
+        if (accepted.at(i) || out.left == 0) continue;
+        accepted.at(i) = true;
+        --out.left;
+        out.sent += c;
+#ifdef DUPLICATE_NOTICE
+        out.sent += c;
+#endif
+    }
+    return out;
+}
+
+int main() {
+    struct Case { int seats; std::string_view input; int left; std::string_view sent; };
+    const Case cases[] = {
+        {2,"AB",0,"AB"}, {3,"AAB",1,"AB"}, {0,"C",0,""},
+        {2,"a?A",1,"A"}, {2,"ZZ",1,"Z"}
+    };
+    for (const auto& c : cases) {
+        auto r = reserve(c.seats,c.input);
+        if (r.left != c.left || r.sent != c.sent) {
+            std::cerr << "FAIL " << c.input << " got " << r.left << " [" << r.sent
+                      << "] expected " << c.left << " [" << c.sent << "]\n";
+            return 1;
+        }
+    }
+    std::weak_ptr<Report> watch;
+    {
+        auto owner = std::make_shared<Report>(reserve(1,"A"));
+        watch = owner;
+        if (watch.expired()) return 2;
+    }
+    if (!watch.expired()) return 3;
+    std::cout << "6 checks passed\n";
+}

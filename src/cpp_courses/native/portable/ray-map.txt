@@ -1,0 +1,56 @@
+CE42D|渲染可驗收的球體灰階圖，讓物件順序不影響遮擋
+正交相機從 z 等於零往正方向送出光線。固定畫素 x 和 y，代入球方程。半徑平方扣掉平面距離平方後若為負就沒有交點，等於零則恰好相切。兩個根都要考慮，只保留大於零的最近一個。
+每個畫素先設為黑色，逐顆球比較交點深度。若深度完全相等，固定讓識別碼較小的球勝出。特別放入兩個位置與半徑完全相同的球，用不同灰階辨別打破平手的規則。
+逐列產出文字格式 PGM。先看標頭 P2、寬高與灰階上限，再看每列的亮度。程式正常完成時在目前練習目錄寫入 scene.pgm，再跑會覆寫同名輸出，請用獨立資料夾操作。
+先逐畫素比對正向與反向遍歷，再驗收背景、兩個球心、重疊區與相切位置。最後另測光線起點位於球內的情況，近根為負時還有一個有效出口。
+= 尺寸是 32 乘 18。第一顆中心為 110，第二顆中心為 225，兩個同位置物件中選編號較小者。反向遍歷的 576 個畫素都必須一致。
+! ["main.cpp","z==best && s.id<winner","z==best && s.id==winner","兩顆重疊球會變成先畫者優先。原本反向遍歷也該選到編號二，現在卻選到灰階七十的編號三。"]
+--- main.cpp
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <vector>
+
+struct Sphere{int x,y,z,r,id,gray;};
+int pixel(int x,int y,const std::vector<Sphere>& scene){
+    double best=std::numeric_limits<double>::infinity();
+    int winner=-1,color=0;
+    for (auto s:scene){
+        int dx=x-s.x,dy=y-s.y;
+        int h=s.r*s.r-dx*dx-dy*dy;
+        if (h<0) continue;
+        double delta=std::sqrt(h);
+        for (double z:{s.z-delta,s.z+delta}){
+            if (z<=0) continue;
+            if (z<best || (z==best && s.id<winner)){
+                best=z;winner=s.id;color=s.gray;
+            }
+        }
+    }
+    return color;
+}
+std::vector<int> render(const std::vector<Sphere>& scene){
+    std::vector<int> image;
+    for (int y=0;y<18;++y)
+        for (int x=0;x<32;++x) image.push_back(pixel(x,y,scene));
+    return image;
+}
+int main(){
+    std::vector<Sphere> scene{{10,9,15,7,1,110},{18,9,10,6,2,225},{18,9,10,6,3,70}};
+    auto image=render(scene);
+    std::reverse(scene.begin(),scene.end());
+    if (image!=render(scene) || image[0]!=0 || pixel(10,9,scene)!=110 ||
+        pixel(18,9,scene)!=225 || pixel(14,9,scene)!=225 || pixel(3,9,scene)!=110 ||
+        pixel(0,0,{{0,0,1,3,0,88}})!=88){
+        std::cerr << "FAIL depth or object order\n";
+        return 1;
+    }
+    std::ofstream out("scene.pgm");
+    out << "P2\n32 18\n255\n";
+    for (int i=0;i<576;++i) out << image[i] << (i%32==31?'\n':' ');
+    out.close();
+    if (!out){std::cerr << "FAIL writing image\n";return 1;}
+    std::cout << "OK 576 pixels, scene.pgm\n";
+}

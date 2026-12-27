@@ -1,0 +1,67 @@
+CE24D|讓 FIFO、LRU、Clock 在同一份頁面軌跡上競賽
+FIFO 照進入順序替換，命中時不動位置。LRU 每次命中都把該頁移到末端，淘汰最久沒有使用的頁。Clock 則保留指針和每格的參考位元，先把曾經用過的格子清為零，移到遇到空格或未被使用的格子才換頁。
+先重播 123412512345，分別給三格和四格容量。兩次必須重新開始，逐頁畫出內容。三格 FIFO 有九次缺頁，四格反而十次。若結果不利也要原樣列出。
+再枚舉四種字母、每串八筆的所有 65536 份記錄，比較兩格和三格。每一行列出兩種容量的整體命中率，以及更大容量反而多缺頁的序列數。這個字母表和長度不一定足以表現所有異常。
+想觀察更長的資料，可以保留經典反例，再分開報告其他工作負載的結果。若某策略在有限測試中沒有異常，仍需額外證明，才能推論所有可能序列都一樣。
+= 經典序列的 FIFO 為 9 與 10，LRU 為 10 與 8。兩次存取同一頁在三種策略皆只缺一次。枚舉表中 LRU 不應觀察到增加容量卻增加缺頁。
+! ["main.cpp","if (policy==Policy::Lru) std::rotate(found,found+1,frames.end());","if (policy==Policy::Fifo) std::rotate(found,found+1,frames.end());","這會交換先進先出和最近使用的命中處理，經典反例將不再呈現原本的缺頁數。尤其不能只靠一再命中同一頁的案例來區分。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+enum class Policy {Fifo,Lru,Clock};
+int misses(const std::string& text,int k,Policy policy){
+    std::vector<char> frames(k,'\0');
+    std::vector<int> bits(k);
+    int hand=0,total=0;
+    for (char c:text){
+        auto found=std::find(frames.begin(),frames.end(),c);
+        if (found!=frames.end()){
+            if (policy==Policy::Lru) std::rotate(found,found+1,frames.end());
+            if (policy==Policy::Clock) bits[found-frames.begin()]=1;
+            continue;
+        }
+        ++total;
+        if (policy==Policy::Clock){
+            while (bits[hand]){
+                bits[hand]=0;
+                hand=(hand+1)%k;
+            }
+            bits[hand]=1;
+            frames[hand]=c;
+            hand=(hand+1)%k;
+        } else {
+            std::rotate(frames.begin(),frames.begin()+1,frames.end());
+            frames.back()=c;
+        }
+    }
+    return total;
+}
+int main(){
+    for (auto mode:{Policy::Fifo,Policy::Lru,Policy::Clock}){
+        const std::string name=mode==Policy::Fifo?"FIFO":mode==Policy::Lru?"LRU":"CLOCK";
+        int small=misses("123412512345",3,mode);
+        int large=misses("123412512345",4,mode);
+        std::cout << name << " classic misses " << small << ' ' << large << '\n';
+        if ((mode==Policy::Fifo && (small!=9 || large!=10)) ||
+            (mode==Policy::Lru && (small!=10 || large!=8)) || misses("XX",2,mode)!=1){
+            std::cerr << "FAIL classic " << name << '\n';
+            return 1;
+        }
+        int a=0,b=0,anomalies=0;
+        for (unsigned id=0;id<65536;++id){
+            std::string text;
+            for (int i=0;i<8;++i) text+=char('A'+((id>>(2*i))&3u));
+            int m=misses(text,2,mode), n=misses(text,3,mode);
+            a+=m;b+=n;
+            anomalies+=n>m;
+        }
+        std::cout << "hit rates " << 1.-a/524288. << ' ' << 1.-b/524288.
+                  << " anomalies " << anomalies << '\n';
+        if (mode==Policy::Lru && anomalies){
+            std::cerr << "FAIL LRU inclusion\n";
+            return 1;
+        }
+    }
+}

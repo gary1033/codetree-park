@@ -1,0 +1,136 @@
+CE51A CE51B CE51C CE51D CE52A CE52B CE52C CE52D|用 Uno 韌體重播按鍵彈跳、斷續傳輸和錯誤復原
+在 native/panel 用 g++ 先跑主機版，再以 Arduino CLI 和 Node.js 編譯並模擬 Uno。命令中的 core install 與 npm install 需要網路，只用到 AVR 平台與 AVR8js。若已安裝對應版本可略過安裝。整段實驗不需要接線或上傳韌體。
+讀 Panel/logic.h。按下時邏輯為真，變動後等十二毫秒才採認。用無號差值處理計時器繞回。第一次穩定按下回報 DOWN，長按不連發，放開穩定後才可再報。主機也會從時間上限前五毫秒開始重播。
+通訊每行只接受問號或 V 加兩個十進位數字，遇換行才完成。行太長後整行捨棄到下一個換行，中間的問號不當新命令。收到無資料的 -1 會由外層略過。每輪只處理最多八個位元組，讓按鍵有機會再次被輪詢。這裡的短訊息不代表任何傳輸率下都不會塞住。
+Panel.ino 使用 Uno 的數位第二腳與內部上拉，讀到低時視為按下。simulate.cjs 讀取已編譯的 HEX，對虛擬腳位送入彈跳、長按與放開，再經模擬 UART 傳入逐字指令。可把穩定時間改為一毫秒，重建後觀察是否多報。若要改協定，請同時修改主機與模擬端的測試向量。
+= 主機先印 HOST OK。模擬器依序記錄 DOWN、DOWN、OK、ERR、ERR、7、OK，最後一個 OK 代表剛才的超長輸入沒有破壞下一行。這裡驗收數位訊號和編譯後的韌體，不涵蓋實體按鍵的電氣特性或實測延遲。
+--- 命令
+g++ -std=c++20 -Wall -Wextra host.cpp -o host.exe
+if ($LASTEXITCODE -ne 0) { throw 'host build failed' }
+.\host.exe
+if ($LASTEXITCODE -ne 0) { throw 'host check failed' }
+arduino-cli core update-index
+arduino-cli core install arduino:avr@1.8.8
+npm.cmd install --ignore-scripts --no-audit --no-fund --prefix . avr8js@0.21.2
+arduino-cli compile --fqbn arduino:avr:uno --output-dir build Panel
+if ($LASTEXITCODE -ne 0) { throw 'AVR build failed' }
+node simulate.cjs build/Panel.ino.hex
+--- Panel/logic.h
+#pragma once
+#include <stdint.h>
+
+struct Button {
+    bool stable=false, candidate=false;
+    uint32_t since=0;
+    bool sample(bool raw, uint32_t now) {
+        if(raw!=candidate) { candidate=raw; since=now; }
+        if(candidate!=stable && uint32_t(now-since)>=12) {
+            stable=candidate;
+            return stable;
+        }
+        return false;
+    }
+};
+
+struct Line {
+    char buf[3]{};
+    uint8_t used=0;
+    bool discard=false;
+    enum { Pending=-3, Bad=-2, Query=-1 };
+    int feed(char c) {
+        if(c!='\n') {
+            if(used<3) buf[used++]=c;
+            else discard=true;
+            return Pending;
+        }
+        int out=Bad;
+        if(!discard && used==1 && buf[0]=='?') out=Query;
+        if(!discard && used==3 && buf[0]=='V' &&
+           buf[1]>='0' && buf[1]<='9' && buf[2]>='0' && buf[2]<='9')
+            out=10*(buf[1]-'0')+(buf[2]-'0');
+        used=0;
+        discard=false;
+        return out;
+    }
+};
+--- Panel/Panel.ino
+#include "logic.h"
+Button button;
+Line line;
+void setup() {
+    pinMode(2,INPUT_PULLUP);
+    Serial.begin(9600);
+}
+void loop() {
+    if(button.sample(digitalRead(2)==LOW,millis())) Serial.println("DOWN");
+    for(int i=0;i<8 && Serial.available()>0;++i) {
+        int b=Serial.read();
+        if(b<0) break;
+        int v=line.feed(char(b));
+        if(v==Line::Bad) Serial.println("ERR");
+        if(v==Line::Query) Serial.println("OK");
+        if(v>=0) Serial.println(v);
+    }
+}
+--- host.cpp
+#include "Panel/logic.h"
+#include <cassert>
+#include <iostream>
+#include <string>
+#include <vector>
+int main(){
+    Button b;
+    assert(!b.sample(true,UINT32_MAX-4));
+    assert(!b.sample(true,6));
+    assert(b.sample(true,7));
+    assert(!b.sample(true,20));
+    assert(!b.sample(false,21));
+    assert(!b.sample(false,33));
+    assert(!b.sample(true,35));
+    assert(b.sample(true,47));
+    Line line;
+    std::vector<int> got;
+    for(char c:std::string("?\nVx5\nV12?\nV07\n?\n")) {
+        int result=line.feed(c);
+        if(result!=Line::Pending) got.push_back(result);
+    }
+    assert((got==std::vector<int>{-1,-2,-2,7,-1}));
+    std::cout << "HOST OK\n";
+}
+--- simulate.cjs
+const fs = require("node:fs");
+const avr = require("avr8js");
+const check = require("node:assert/strict");
+const bytes = new Uint8Array(32768);
+for (const line of fs.readFileSync(process.argv[2],"utf8").trim().split(/\r?\n/)) {
+    const data = Buffer.from(line.slice(1),"hex");
+    check.equal(data.length,data[0]+5);
+    check.equal(data.reduce((sum,x)=>sum+x,0)%256,0);
+    if (data[3]===1) break;
+    check.equal(data[3],0);
+    bytes.set(data.subarray(4,4+data[0]),data.readUInt16BE(1));
+}
+const flash = new Uint16Array(bytes.length/2);
+for(let i=0;i<flash.length;++i) flash[i]=bytes[2*i] | bytes[2*i+1]<<8;
+const cpu = new avr.CPU(flash,2048);
+const frequency=16000000;
+new avr.AVRTimer(cpu,avr.timer0Config);
+const pins = new avr.AVRIOPort(cpu,avr.portDConfig);
+const serial = new avr.AVRUSART(cpu,avr.usart0Config,frequency);
+const messages=[];
+serial.onLineTransmit=line=>messages.push(line.trim());
+function run(ms){
+    const stop=cpu.cycles+ms*frequency/1000;
+    while(cpu.cycles<stop){ avr.avrInstruction(cpu); cpu.tick(); }
+}
+function pin(high,ms) { pins.setPin(2,high); run(ms); }
+pin(true,30);
+pin(false,4); pin(true,3); pin(false,34);
+pin(true,30); pin(false,30); pin(true,30);
+for (const b of Buffer.from("?\nVx5\nV12?\nV07\n?\n")){
+    serial.writeByte(b);
+    run(4);
+}
+run(35);
+console.log(messages.join(" "));
+check.deepEqual(messages,["DOWN","DOWN","OK","ERR","ERR","7","OK"]);

@@ -1,0 +1,154 @@
+CE26D CE27C CE27D CE28B CE28C CE28D CE30B CE30C CE30D CR10|用同步檢查點重現滿載取消與排空，不靠猜測執行時間
+在 native/handoff 使用支援 C++20 執行緒、停止權杖與 latch 的編譯器。先跑 --trace。每行左側為情境，右側的 +X 代表接受、-X 代表取出、!X 代表拒絕，stop 和 close 分別是停止提交與關閉。事件在相同互斥鎖內記錄，所以可依序讀取。完成中途的印字會擾動排程，這裡等兩端都會合才一次輸出。
+雙格佇列已滿時，送出 C 會先觸發門閂，控制者等門閂打開才要求取消。此時還沒有消費者，佇列仍滿。控制者取得同一把鎖才能改成 stopped。生產者用支援 stop_token 的條件等待，停止請求能喚醒它。等待回來仍在鎖內重新判斷是否可接受工作，避免把取得空位和成功提交混為一談。
+取消與提交的先後由同一把鎖內的狀態改變決定。停止請求只負責喚醒阻塞者。接受的 A、B 不應被取消，消費者在 close 之後仍要取完剩餘項目。另一個情境先取完 A、B 才由控制者取消，用第二個門閂保證時機。自然結束只會關閉，不會提出停止請求。
+額外將長度六的字串在零到七之間逐一截斷，和循序取前綴比對。每輪含三個指定情境與八個前綴情境。所有情境都驗證接受、完成和拒絕紀錄，並一起檢查佇列深度與順序。這能重播指定的交錯，未窮舉所有可能時序。實驗沒用延遲來控制先後，命令的逾時僅用來偵測未結束的程式。
+把 cancel 當中的 stopped=true 改成 stopped=true 並額外清空 q，預測滿載案例的實際輸出。若其他版本偶爾沒有暴露問題，先用 --trace 重現這條確定的順序。復原後可將容量由二改成三，記得同步調整滿載前置條件、拒絕的字母和期望的輸出。
+= 滿載與排空後取消都只接受並交付 AB，拒絕 C。自然結束交付 ABC，沒有拒絕。--check 印 PASS 220 runs。各情境的事件順序可以不同，但鎖裡紀錄的前綴必須一致。
+--- 命令
+g++ -std=c++20 -O2 -Wall -Wextra -pthread main.cpp -o handoff.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+foreach ($mode in 'trace','check') {
+    $run = Start-Process -FilePath .\handoff.exe -ArgumentList "--$mode" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$mode.log" -RedirectStandardError "$mode.err"
+    if (-not $run.WaitForExit(30000)) { $run.Kill(); throw 'timeout' }
+    $run.WaitForExit()
+    Get-Content -LiteralPath "$mode.log","$mode.err"
+    if ($run.ExitCode -ne 0) { throw "$mode failed" }
+}
+--- main.cpp
+#include <algorithm>
+#include <condition_variable>
+#include <deque>
+#include <iostream>
+#include <latch>
+#include <mutex>
+#include <optional>
+#include <stop_token>
+#include <string>
+#include <thread>
+
+class Channel {
+    std::mutex mutex;
+    std::condition_variable_any room;
+    std::condition_variable data;
+    std::stop_source stop;
+    std::deque<char> q;
+    bool stopped=false, closed=false;
+public:
+    // Read the following fields only after joining the workers.
+    std::string accepted, taken, refused, events;
+    std::size_t depth=0;
+
+    bool put(char c, std::latch* full=nullptr) {
+        std::unique_lock lock(mutex);
+        if (full && q.size()==2) full->count_down();
+        room.wait(lock,stop.get_token(),[&] { return q.size()<2 || closed; });
+        if (stopped || closed) {
+            refused+=c;
+            events+=" !"; events+=c;
+            return false;
+        }
+        q.push_back(c);
+        depth=std::max(depth,q.size());
+        accepted+=c;
+        events+=" +"; events+=c;
+        lock.unlock();
+        data.notify_one();
+        return true;
+    }
+
+    std::optional<char> get() {
+        std::unique_lock lock(mutex);
+        data.wait(lock,[&] { return closed || !q.empty(); });
+        if (q.empty()) return std::nullopt;
+        char c=q.front(); q.pop_front();
+        taken+=c;
+        events+=" -"; events+=c;
+        lock.unlock();
+        room.notify_one();
+        return c;
+    }
+
+    void cancel() {
+        {
+            std::lock_guard lock(mutex);
+            stopped=true;
+            events+=" stop";
+        }
+        stop.request_stop();
+    }
+    void close() {
+        {
+            std::lock_guard lock(mutex);
+            closed=true;
+            events+=" close";
+        }
+        room.notify_all();
+        data.notify_all();
+    }
+};
+
+bool scenario(int cut, bool trace) {
+    Channel pipe;
+    std::latch full(1), drained(1);
+    std::string label, input="aa00XY", expected, reject, output;
+    auto consume=[&] {
+        while (auto value=pipe.get()) {
+            output+=*value;
+            if (cut==-2 && output.size()==2) drained.count_down();
+        }
+    };
+    if (cut==-1) {
+        label="full"; expected="AB"; reject="C";
+        pipe.put('A'); pipe.put('B');
+        std::jthread writer([&] { pipe.put('C',&full); pipe.close(); });
+        full.wait();
+        pipe.cancel();
+        writer.join();
+        consume();
+    } else if (cut==-2) {
+        label="drained"; expected="AB"; reject="C";
+        std::jthread reader(consume);
+        pipe.put('A'); pipe.put('B');
+        drained.wait();
+        pipe.cancel();
+        pipe.put('C');
+        pipe.close();
+        reader.join();
+    } else {
+        bool normal=cut==-3;
+        if (normal) input="ABC";
+        label=normal ? "natural" : "prefix "+std::to_string(cut);
+        expected=normal ? input : input.substr(0,cut);
+        std::jthread reader(consume);
+        for (int i=0; i<static_cast<int>(input.size()); ++i) {
+            if (i==cut) {
+                pipe.cancel();
+                reject=input.substr(i,1);
+            }
+            if (!pipe.put(input[i])) break;
+        }
+        if (cut==static_cast<int>(input.size())) pipe.cancel();
+        pipe.close();
+        reader.join();
+    }
+    if (trace) std::cout << label << pipe.events << " => " << output << '\n';
+    if (pipe.depth>2 || pipe.accepted!=expected || output!=expected ||
+        pipe.taken!=expected || pipe.refused!=reject) {
+        std::cerr << "failed " << label << pipe.events << " got=[" << output
+                  << "] expected=[" << expected << "]\n";
+        return false;
+    }
+    return true;
+}
+int main(int argc, char** argv) {
+    bool trace=argc==2 && std::string(argv[1])=="--trace";
+    int count=0;
+    for (int n=0; n<(trace ? 1 : 20); ++n) {
+        for (int cut=-3; cut<=7; ++cut) {
+            if (!scenario(cut,trace)) return 1;
+            ++count;
+        }
+    }
+    std::cout << "PASS " << count << " runs\n";
+}

@@ -1,0 +1,102 @@
+CE33A CE33B CE33C CE33D|用 SQLite 量同一個範圍查詢的掃描量
+在 Windows 10 或更新系統、具有 Windows SDK 與 winsqlite3 的 x64 開發人員 PowerShell 進入 native/sql-plan。這個程式在記憶體建立一份資料庫，使用者輸入只當查詢參數。先看 db.hpp 如何用 unique_ptr 讓陳述式先 finalize，再由外層連線 close。
+建立四千零九十六筆資料。每筆的 team 是 id 除八的餘數，stamp 與 id 相同。用任一組隊號與時間下限查詢，先在紙上列出符合的 id。程式將這份循序計算的清單當成獨立基準，兩次 SQL 都要和它逐筆相等。
+第一輪不加輔助索引，第二輪建立 (team,stamp) 複合索引。先讀 EXPLAIN QUERY PLAN 的說明，再觀察 sqlite3_stmt_status 的 FULLSCAN_STEP 和 SORT 計數。它們描述這次執行的工作，不是奈秒數。不同 SQLite 版本可能選擇不同計畫，故驗收只硬性比對有序結果。
+將查詢改成選取整列，另加一個未納入索引的文字欄位，再觀察是否仍然能只從索引完成查詢。不要依賴說明文字的固定格式，並保留版本、資料量、參數與觀察值。
+一次 Windows x64、SQLite 3.53.4 的觀察記錄如下。輸入 3 4080，未建索引時規劃為 SCAN event，另用暫存 B 樹排序，掃描步數 4095、排序一次。建好後規劃為 SEARCH event USING COVERING INDEX lookup，兩項計數都為零。零表示沒有該類別的工作，仍需要走訪索引和傳回兩筆結果。
+= 輸入 3 4080 時兩輪都必須得到 4083、4091。輸入 7 4096 時兩輪都是空集合。每次成功最後印 OK，結果不一致時回傳非零碼。
+--- 命令
+cl.exe /std:c++20 /EHsc /W4 /utf-8 main.cpp /link winsqlite3.lib
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+'3 4080' | .\main.exe
+'7 4096' | .\main.exe
+'1 0' | .\main.exe
+--- db.hpp
+#pragma once
+#define NOMINMAX
+#include <windows.h>
+#include <winsqlite/winsqlite3.h>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <iostream>
+
+using DB = std::unique_ptr<sqlite3,decltype(&sqlite3_close)>;
+using Stmt = std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)>;
+
+inline void check(sqlite3* db,int rc) {
+    if (rc != SQLITE_OK) throw std::runtime_error(db ? sqlite3_errmsg(db) : "open failed");
+}
+inline DB open_db(const char* path) {
+    sqlite3* raw = nullptr;
+    int rc = sqlite3_open(path,&raw);
+    DB db(raw,sqlite3_close);
+    check(db.get(),rc);
+    return db;
+}
+inline void exec(sqlite3* db,const char* sql) {
+    check(db,sqlite3_exec(db,sql,nullptr,nullptr,nullptr));
+}
+inline Stmt prepare(sqlite3* db,const std::string& sql) {
+    sqlite3_stmt* p = nullptr;
+    check(db,sqlite3_prepare_v2(db,sql.c_str(),-1,&p,nullptr));
+    return Stmt(p,sqlite3_finalize);
+}
+inline bool next(sqlite3* db,sqlite3_stmt* p) {
+    int rc = sqlite3_step(p);
+    if (rc == SQLITE_ROW) return true;
+    if (rc == SQLITE_DONE) return false;
+    throw std::runtime_error(sqlite3_errmsg(db));
+}
+inline int scalar(sqlite3* db,const std::string& sql) {
+    auto p = prepare(db,sql);
+    if (!next(db,p.get())) throw std::runtime_error("missing row");
+    return sqlite3_column_int(p.get(),0);
+}
+--- main.cpp
+#include "db.hpp"
+#include <vector>
+
+const std::string sql =
+    "SELECT stamp FROM event WHERE team=?1 AND stamp>=?2 ORDER BY stamp";
+void args(sqlite3* db,sqlite3_stmt* p,int team,int start) {
+    check(db,sqlite3_bind_int(p,1,team));
+    check(db,sqlite3_bind_int(p,2,start));
+}
+std::vector<int> report(sqlite3* db,int team,int start) {
+    auto plan = prepare(db,"EXPLAIN QUERY PLAN "+sql);
+    args(db,plan.get(),team,start);
+    while (next(db,plan.get())) {
+        const unsigned char* detail = sqlite3_column_text(plan.get(),3);
+        if (detail) std::cout << "plan " << detail << '\n';
+    }
+    auto q = prepare(db,sql);
+    args(db,q.get(),team,start);
+    std::vector<int> rows;
+    while (next(db,q.get())) rows.push_back(sqlite3_column_int(q.get(),0));
+    std::cout << "rows " << rows.size();
+    if (rows.size() <= 10) for (int v : rows) std::cout << ' ' << v;
+    std::cout << "\nfullscan " << sqlite3_stmt_status(q.get(),SQLITE_STMTSTATUS_FULLSCAN_STEP,0)
+              << " sort " << sqlite3_stmt_status(q.get(),SQLITE_STMTSTATUS_SORT,0) << '\n';
+    return rows;
+}
+int main() try {
+    int team = 0, start = 0;
+    if (!(std::cin >> team >> start) || team < 0 || team > 7 ||
+        start < 0 || start > 4096) return 1;
+    auto db = open_db(":memory:");
+    std::cout << "SQLite " << sqlite3_libversion() << '\n';
+    exec(db.get(),"CREATE TABLE event(id INTEGER PRIMARY KEY, team INTEGER, stamp INTEGER);"
+                  "WITH RECURSIVE ids(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM ids WHERE i<4095)"
+                  " INSERT INTO event SELECT i,i%8,i FROM ids");
+    std::vector<int> wanted;
+    for (int i = start; i < 4096; ++i) if (i%8 == team) wanted.push_back(i);
+    auto a = report(db.get(),team,start);
+    exec(db.get(),"CREATE INDEX lookup ON event(team,stamp)");
+    auto b = report(db.get(),team,start);
+    if (a != wanted || b != wanted) return 2;
+    std::cout << "OK\n";
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 3;
+}

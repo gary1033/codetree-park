@@ -1,0 +1,58 @@
+CE58D|刪除沒有效果的指令後，重編索引並驗證輸出
+小型中介語言支援常數、加法、乘法和列印。加法與乘法都用兩個先前指令的結果，列印會把值附加到日誌。先畫出回傳指令和每一個列印位置，再反向標記它們直接與間接依賴的來源。
+指令只會讀取更早的項目，所以單次由後往前掃描即可。前向複製存活指令時建立舊編號到新編號的表。兩個運算元都要轉換，常數的內容卻不能當成編號改寫。
+用一份不依賴存活標記的直譯器各跑一次，比對回傳數字和列印順序。多印一次或把兩筆相同輸出合成一筆都算行為改變。這份教學碼只針對已知合法、無環、算術不溢位的輸入。
+把最後一次列印改為印第三筆常數，預測哪些指令可以移除。再考慮若有跳躍到前面標籤的指令，為何只反向掃一次可能找不出所有相依。
+= 原始九筆指令中兩個無用常數會被刪去。交付七筆，回傳 10，依序輸出 5、2、5。重編後回傳編號也要跟著更新。
+! ["main.cpp","if (op.kind=='P') live[i]=1;","if (op.kind=='P' && i<7) live[i]=1;","最後一個列印項目被刪除了。回傳值仍然是十，原有輸出卻少掉最後一個五，所以不能只比對回傳結果。"]
+--- main.cpp
+#include <iostream>
+#include <utility>
+#include <vector>
+struct Op {char kind;int a,b=0;};
+struct Program {std::vector<Op> code;int result;};
+using Report=std::pair<int,std::vector<int>>;
+Report run(const Program& p){
+    std::vector<int> values,log;
+    for (Op op:p.code){
+        int n=0;
+        if (op.kind=='K') n=op.a;
+        else if (op.kind=='+') n=values.at(op.a)+values.at(op.b);
+        else if (op.kind=='*') n=values.at(op.a)*values.at(op.b);
+        else {n=values.at(op.a); log.push_back(n);}
+        values.push_back(n);
+    }
+    return {values.at(p.result),log};
+}
+Program shrink(const Program& p){
+    int n=static_cast<int>(p.code.size());
+    std::vector<int> live(n),map(n,-1);
+    live[p.result]=1;
+    for (int i=n-1;i>=0;--i){
+        Op op=p.code[i];
+        if (op.kind=='P') live[i]=1;
+        if (!live[i] || op.kind=='K') continue;
+        live[op.a]=1;
+        if (op.kind!='P') live[op.b]=1;
+    }
+    Program next{{},0};
+    for (int i=0;i<n;++i) if (live[i]){
+        Op op=p.code[i];
+        if (op.kind!='K') op.a=map[op.a];
+        if (op.kind=='+' || op.kind=='*') op.b=map[op.b];
+        map[i]=static_cast<int>(next.code.size());
+        next.code.push_back(op);
+    }
+    next.result=map[p.result];
+    return next;
+}
+int main(){
+    Program p{{{'K',99},{'K',2},{'K',3},{'+',1,2},{'P',3},
+               {'K',71},{'P',1},{'*',3,1},{'P',3}},7};
+    Program q=shrink(p);
+    Report expected{10,{5,2,5}};
+    if (q.code.size()!=7 || q.result!=5 || run(p)!=expected || run(q)!=expected){
+        std::cerr << "FAIL program size, index or side effects\n";return 1;
+    }
+    std::cout << "OK " << q.code.size() << " instructions, return " << run(q).first << '\n';
+}

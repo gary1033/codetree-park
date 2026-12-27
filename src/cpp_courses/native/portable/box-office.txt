@@ -1,0 +1,79 @@
+C16D|用互斥鎖和比較交換各賣同一批票，核對每張流水號
+把剩餘票數同時當作下一張票的流水號。一次正確售出會從 n 變為 n 減一，客人拿走的是 n。若讀到零就拒絕。比較交換失敗時 expected 會帶回目前值，要重新判斷是否還有票。
+兩份實作各自從相同庫存開始。用 barrier 讓四個窗口在同一階段開始，再把每個窗口收到的正流水號寫到私有清單。沒有其他資料需要經由票數發布，所以原子計數使用 relaxed。
+工作者結束後排序所有流水號，預期必須是連續的剩票數加一到原始庫存。精確比對才看得出同一張票發給兩人。各窗口分到幾張和 CAS 失敗幾次都可能每輪不同。
+重跑五次，比較執行時間和重試數。此計時含工作者建立、同步與收集號碼，不適合用來宣稱單次原子操作比互斥鎖快。重試數也包含 weak 形式可能出現的假性失敗。
+= 兩種方法分別檢查空庫存、最後一張、供過於求和四萬次請求搶兩萬張。最後一輪各自合計兩萬個不同流水號，沒有售出零號票。
+! ["main.cpp","std::memory_order_relaxed)) return n;","std::memory_order_relaxed)) return n+1;","每張票的號碼整體多一，最後庫存與售出票數皆正確。逐張比對預期的完整數列會發現多出最大號碼與缺少最小號碼。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <barrier>
+#include <chrono>
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+struct AtomicDesk {
+    std::atomic<int> stock;
+    int take(int& failures){
+        int n=stock.load(std::memory_order_relaxed);
+        while (n>0){
+            if (stock.compare_exchange_weak(n,n-1,std::memory_order_relaxed)) return n;
+            ++failures;
+        }
+        return 0;
+    }
+};
+struct LockedDesk {
+    int stock;
+    std::mutex mutex;
+    explicit LockedDesk(int n):stock(n){}
+    int take(int&){
+        std::lock_guard guard(mutex);
+        return stock>0 ? stock-- : 0;
+    }
+};
+template<class Desk>
+bool trial(int initial,int asks,const char* label){
+    Desk desk{initial};
+    std::array<std::vector<int>,4> tickets;
+    std::array<int,4> fails{};
+    std::barrier<> start(4);
+    auto t=std::chrono::steady_clock::now();
+    {
+        std::vector<std::jthread> team;
+        for (int i=0;i<4;++i) team.emplace_back([&,i]{
+            start.arrive_and_wait();
+            for (int j=0;j<asks;++j){
+                int id=desk.take(fails[i]);
+                if (id>0) tickets[i].push_back(id);
+            }
+        });
+    }
+    auto elapsed=std::chrono::steady_clock::now()-t;
+    std::vector<int> all;
+    int retries=0;
+    for (int i=0;i<4;++i){
+        all.insert(all.end(),tickets[i].begin(),tickets[i].end());
+        retries+=fails[i];
+    }
+    std::sort(all.begin(),all.end());
+    const int count=std::min(initial,4*asks);
+    if (desk.stock!=initial-count || static_cast<int>(all.size())!=count) return false;
+    for (int i=0;i<count;++i) if (all[i]!=initial-count+1+i) return false;
+    std::cout << label << " sold " << count << " retries " << retries << " us "
+              << std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count() << '\n';
+    return true;
+}
+int main(){
+    for (int n:{0,1,50000,20000}) {
+        int asks=n>=20000?10000:1;
+        if (!trial<AtomicDesk>(n,asks,"CAS") || !trial<LockedDesk>(n,asks,"mutex")){
+            std::cerr << "FAIL unique serials at " << n << '\n';
+            return 1;
+        }
+    }
+}

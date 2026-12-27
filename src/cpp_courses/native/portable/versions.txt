@@ -1,0 +1,39 @@
+CE11D|從有缺號的版本清單選出最高相容版本
+此練習只處理主版 1 的次版號，修訂號固定零。先寫出兩個消費端都接受的閉區間。若 A 要 2 至 8，B 要 4 至 6，候選集合為 4、5、6。這個集合還不代表實際有可用的安裝包。
+逐一掃描倉庫清單，分別檢查 A 和 B。每一個被拒的版本要留下所有原因，不能在第一個違規時就提前返回。對可接受的版本再取最大值，因此輸入順序不影響結果。
+嘗試把清單中的 4 移除。即使兩個消費端的條件有交集，只要實際庫存中沒有合格版本就要回報 CONFLICT。版本零也可能有效，不能拿它表示沒有結果。
+到本區的 CMake 套件專案測試真正的安裝與查找。這個小工具只比對事先定義的整數條件，實際相容性還受套件提供的版本規則影響。
+= 首輪清單 8、4、1、9 只有 4 合格。另測順序互換、區間有交集但缺貨、兩個範圍分離，以及唯一次版為零的情況。
+! ["main.cpp","if (v<b.lo)","if (v<=b.lo)","把次版剛好等於 B 下限也判成太低。第一份倉庫清單中唯一可用的 4 會消失，錯報為沒有版本。"]
+--- main.cpp
+#include <iostream>
+#include <optional>
+#include <string>
+#include <vector>
+
+struct Demand {int lo,hi;};
+using Choice=std::optional<int>;
+Choice resolve(Demand a,Demand b,const std::vector<int>& catalog,bool trace=false){
+    Choice best;
+    for (int v:catalog){
+        std::string reason;
+        if (v<a.lo) reason+=" A-low";
+        if (v>a.hi) reason+=" A-high";
+        if (v<b.lo) reason+=" B-low";
+        if (v>b.hi) reason+=" B-high";
+        if (reason.empty() && (!best || v>*best)) best=v;
+        if (trace) std::cout << "1." << v << ".0" << (reason.empty()?" allowed":reason) << '\n';
+    }
+    return best;
+}
+int main(){
+    Demand a{2,8}, b{4,6};
+    auto only=resolve(a,b,{8,4,1,9},true);
+    auto none=resolve(a,b,{1,3,7,9});
+    std::cout << "chosen " << only.value_or(-1) << (none?" unexpected":" CONFLICT") << '\n';
+    if (only!=4 || none || resolve(a,b,{6,4,5})!=6 || resolve(a,b,{5,4,6})!=6 ||
+        resolve({0,0},{0,2},{0})!=0 || resolve({1,2},{3,4},{2,3})){
+        std::cerr << "FAIL available intersection\n";
+        return 1;
+    }
+}

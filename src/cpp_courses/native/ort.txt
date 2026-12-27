@@ -1,0 +1,96 @@
+CE40A CE40B CE40C CE40D CR14|從自建雙特徵模型到 ONNX Runtime 批次推論
+在 native/ort 使用 Windows x64 開發人員 PowerShell，準備 Python、Python 的 onnx 套件和官方 ONNX Runtime CPU 版 Windows x64 開發壓縮包。命令假定把解壓後含 include、lib 的目錄放在本練習下並命名為 ort。讓程式旁的兩個 DLL 來自同一個壓縮包，否則某些 Windows 系統會先載入較舊的內建執行期，報 API 版本不相容。下方複製步驟請在本練習的獨立目錄中執行。此實作以 ONNX Runtime 1.22.1、ONNX 1.24.0 和 Python 3.13 驗證，只用自己定義的權重，不下載任何訓練模型。
+make_model.py 定義輸入名稱 features、輸出名稱 logits。資料為 N 列、每列兩個 float，N 由呼叫端指定。Gemm 將 [x,y] 乘上兩列兩欄權重，再加兩個偏置，得到 [2x-y+1,2y-x+1]。先用檢查器驗證模型結構，儲存後才啟動 C++。
+讀取 infer.cpp，辨認 Env、Session、輸入緩衝與輸出值的持有者。先查名稱、形狀與型別，再用陣列的位址建立張量。資料在推論完成前保持有效。每筆取兩個原始分數，逐一與獨立公式比較，只有通過數值驗收才輸出最高分的類別，平手選第零類。
+將輸入改成 0 0 只測平手。另改動 make_model.py 的第二個偏置為二，重建模型後重跑原測資，原有 C++ 對照式應使測試失敗。還原後再跑一次。此題驗收了張量與計算介面，沒有訓練過程或準確率宣稱。
+= 輸入 1402 2102 代表四個樣本，四列應分別為 1 4 1、8 -1 0、1 1 0、3 3 0。欄位依序是兩個分數和類別。兩個輸入字串不同長度時應拒絕。改動偏置後會指出哪個樣本的哪個分數不符合。
+--- 命令
+# 從 https://github.com/microsoft/onnxruntime/releases/tag/v1.22.1 取得 onnxruntime-win-x64-1.22.1.zip
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install onnx==1.24.0
+.\.venv\Scripts\python.exe make_model.py
+if ($LASTEXITCODE -ne 0) { throw 'model failed' }
+$ort = (Resolve-Path .\ort).Path
+foreach ($dll in 'onnxruntime.dll','onnxruntime_providers_shared.dll') {
+  Copy-Item -LiteralPath "$ort\lib\$dll" -Destination .
+}
+cl.exe /std:c++20 /utf-8 /W4 /EHsc "/I$ort\include" infer.cpp "$ort\lib\onnxruntime.lib" /Fe:infer.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+'1402 2102' | .\infer.exe
+'0 0' | .\infer.exe
+--- make_model.py
+from onnx import TensorProto as T, checker, helper, save
+
+features = helper.make_tensor_value_info("features", T.FLOAT, ["N", 2])
+logits = helper.make_tensor_value_info("logits", T.FLOAT, ["N", 2])
+weights = helper.make_tensor("W", T.FLOAT, [2, 2], [2, -1, -1, 2])
+bias = helper.make_tensor("B", T.FLOAT, [2], [1, 1])
+layer = helper.make_node("Gemm", ["features", "W", "B"], ["logits"])
+graph = helper.make_graph([layer], "TwoFeatures", [features], [logits], [weights, bias])
+model = helper.make_model(graph, producer_name="CodeTree",
+                          opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+checker.check_model(model, full_check=True)
+save(model, "scores.onnx")
+print("scores.onnx ready")
+--- infer.cpp
+#include <onnxruntime_cxx_api.h>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <vector>
+int main() try {
+    std::string a, b;
+    if (!(std::cin >> a >> b) || a.size() != b.size() || a.size() > 256 ||
+        (a+b).find_first_not_of("0123456789") != std::string::npos) return 1;
+
+    Ort::Env env(ORT_LOGGING_LEVEL_WARNING,"scores");
+    Ort::SessionOptions options;
+    options.SetIntraOpNumThreads(1);
+    Ort::Session session(env,ORT_TSTR("scores.onnx"),options);
+    if (session.GetInputCount() != 1 || session.GetOutputCount() != 1) return 2;
+    Ort::AllocatorWithDefaultOptions allocator;
+    auto inputName = session.GetInputNameAllocated(0,allocator);
+    auto outputName = session.GetOutputNameAllocated(0,allocator);
+    if (std::string(inputName.get()) != "features" || std::string(outputName.get()) != "logits")
+        return 2;
+    auto inType = session.GetInputTypeInfo(0);
+    auto spec = inType.GetTensorTypeAndShapeInfo();
+    if (spec.GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ||
+        spec.GetShape() != std::vector<int64_t>{-1,2}) return 2;
+
+    std::vector<float> data;
+    for (size_t i = 0; i < a.size(); ++i) {
+        data.push_back(float(a[i]-'0'));
+        data.push_back(float(b[i]-'0'));
+    }
+    std::array<int64_t,2> shape{static_cast<int64_t>(a.size()),2};
+    auto cpu = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator,OrtMemTypeDefault);
+    auto tensor = Ort::Value::CreateTensor<float>(cpu,data.data(),data.size(),
+                                                  shape.data(),shape.size());
+    const char* inputs[]{inputName.get()};
+    const char* outputs[]{outputName.get()};
+    auto values = session.Run(Ort::RunOptions{nullptr},inputs,&tensor,1,outputs,1);
+    if (values.size() != 1 || !values[0].IsTensor()) return 3;
+    auto info = values[0].GetTensorTypeAndShapeInfo();
+    if (info.GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ||
+        info.GetShape() != std::vector<int64_t>{shape[0],2}) return 3;
+    const auto* result = values[0].GetTensorData<float>();
+    for (size_t i = 0; i < a.size(); ++i) {
+        int x = a[i]-'0', y = b[i]-'0';
+        int expected[2]{2*x-y+1,2*y-x+1};
+        for (size_t j = 0; j < 2; ++j) {
+            float v = result[2*i+j];
+            if (!std::isfinite(v) || std::abs(v-expected[j]) > 1e-5f) {
+                std::cerr << "mismatch " << i << ' ' << j << '\n';
+                return 4;
+            }
+        }
+        std::cout << result[2*i] << ' ' << result[2*i+1] << ' '
+                  << (result[2*i+1] > result[2*i] ? 1 : 0) << '\n';
+    }
+} catch (const Ort::Exception& e) {
+    std::cerr << e.what() << '\n';
+    return 5;
+}

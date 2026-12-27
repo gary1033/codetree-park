@@ -1,0 +1,50 @@
+CE39A CE39B CE39C CE39D|用 SSE2 實作十六像素一組的飽和亮度調整
+在 native/brightness 使用 x86-64 平台的 g++ 或 MSVC。瀏覽器課堂把通道數縮到四方便手算，這份原生版本改成一條 128 位元 SSE2 指令同時處理十六個 8 位元無號灰階值。其他架構請先使用純量版本作基準，不能直接要求處理器執行 SSE2。
+先讀 transform 中的完整區塊迴圈。loadu 和 storeu 不要求位址是十六的倍數，但呼叫時必須仍有十六個可用位元組。外面故意讓資料從一格偏移開始，並在前後放置檢查值。最後不足十六筆的資料逐筆處理。
+亮度必須限制在零到二百五十五。adds_epu8 使用每個位元組各自的無號飽和加法，純量版則先提升到 int 相加再取最小。使用 bit_cast 保留亮度參數的原始八個位元，避免把超過一百二十七的值誤解為帶號算術。
+零、一、十五、十六、十七與三十三筆分別代表空、極短、少一、剛好、跨界與多區塊。試把參數換成零和二百五十五，逐點與純量版比對。再換成 add_epi8 觀察溢位繞回能否被測試抓到，完成後還原。
+= 輸入 17 30 時應印 OK 1 1，代表一個完整向量與一筆尾段。輸入 33 255 應印 OK 2 1。任何像素或保護位置與預期不同都回傳非零狀態。程式只驗證結果，沒有保證這種寫法一定比編譯器自動向量化更快。
+--- 命令
+g++ -std=c++20 -Wall -Wextra -O2 -msse2 main.cpp -o brightness.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+foreach ($n in 0,1,15,16,17,33) { "$n 30" | .\brightness.exe }
+'33 255' | .\brightness.exe
+# MSVC x64 版本
+# cl.exe /std:c++20 /O2 /EHsc /W4 /utf-8 main.cpp /Fe:bright-ms.exe
+--- main.cpp
+#include <emmintrin.h>
+#include <algorithm>
+#include <bit>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+using Pixel = std::uint8_t;
+void transform(const Pixel* src,Pixel* dst,int n,Pixel gain) {
+    int i = 0;
+    auto bias = _mm_set1_epi8(std::bit_cast<char>(gain));
+    for (; i+16 <= n; i += 16) {
+        auto data = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src+i));
+        auto result = _mm_adds_epu8(data,bias);
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(dst+i),result);
+    }
+    for (; i < n; ++i)
+        dst[i] = static_cast<Pixel>(std::min(255,int(src[i])+gain));
+}
+
+int main() {
+    int n = 0, gain = 0;
+    if (!(std::cin >> n >> gain) || n < 0 || n > 100000 || gain < 0 || gain > 255)
+        return 1;
+    std::vector<Pixel> src(n+2,0), dst(n+2,37);
+    for (int i = 0; i < n; ++i) src[i+1] = static_cast<Pixel>((i*29+240)%256);
+    transform(src.data()+1,dst.data()+1,n,static_cast<Pixel>(gain));
+    if (dst.front() != 37 || dst.back() != 37) return 2;
+    for (int i = 1; i <= n; ++i) {
+        if (dst[i] != std::min(255,int(src[i])+gain)) {
+            std::cerr << "pixel " << i-1 << " differs\n";
+            return 3;
+        }
+    }
+    std::cout << "OK " << n/16 << ' ' << n%16 << '\n';
+}

@@ -1,0 +1,54 @@
+C14D|從最大收益還原實際攤位，再窮舉驗收
+設 dp[i] 是只看前 i 個攤位時的最佳收益。第 i 個若入選，就要跳過緊鄰的前一家。比較 dp[i-1] 與本家收益加 dp[i-2]，同分先略過較晚出現的攤位。
+用收益 8、9、8 手算三列。最後一列會比較 9 與 16，因此要回頭選最後一家，再跨過中間那家。輸出的攤位索引從零開始，回溯後要反轉。
+參考算法把每種選取方式編成位元遮罩。若 mask 與自己左移一位有共用的一，代表有相鄰位置。枚舉只用在這裡的短清單，另外檢查還原結果的順序、間隔與收益。
+若只要收益，可以只記前兩個值，額外空間固定。此版本保留所有前綴的最佳值來還原清單，空間隨 n 增加。試在同分時改選較晚攤位，再寫一筆能辨識政策的測試。
+= 對 898 選索引 0 和 2，收益 16。對 55 取索引 0。空清單和只有零元的攤位都能回傳空選擇。
+! ["main.cpp","pick.push_back(i-1); i-=2;","pick.push_back(i-1); --i;","回溯選到最後一家卻只退一格，可能再選到相鄰的攤位。即使 dp 表內容完全正確，也不能使用這份清單。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+using Row=std::vector<int>;
+Row choose(const Row& values){
+    int n=static_cast<int>(values.size());
+    Row dp(n+1),pick;
+    for (int i=1;i<=n;++i)
+        dp[i]=std::max(dp[i-1],values[i-1]+dp[std::max(0,i-2)]);
+    for (int i=n;i>0;){
+        if (dp[i]==dp[i-1]) --i;
+        else {pick.push_back(i-1); i-=2;}
+    }
+    std::reverse(pick.begin(),pick.end());
+    return pick;
+}
+int brute(const Row& v){
+    int best=0;
+    for (unsigned mask=0;mask<(1u<<v.size());++mask){
+        if (mask & (mask<<1)) continue;
+        int total=0;
+        for (std::size_t i=0;i<v.size();++i) if (mask&(1u<<i)) total+=v[i];
+        best=std::max(best,total);
+    }
+    return best;
+}
+int main(){
+    const std::vector<Row> cases{{8,9,8},{5,5},{},{0,0,0},{9,1,2,9},{3,5,7,3,1,0,2}};
+    for (auto& v:cases){
+        int last=-2, sum=0;
+        auto pick=choose(v);
+        bool ok=true;
+        for (int i:pick){
+            if (i-last<2) ok=false;
+            last=i;
+            sum+=v.at(i);
+            std::cout << i << ' ';
+        }
+        std::cout << "total " << sum << '\n';
+        if (!ok || sum!=brute(v) || (v==Row{5,5} && pick!=Row{0})){
+            std::cerr << "FAIL infeasible or wrong plan\n";
+            return 1;
+        }
+    }
+}

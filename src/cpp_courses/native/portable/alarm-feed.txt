@@ -1,0 +1,52 @@
+CE03D|用兩種方法驗證最新告警的順序與數量
+先看讀值 6、7、9、8，上限為六，顯示兩則。最新的超標值為八與九，要交付的差額是二和三。若把 take 提前到篩選之前，中間穿插正常值就會少顯示。
+管線先反轉讀取順序，再過濾、截取、轉成差額。建立 view 當下沒有把資料複製到新清單。等到迴圈真的取出每筆差額，才把結果寫進獨立的 vector。
+用另一個反向迴圈驗收，相同值有幾筆就留下幾筆。空結果、剛好等於上限、名額多於資料和零名額都要處理。傳回前先讓資料成為自有內容，不能把參考區域變數的檢視帶走。
+在篩選函式裡暫時加一個呼叫計數器，分別測試只有一個告警與所有值都超標。別把呼叫次數當成跨標準函式庫都相同的保證。
+= 共有六份資料和四種名額，得到二十四次一致比對。來源在函式回傳後就清空，最後一次示範仍印出 2 3。
+! ["main.cpp","return x>limit;","return x>=limit;","資料只有六且名額非零時，錯誤的管線會多給一個零差額。空清單和含一筆零的清單必須分開看。"]
+--- main.cpp
+#include <iostream>
+#include <ranges>
+#include <vector>
+
+using Series=std::vector<int>;
+Series pipeline(const Series& values,int limit,int count){
+    auto view=values | std::views::reverse
+        | std::views::filter([limit](int x){return x>limit;})
+        | std::views::take(count)
+        | std::views::transform([limit](int x){return x-limit;});
+    Series owned;
+    for (int n:view) owned.push_back(n);
+    return owned;
+}
+Series loop(const Series& values,int limit,int count){
+    Series out;
+    for (auto it=values.rbegin(); it!=values.rend() && count>0; ++it){
+        if (*it<=limit) continue;
+        out.push_back(*it-limit);
+        --count;
+    }
+    return out;
+}
+int main(){
+    const std::vector<Series> data{{},{6},{7,7,7},{9,1,7,1},{3,4,6},{6,7,9,8}};
+    int checks=0;
+    for (const auto& series:data) for (int k:{0,1,2,9}){
+        if (pipeline(series,6,k)!=loop(series,6,k)){
+            std::cerr << "FAIL filtered data k=" << k << '\n';
+            return 1;
+        }
+        ++checks;
+    }
+    Series source{6,7,9,8};
+    Series kept=pipeline(source,6,2);
+    source.clear();
+    if (kept!=Series{2,3}){
+        std::cerr << "FAIL snapshot\n";
+        return 1;
+    }
+    std::cout << "OK " << checks << " checks\n";
+    for (int n:kept) std::cout << n << ' ';
+    std::cout << '\n';
+}

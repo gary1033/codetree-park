@@ -1,0 +1,42 @@
+C03D|替候補列加入取消、遞補和重新報到
+在紙上排入 A、B、C。兩個名額由 A 與 B 持有，C 等候。A 取消後 C 立即補進。若 A 回來，要讓他排在 C 前面嗎？此專案採用重新排隊規則。
+用 list 維持仍在場的人員順序，用 unordered_map 從姓名找到那個節點的迭代器。重複報到直接忽略，取消時先刪除節點，再移除索引紀錄。刪除單一節點不會讓其他 list 迭代器失效。
+每個事件之後都取一次快照，在分隔符左側放已取得名額者，右側放候補者。比對整段歷史才能抓出中途錯排、稍後剛好被取消抵銷的錯誤。
+試把名額從二改成零，再改成五。分隔符會放在哪裡？再設計一組連續兩次取消、第一次報到、離隊又重排的事件，逐步記下索引個數。
+= 第五步取消 A 之後是 BC/，第六步 A 重新加入後是 BC/A。取消不存在的 X 不會改變順序，完整十步都要通過。
+! ["main.cpp","line.insert(line.end(),name)","line.insert(line.begin(),name)","每次都插在隊首，B 第二個報到卻取得第一順位。只核對人數會通過，逐列比對可以立刻發現。"]
+--- main.cpp
+#include <iostream>
+#include <iterator>
+#include <list>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+int main() {
+    std::list<char> line;
+    std::unordered_map<char,std::list<char>::iterator> position;
+    const std::vector<std::string> actions{"+A","+B","+C","+A","-A","+A","-X","-B","-C","+B"};
+    const std::vector<std::string> want{"A/","AB/","AB/C","AB/C","BC/","BC/A","BC/A","CA/","A/","AB/"};
+    for (std::size_t i=0;i<actions.size();++i) {
+        const auto& action=actions[i];
+        char name=action[1];
+        auto it=position.find(name);
+        if (action[0]=='+' && it==position.end()) {
+            auto added=line.insert(line.end(),name);
+            position.emplace(name,added);
+        } else if (action[0]=='-' && it!=position.end()) {
+            line.erase(it->second);
+            position.erase(it);
+        }
+        std::string row(line.begin(),line.end());
+        const std::size_t seats=2;
+        row.insert(row.size()<seats ? row.size() : seats,1,'/');
+        std::cout << action << ' ' << row << '\n';
+        if (row!=want.at(i) || position.size()!=line.size()) {
+            std::cerr << "FAIL event " << i+1 << '\n';
+            return 1;
+        }
+    }
+    std::cout << "OK " << actions.size() << " events\n";
+}

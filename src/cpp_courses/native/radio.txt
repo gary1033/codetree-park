@@ -1,0 +1,114 @@
+CE55A CE55B CE55C CE55D CR17|啟動兩個 ROS 2 節點，核對訂閱回呼與應用層序號
+在 native/radio 開啟已載入 ROS 2 Jazzy x64 開發環境的 PowerShell，準備 rclcpp、std_msgs、CMake、Ninja 和對應的 C++ 編譯器。Windows 範例需開啟 x64 開發人員 PowerShell，先依發行版完成相依環境，再於同一個工作階段載入 ROS 2 的 local_setup.ps1。請使用與其他實驗分開的 ROS_DOMAIN_ID，並把探索範圍限制在本機。這份範例只有自製整數資料，不接收硬體輸入、不發送移動指令。
+先看兩個節點和同一個主題。使用可靠傳遞、保留最後十筆、非持久歷史。單執行緒執行器負責處理就緒回呼。開始時先等待雙方探索完成，若時限內沒有配對就另外報錯，不把啟動等待當成訊息遺失。這個簡化教學使用一般整數型別，產品可另定義帶時間戳和欄位意義的訊息。
+生產端送出 1、2、2、4、3、5。傳輸的六次呼叫都有效，但訂閱端只接受嚴格增加的序號。重複的二與遲到的三要分開記錄。從二跳到四算一次缺號，三後來到達不會消除這段歷史。這是應用程式的接收政策，不宣稱中介層丟包。
+先跑 CTest 與原程式，再用 --ordered 讓三提早在四之前出現，比較缺號及遲到統計。若把重複判斷改成只看小於，或把所有呼叫都當成有效，原本六次傳送仍在，應用層驗收卻會改變。執行器有明確停止條件，測完就會離開。
+= 兩項 CTest 都應通過。預設輸出 6 1245 1 1 1，改順序後為 6 12345 1 0 0。欄位依序是收到的訊息數、採用的序號串、重複、遲到與當時觀察到的缺號數。DISCOVERY 或 TIMEOUT 要先檢查本機探索、環境與中介層，不能解讀為序號判斷失敗。
+--- 命令
+# Windows x64 開發人員 PowerShell，避免 C 和 C++ 混用不同的編譯器
+$env:CC = 'cl'
+$env:CXX = 'cl'
+$env:ROS_AUTOMATIC_DISCOVERY_RANGE = 'LOCALHOST'
+$env:ROS_DOMAIN_ID = '81'
+$env:RMW_IMPLEMENTATION = 'rmw_fastrtps_cpp'
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+ctest --test-dir build --output-on-failure --no-tests=error
+if ($LASTEXITCODE -ne 0) { throw 'node check failed' }
+.\build\radio.exe
+.\build\radio.exe --ordered
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.22)
+project(SequenceLab LANGUAGES C CXX)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(radio radio.cpp)
+target_compile_features(radio PRIVATE cxx_std_20)
+target_link_libraries(radio PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+if(MSVC)
+  target_compile_options(radio PRIVATE /utf-8 /bigobj /EHsc)
+endif()
+enable_testing()
+add_test(NAME out_of_order COMMAND radio)
+add_test(NAME in_order COMMAND radio --ordered)
+set_tests_properties(out_of_order in_order PROPERTIES TIMEOUT 22 RUN_SERIAL TRUE)
+--- radio.cpp
+#include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/u_int32.hpp>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <thread>
+
+using Message=std_msgs::msg::UInt32;
+using namespace std::chrono_literals;
+
+struct Report {
+    std::uint32_t last=0, duplicate=0, late=0, skipped=0, received=0;
+    std::string kept;
+    void record(std::uint32_t n) {
+        ++received;
+        if (n==last) { ++duplicate; return; }
+        if (n<last) { ++late; return; }
+        skipped+=n-last-1;
+        last=n;
+        kept+=std::to_string(n);
+    }
+};
+
+int run(bool ordered) {
+    Report report;
+    auto tx=std::make_shared<rclcpp::Node>("ct_sequence_source");
+    auto rx=std::make_shared<rclcpp::Node>("ct_sequence_sink");
+    rclcpp::QoS qos(rclcpp::KeepLast(10));
+    qos.reliable().durability_volatile();
+    auto sub=rx->create_subscription<Message>("ct_lesson_sequence",qos,
+        [&report](Message::ConstSharedPtr value){ report.record(value->data); });
+    auto pub=tx->create_publisher<Message>("ct_lesson_sequence",qos);
+    rclcpp::executors::SingleThreadedExecutor exec;
+    exec.add_node(tx);
+    exec.add_node(rx);
+    auto until=[&](auto ready) {
+        const auto end=std::chrono::steady_clock::now()+7s;
+        while(rclcpp::ok() && std::chrono::steady_clock::now()<end) {
+            exec.spin_some(10ms);
+            if (ready()) return true;
+            std::this_thread::sleep_for(5ms);
+        }
+        return false;
+    };
+    if (!until([&]{ return pub->get_subscription_count()>0 &&
+                           sub->get_publisher_count()>0; })) {
+        std::cerr << "DISCOVERY\n";
+        return 2;
+    }
+    std::array<unsigned,6> events{1,2,2,4,3,5};
+    if (ordered) events={1,2,2,3,4,5};
+    for (auto n:events) {
+        Message msg;
+        msg.data=n;
+        pub->publish(msg);
+    }
+    if (!until([&]{return report.received>=events.size();})) {
+        std::cerr << "TIMEOUT " << report.received << '\n';
+        return 3;
+    }
+    std::cout << report.received << ' ' << report.kept << ' ' << report.duplicate
+              << ' ' << report.late << ' ' << report.skipped << '\n';
+    return report.received==events.size() && report.duplicate==1 &&
+        report.late==(ordered?0u:1u) && report.skipped==(ordered?0u:1u) &&
+        report.kept==(ordered?"12345":"1245") ? 0 : 4;
+}
+
+int main(int argc, char** argv) {
+    const bool ordered=argc==2 && std::string(argv[1])=="--ordered";
+    rclcpp::init(0,nullptr);
+    int status=run(ordered);
+    rclcpp::shutdown();
+    return status;
+}

@@ -1,0 +1,71 @@
+C23D|替固定容量函式庫加入平均值，從獨立使用端驗收
+先讀 recent.hpp。建構寬度必須在一至三十二，每個讀值為零到九。未滿一窗時 sum 與 mean 都回空，真正的零則有值。呼叫 reset 會清除整個視窗。使用端只需要包含公開標頭，不需要知道更新的算式。
+最近總和可以在加入時減去即將離開的舊值，再加上新值。head 指向下一個要覆寫的位置，count 最多累積到寬度。先把總和轉為 double 再除，避免半格被整數除法吃掉。
+驗收端讓寬度二與一的物件輪流收到資料。除了檢查總和，也要比對每次的平均值。接著連續重置兩次，放入兩個零，看能否把未填滿與真正為零分開。
+試把 recent.cpp 單獨編譯成目的檔，再連結 main.cpp。最後對照本區的 CMake 視窗專案，把新函式與新驗收接成獨立目標。在多個使用端修改行為時，只應改同一份函式庫。
+= 寬度二依序收到 1、4、5、0、8、9 時，第一筆仍未填滿，後五個平均為 2.5、4.5、2.5、4、8.5。重置後能得到一個有值的零，另一物件繼續保有自己的九。
+! ["recent.cpp","static_cast<double>(total)/width","static_cast<double>(total/width)","在整數除法之後轉型已經太遲。第一個有意義的平均值二點五被截為二，總和卻仍然正確。"]
+--- recent.hpp
+#pragma once
+#include <array>
+#include <optional>
+class Recent {
+    std::array<int,32> buffer{};
+    int width,head=0,count=0,total=0;
+public:
+    explicit Recent(int size);
+    void push(int digit);
+    void reset();
+    std::optional<int> sum() const;
+    std::optional<double> mean() const;
+};
+--- recent.cpp
+#include "recent.hpp"
+#include <stdexcept>
+Recent::Recent(int size):width(size){
+    if (size<1 || size>32) throw std::invalid_argument("width");
+}
+void Recent::push(int digit){
+    if (digit<0 || digit>9) throw std::invalid_argument("digit");
+    if (count==width) total-=buffer[head];
+    else ++count;
+    buffer[head]=digit;
+    total+=digit;
+    head=(head+1)%width;
+}
+void Recent::reset(){head=count=total=0;}
+std::optional<int> Recent::sum() const{
+    if (count<width) return {};
+    return total;
+}
+std::optional<double> Recent::mean() const{
+    if (!sum()) return {};
+    return static_cast<double>(total)/width;
+}
+--- main.cpp
+#include "recent.hpp"
+#include <iostream>
+#include <stdexcept>
+int main(){
+    Recent main_window(2),single(1);
+    int previous=-1;
+    for (int x:{1,4,5,0,8,9}){
+        main_window.push(x);
+        single.push(x);
+        if (single.mean()!=x || (previous<0 && (main_window.mean() || main_window.sum())) ||
+            (previous>=0 && (main_window.sum()!=previous+x || main_window.mean()!=(previous+x)/2.0))){
+            std::cerr << "FAIL sum or mean at " << x << '\n';
+            return 1;
+        }
+        if (auto value=main_window.mean()) std::cout << *value << '\n';
+        previous=x;
+    }
+    main_window.reset();main_window.reset();main_window.push(0);
+    bool empty=!main_window.mean().has_value();
+    main_window.push(0);
+    bool refused=false;
+    try {main_window.push(10);} catch (const std::invalid_argument&){refused=true;}
+    if (!empty || main_window.mean()!=0 || single.sum()!=9 || !refused){
+        std::cerr << "FAIL reset or validation\n";return 1;
+    }
+}

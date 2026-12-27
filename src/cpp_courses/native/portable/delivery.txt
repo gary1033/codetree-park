@@ -1,0 +1,50 @@
+CE09D|把步行配送加入報價器，隔離測試最低收費
+將實際成本和最低收費分開。機車每公里四元，每箱兩元。貨車先收二十元，每公里三元、每箱五元。此練習的步行方案每公里六元、每箱一元。報價函式只收基底參考。
+想增加步行配送，修改建立策略的工廠並加入 Walk。檢查 quote 是不是仍然只有一條最低四十元的規則。工廠遇到不支援的名稱要回空指標，呼叫端先檢查才使用。
+不用花時間反推哪種距離剛好形成三十九元。插入 Fixed 當測試替身，直接回傳希望觀察的三個成本，然後驗證最低價的邊界。這能把規則錯誤和里程公式錯誤分開。
+請再做一種校園配送方案。為它各寫一筆原價低於與高於門檻的測試。若只核對最終金額，想一個被最低價遮住的錯誤原價。
+= 固定成本 39、40、41 的最後報價依次為 40、40、41。三種真實策略另外比對原價、報價，以及工廠拒絕未知名稱的行為。
+! ["main.cpp","std::max(40,rate.raw(km,boxes))","std::max(41,rate.raw(km,boxes))","三十九和四十會一起被抬高成四十一。先出錯的是共用門檻的獨立測試，無須逐個猜測真實策略。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <memory>
+#include <string_view>
+struct Rate {
+    virtual int raw(int km,int boxes) const=0;
+    virtual ~Rate()=default;
+};
+struct Bike final:Rate {int raw(int k,int n) const override{return 4*k+2*n;}};
+struct Van final:Rate {int raw(int k,int n) const override{return 20+3*k+5*n;}};
+struct Walk final:Rate {int raw(int k,int n) const override{return 6*k+n;}};
+struct Fixed final:Rate {
+    int value;
+    explicit Fixed(int x):value(x){}
+    int raw(int,int) const override{return value;}
+};
+std::unique_ptr<Rate> create(std::string_view name){
+    if (name=="bike") return std::make_unique<Bike>();
+    if (name=="van") return std::make_unique<Van>();
+    if (name=="walk") return std::make_unique<Walk>();
+    return {};
+}
+int quote(const Rate& rate,int km,int boxes){
+    return std::max(40,rate.raw(km,boxes));
+}
+int main(){
+    if (quote(Fixed(39),1,1)!=40 || quote(Fixed(40),1,1)!=40 || quote(Fixed(41),1,1)!=41){
+        std::cerr << "FAIL minimum price\n";
+        return 1;
+    }
+    auto test=[](std::string_view key,int km,int n,int raw,int final_price){
+        auto rate=create(key);
+        if (!rate) return false;
+        std::cout << key << ' ' << rate->raw(km,n) << " -> " << quote(*rate,km,n) << '\n';
+        return rate->raw(km,n)==raw && quote(*rate,km,n)==final_price;
+    };
+    if (!test("bike",2,3,14,40) || !test("van",8,2,54,54) ||
+        !test("walk",7,2,44,44) || create("missing")){
+        std::cerr << "FAIL rate implementation\n";
+        return 1;
+    }
+}

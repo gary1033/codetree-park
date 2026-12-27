@@ -1,0 +1,62 @@
+CE37A CE37B CE37C CE37D|實際編譯 OpenMP 排程與歸約練習
+在 native/parallel-for 使用具有 OpenMP 執行期的 g++。先看沒有平行指令的 score，再閱讀循序基準。第 i 筆會做不同次數的純整數運算，因此即使分到相同筆數，實際工作成本也可能不一樣。
+parallel for 使用 schedule(runtime)，由 PowerShell 設定的 OMP_SCHEDULE 決定政策。每輪只寫自己的輸出索引與負責者編號。total 用 reduction 產生各自的部分和再合併。這份練習不對工作者之間的分配順序做固定假設。
+靜態二筆一組時先手算前幾個索引的歸屬，再改成動態一筆一組。以一、二、四個工作者分別執行。執行期可能調整實際使用的團隊大小，因此程式另列本輪看到的 team。只有總量和逐項輸出必須與循序基準相符。
+改寫 score 讓前一半都很重、後一半很輕，另計每人負責的總內迴圈次數並記錄。要測速度時，請在計時之外做完整驗收，暖機後保留多輪量測。本程式用整數歸約，不保證改成浮點數後每次結果都逐位相同。
+= 每次執行應印 OK、總和、實際團隊大小以及各個工作者負責的筆數。各筆數加起來等於輸入 n。允許有工作者剛好分到零筆。0 筆時 total 也必須為零。
+--- 命令
+g++ -std=c++20 -fopenmp -O2 -Wall -Wextra work.cpp -o work.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+$prior = $env:OMP_SCHEDULE
+try {
+  foreach ($policy in 'static,2','dynamic,1') {
+    $env:OMP_SCHEDULE = $policy
+    foreach ($workers in 1,2,4) { "37 $workers" | .\work.exe }
+  }
+} finally { $env:OMP_SCHEDULE = $prior }
+--- work.cpp
+#include <omp.h>
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int score(int i) {
+    int x = i%97;
+    int count = (i%13+1)*16;
+    for (int r = 0; r < count; ++r) x = (x*17+3)%1009;
+    return x;
+}
+int main() {
+    int n = 0, workers = 0;
+    if (!(std::cin >> n >> workers) || n < 0 || n > 100000 || workers < 1 || workers > 8)
+        return 1;
+    std::vector<int> reference(n), actual(n,-1), owner(n,-1);
+    long long expected = 0;
+    for (int i = 0; i < n; ++i) {
+        reference[i] = score(i);
+        expected += reference[i];
+    }
+    int team = 0;
+    long long total = 0;
+    #pragma omp parallel num_threads(workers) default(none) shared(n,team,actual,owner) reduction(+:total)
+    {
+        #pragma omp single
+        team = omp_get_num_threads();
+        #pragma omp for schedule(runtime)
+        for (int i = 0; i < n; ++i) {
+            int value = score(i);
+            actual[i] = value;
+            owner[i] = omp_get_thread_num();
+            total += value;
+        }
+    }
+    if (actual != reference || total != expected || team < 1) return 2;
+    std::vector<int> counts(team,0);
+    for (int t : owner) {
+        if (t < 0 || t >= team) return 3;
+        ++counts[t];
+    }
+    std::cout << "OK " << total << " team " << team << " counts";
+    for (int count : counts) std::cout << ' ' << count;
+    std::cout << '\n';
+}

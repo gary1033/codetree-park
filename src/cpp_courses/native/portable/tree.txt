@@ -1,0 +1,53 @@
+CE06D|讓樹狀目錄支援搬移，同時拒絕形成環
+建立 root，底下有 art 和 game，art 持有 logo。畫出兩種連線。子節點由父節點的 children 擁有，而回到父節點只能暫時鎖住 weak_ptr。從子節點往上走不應永久保住整棵樹。
+把 logo 從 art 搬到 game。先由新父節點往上檢查祖先，遇到 logo 就代表這次搬移會形成環。檢查通過後，再讓新父持有 logo，最後才移除舊父的連線。傳入的 shared_ptr 是獨立複本，因此向量重新配置不會讓參數失效。
+試著把 game 掛到 logo 下方，再試把 logo 掛到自己底下。兩次都應被拒絕且原有父子關係不變。驗證樹形時要同時檢查上下兩個方向。
+刪去最外層變數不一定會立刻解構所有物件。讓整個測試作用域結束後，核對每個節點的解構次數。計次用固定陣列，避免在解構函式裡配置記憶體。
+= 搬移後 art 沒有子節點，game 恰有一個 logo。四個節點各解構一次，順序不列入驗收。程式印 OK 4 releases。
+! ["main.cpp","if (old) std::erase(old->children,child);","if (old && old==destination) std::erase(old->children,child);","原父節點留著舊連線，logo 同時出現在兩個 children 清單。即使最後四次解構都正常，結構檢查仍然應該失敗。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <iostream>
+#include <memory>
+#include <vector>
+
+struct Folder {
+    static inline std::array<int,4> released{};
+    int id;
+    std::weak_ptr<Folder> parent;
+    std::vector<std::shared_ptr<Folder>> children;
+    explicit Folder(int i):id(i){}
+    ~Folder(){++released[id];}
+};
+using Ptr=std::shared_ptr<Folder>;
+bool attach(Ptr child,Ptr destination){
+    if (!child || !destination) return false;
+    for (auto p=destination;p;p=p->parent.lock())
+        if (p==child) return false;
+    auto old=child->parent.lock();
+    if (old==destination) return true;
+    destination->children.push_back(child);
+    if (old) std::erase(old->children,child);
+    child->parent=destination;
+    return true;
+}
+bool check(){
+    auto root=std::make_shared<Folder>(0);
+    auto art=std::make_shared<Folder>(1);
+    auto game=std::make_shared<Folder>(2);
+    auto logo=std::make_shared<Folder>(3);
+    if (!attach(art,root) || !attach(game,root) || !attach(logo,art)) return false;
+    if (!attach(logo,game) || !attach(logo,game)) return false;
+    if (attach(game,logo) || attach(logo,logo)) return false;
+    return art->children.empty() && game->children.size()==1 &&
+        game->children.front()==logo && logo->parent.lock()==game && game->parent.lock()==root;
+}
+int main(){
+    bool valid=check();
+    if (!valid || Folder::released!=std::array{1,1,1,1}){
+        std::cerr << "FAIL structure or lifetime\n";
+        return 1;
+    }
+    std::cout << "OK 4 releases\n";
+}

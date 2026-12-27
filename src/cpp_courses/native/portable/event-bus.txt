@@ -1,0 +1,49 @@
+CE02D|派發不可複製的包裹，追蹤誰真正取得所有權
+想像同一件包裹先經過掃描，再交給倉庫。掃描只需要常數參考，入庫則必須拿到獨占所有權。Parcel 是指向一份文字內容的 unique_ptr，本身沒有複製操作。
+先看靜態檢查。普通讀取函式能接收左值。倉庫以值收件，只能從可移動的獨占指標建立參數。dispatch 用 invocable 在呼叫前排除不合法的搭配，並把函式物件和整包參數逐一轉送。
+第一次呼叫 audit 之後，確認寄件端仍持有原件。第二次傳入 std::move(parcel)，確認原件真的進入倉庫。第三次重送同一指標會得到空件，不能覆蓋已收的包裹或多計一次。
+嘗試把倉庫改成接收帶編號的多個包裹。若寄件端仍要保有被拒收的實體，先決定入庫函式該收值還是收參考，並補上失敗時的所有權測試。
+= 正常路徑依次得到 7、true、false。倉庫只有一次成功，保存的內容和位址都與初始包裹一致。
+! ["main.cpp","if (!p || saved || expected!=7) return false;","if (!p || saved || expected!=7) return true;","第二次提交已移走的包裹時會誤報成功。倉庫內容和數量完全一樣，只有比對回傳值才看得出錯誤。"]
+--- main.cpp
+#include <concepts>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+
+using Parcel=std::unique_ptr<std::string>;
+int audit(const Parcel& p,int label){return p ? label : -1;}
+struct Store {
+    Parcel saved;
+    int count=0;
+    bool operator()(Parcel p,int expected){
+        if (!p || saved || expected!=7) return false;
+        saved=std::move(p);
+        ++count;
+        return true;
+    }
+};
+template<class F,class... Args> requires std::invocable<F,Args...>
+decltype(auto) dispatch(F&& f,Args&&... args){
+    return std::invoke(std::forward<F>(f),std::forward<Args>(args)...);
+}
+static_assert(std::invocable<decltype(audit),Parcel&,int>);
+static_assert(!std::invocable<Store&,Parcel&,int>);
+static_assert(std::invocable<Store&,Parcel,int>);
+
+int main(){
+    Store store;
+    auto p=std::make_unique<std::string>("north");
+    const auto* address=p.get();
+    int seen=dispatch(audit,p,7);
+    bool first=dispatch(store,std::move(p),7);
+    bool second=dispatch(store,std::move(p),7);
+    if (seen!=7 || !first || second || p || !store.saved || *store.saved!="north" ||
+        store.saved.get()!=address || store.count!=1){
+        std::cerr << "FAIL delivery or ownership\n";
+        return 1;
+    }
+    std::cout << std::boolalpha << seen << ' ' << first << ' ' << second << '\n';
+}

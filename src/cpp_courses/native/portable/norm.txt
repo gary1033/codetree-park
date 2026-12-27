@@ -1,0 +1,51 @@
+C20D|用縮放計算距離，留下每一筆浮點差異
+直接將兩個很大的分量平方，可能在取平方根前就超出 double。先取絕對值較大者 s，再把兩軸除以 s，如此平方和最多二。若 s 為零就直接回傳零，最後才把尺度乘回去。
+取五組分量，分別乘上 1e-200、1、1e200，並交換座標再測。原始輸入限制為有限數且最終長度可表示。範例另列出直接平方的結果，保留科學記號與足夠小數位以便比較。
+比對門檻設為 1e-300 加上 1e-12 乘基準絕對值，先要求結果有限，再比較絕對差。只使用固定的 1e-6 門檻會使極小案例即使全回傳零也通過。實務門檻要回到量測單位與需求。
+std::hypot 是獨立函式庫參考，仍有浮點捨入。另用三四五與單軸案例建立已知答案，避免因兩個實作都給出一樣近似值就宣稱數學上完全精確。
+= 30 種方向和倍率都要在門檻內。直接平方的示範值不列入驗收。請在不開啟快速數學最佳化的條件下重跑，逐列保存誤差和未通過的案例。
+! ["main.cpp","if (s==0) return 0;","if (s<1e-100) return 0;","所有非零的小尺度資料會失去長度，卻不會引發例外。以實際尺度設定的誤差門檻能把這些零值找出來。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <utility>
+
+double scaled(double x,double y){
+    double s=std::max(std::abs(x),std::abs(y));
+    if (s==0) return 0;
+    x/=s;
+    y/=s;
+    return s*std::sqrt(x*x+y*y);
+}
+int main(){
+    using Point=std::pair<double,double>;
+    const std::array<Point,5> data{{{0,0},{0,9},{3,4},{-1,1},{2,3}}};
+    std::cout << std::scientific << std::setprecision(std::numeric_limits<double>::max_digits10);
+    int failed=0,tests=0;
+    for (auto [a,b]:data) for (double scale:{1e-200,1.,1e200}){
+        double x=a*scale,y=b*scale;
+        for (int j=0;j<2;++j){
+            double ref=std::hypot(x,y), actual=scaled(x,y);
+            double diff=std::abs(actual-ref);
+            double bound=1e-300+1e-12*std::abs(ref);
+            double simple=std::sqrt(x*x+y*y);
+            ++tests;
+            std::cout << tests << ' ' << x << ' ' << y << " naive " << simple
+                      << " scaled " << actual << " diff " << diff << " limit " << bound << '\n';
+            if (!std::isfinite(actual) || !std::isfinite(ref) || diff>bound){
+                std::cerr << "FAIL case " << tests << '\n';
+                ++failed;
+            }
+            std::swap(x,y);
+        }
+    }
+    if (scaled(3,4)!=5 || scaled(0,9)!=9){
+        std::cerr << "FAIL known values\n";
+        ++failed;
+    }
+    return failed?1:0;
+}

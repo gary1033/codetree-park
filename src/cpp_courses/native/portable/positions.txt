@@ -1,0 +1,67 @@
+CE56D|讓掃描器把錯誤帶回原始碼的正確行與欄
+這個詞法器接受英文名稱、整數、加號、等號和雙等號。和網頁用分隔符代替換行的版本不同，這次直接讀取含換行的原文。行和欄從一開始，位元組範圍從零開始，採半開區間。
+每筆 Token 同時保留字面值、種類、起訖位移、起始行和欄。先記起點，再採最長吻合規則消耗字元。名稱可以跟數字，雙等號也必須在單等號前辨識。此練習以 ASCII 的每個位元組算一欄。
+把記號交給簡單的加法文法。期待運算元時只能接受整數或名稱，期待運算子時必須是加號。比較兩種訊息，一種是詞法器不認得驚嘆號，另一種是分析器認得加號卻不允許它出現在目前位置。
+為空白行、文字尾端和相鄰符號分別列出座標。再用這個記號結構接到下一堂的解析器，在新加的乘號與括號上保留原始位置。
+= a2==31 的三個記號範圍為 [0,2)、[2,4)、[4,6)。另三份錯誤資料分別定位到第三行第三欄、第二行第二欄和第一行第三欄。
+! ["main.cpp","++line;col=1;continue;","++line;col=0;continue;","第一行仍然正確，跨到下一行後的位置全部少一。含空行和兩個前導空白的測資可以驗出這個差異。"]
+--- main.cpp
+#include <cctype>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Token {
+    char kind;
+    std::size_t first,last;
+    int line,col;
+    std::string text;
+};
+std::vector<Token> scan(const std::string& src){
+    std::vector<Token> out;
+    int line=1,col=1;
+    std::size_t i=0;
+    while (i<src.size()){
+        if (src[i]=='\n'){++i;++line;col=1;continue;}
+        if (src[i]==' '){++i;++col;continue;}
+        auto first=i;
+        unsigned char c=static_cast<unsigned char>(src[i++]);
+        char type='?';
+        if (std::isalpha(c)){
+            type='I';
+            while (i<src.size() && std::isalnum(static_cast<unsigned char>(src[i]))) ++i;
+        } else if (std::isdigit(c)){
+            type='N';
+            while (i<src.size() && std::isdigit(static_cast<unsigned char>(src[i]))) ++i;
+        } else if (c=='+') type='+';
+        else if (c=='='){
+            type='=';
+            if (i<src.size() && src[i]=='='){type='E';++i;}
+        }
+        out.push_back({type,first,i,line,col,src.substr(first,i-first)});
+        if (type=='?') return out;
+        col+=static_cast<int>(i-first);
+    }
+    out.push_back({'$',i,i,line,col,""});
+    return out;
+}
+std::string diagnose(const std::string& s){
+    bool operand=true;
+    for (const auto& t:scan(s)){
+        if (t.kind=='$' && !operand) return "OK";
+        bool valid=operand ? t.kind=='I' || t.kind=='N' : t.kind=='+';
+        if (!valid) return (t.kind=='?'?"LEX ":"PARSE ")+std::to_string(t.line)+","+std::to_string(t.col);
+        operand=!operand;
+    }
+    return "MISSING";
+}
+int main(){
+    auto v=scan("a2==31");
+    for (auto& t:v) std::cout << t.kind << ' ' << t.first << ' ' << t.last << ' ' << t.text << '\n';
+    if (v.size()!=4 || v[0].first!=0 || v[0].last!=2 || v[1].first!=2 || v[1].last!=4 ||
+        v[1].kind!='E' || v[2].first!=4 || v[2].last!=6 || v[2].text!="31" ||
+        diagnose("a+\n\n  !")!="LEX 3,3" || diagnose("a+\n +2")!="PARSE 2,2" ||
+        diagnose("1+")!="PARSE 1,3" || diagnose("ab2+ 33")!="OK"){
+        std::cerr << "FAIL token interval or diagnostic\n";return 1;
+    }
+}

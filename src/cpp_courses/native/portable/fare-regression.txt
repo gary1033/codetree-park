@@ -1,0 +1,54 @@
+C06D|用兩張票做一次看得見漏測的回歸實驗
+正常票價是每張 10 元，滿三張整筆折 2 元。將所有手算答案先寫成表格，再看 fare 的分支。版本 0 到 6 沿用網頁中的計價方式，版本 7 刻意只在兩張時多收。
+對同一個版本依序跑舊表和新表，兩輪唯一的差異是第二輪多了兩張。記錄「失敗案例數」和「第一筆出錯的票數」。零張也可能出錯，所以沒有失敗時另外記為 -1。
+分清兩種通過。版本 7 在舊表上沒有失敗，代表舊表沒有區分它和正確版本。整支實驗要在新版表格確實抓到它，且正常版本仍全對，才會成功結束。
+試著加入只在第 5 張出錯的版本。先保持表格不動，記錄哪一項檢查會漏掉，再手算一筆最小的新反例。
+= 第七號變體的兩份報告從 0,-1 變成 1,2。版本 1 的失敗數從四變五，第一筆仍是零。八個版本的前後報告都會獨立比對。
+! ["main.cpp","if (count==0) first=n;","if (first<=0) first=n;","這次改壞的是驗收工具。當第一個錯誤出現在零張，下一個錯誤會覆寫它。從版本一就能看到第一張報告的差異。"]
+--- main.cpp
+#include <array>
+#include <iostream>
+#include <utility>
+#include <vector>
+
+using Pair=std::pair<int,int>;
+int fare(int mode,int n){
+    int normal=10*n-(n>=3?2:0);
+    switch(mode){
+        case 1: return normal+1;
+        case 2: return 10*n-(n>=4?2:0);
+        case 3: return normal+(n==4);
+        case 4: return 10*n;
+        case 5: return normal+(n==1 || n==4);
+        case 6: return normal+(n==0 || n==1);
+        case 7: return normal+(n==2);
+        default: return normal;
+    }
+}
+Pair audit(int mode,const std::vector<Pair>& cases){
+    int count=0, first=-1;
+    for (auto [n,price]:cases) {
+        if (fare(mode,n)==price) continue;
+        if (count==0) first=n;
+        ++count;
+    }
+    return {count,first};
+}
+int main(){
+    const std::vector<Pair> old{{0,0},{1,10},{3,28},{4,38}};
+    auto full=old;
+    full.insert(full.begin()+2,Pair{2,20});
+    const std::array<Pair,8> before{{{0,-1},{4,0},{1,3},{1,4},{2,3},{2,1},{2,0},{0,-1}}};
+    auto after=before;
+    after[1]={5,0};
+    after[7]={1,2};
+    for (int v=0;v<8;++v){
+        auto a=audit(v,old), b=audit(v,full);
+        std::cout << v << " : " << a.first << ',' << a.second
+                  << " -> " << b.first << ',' << b.second << '\n';
+        if (a!=before[v] || b!=after[v]){
+            std::cerr << "FAIL mode " << v << '\n';
+            return 1;
+        }
+    }
+}

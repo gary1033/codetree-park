@@ -18,7 +18,7 @@ prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
 expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
-expected.update(('practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip'))
+expected.update(('practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip','practice/CodeTree-cpp-coursebook.zip'))
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
 expected.update({'threads.js','engine/session.html','engine/NOTICES.txt','engine/editor-LICENSE.txt'})
@@ -53,12 +53,21 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
     assert all(z.read(k)==resources[k] for k in z.namelist())
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
-    assert sum(k.endswith('.md') for k in worksheets)==513
-    graded=[k for k in worksheets if '/Python/09 分級課程/' in k]
-    assert len(graded)==289
-    assert sum(b'#learn/' in z.read(k) and '## 改寫任務' in z.read(k).decode('utf-8') for k in graded)==270
-    for label in ('### 加測一組', '> [!info] ', '核對加測結果與推導'):
-        assert sum(z.read(k).decode('utf-8').count(label) for k in graded)==270,label
+    assert sum(k.endswith('.md') for k in worksheets)==887
+    for lang, count in (('Python',270),('C++',354)):
+        graded=[k for k in worksheets if f'/{lang}/09 分級課程/' in k]
+        assert len(graded)==count+19+(lang=='C++')
+        assert sum(b'#learn/' in z.read(k) and '## 改寫任務' in z.read(k).decode('utf-8') for k in graded)==count
+        for label in ('### 加測一組', '> [!info] ', '核對加測結果與推導'):
+            assert sum(z.read(k).decode('utf-8').count(label) for k in graded)==count,label
+        if lang=='C++':
+            assert sum('查這堂用到的 C++ 語法' in z.read(k).decode('utf-8') for k in graded)==354
+            syntax = next(k for k in graded if k.endswith('/01 C++ 語法速查.md'))
+            assert z.read(syntax).decode('utf-8').count('\n### ')==180
+            assert sum('## 我的作品紀錄' in z.read(k).decode('utf-8') for k in graded)==102
+            assert sum('PowerShell 步驟' in z.read(k).decode('utf-8') for k in graded)==102
+            assert sum('### 除錯挑戰' in z.read(k).decode('utf-8') for k in graded)==62
+            assert sum('### 專題測試' in z.read(k).decode('utf-8') for k in graded)==102
     assert sum(k.endswith('.canvas') for k in worksheets)==8
     assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
@@ -124,6 +133,7 @@ def test(base):
     p.goto(base)
     assert p.title()=='CodeTree · 程式冒險樂園'
     click('.notebook')
+    assert '887 份筆記與 8 張 Canvas' in L('[data-archive="CodeTree-Obsidian.zip"]').inner_text()
     for name in ['CodeTree-Park.zip','CodeTree-Obsidian.zip']:
         assert download('[data-archive="'+name+'"]')==resources[name]
     q=note_link()
@@ -165,6 +175,16 @@ def test(base):
         assert q['vault']==['Workshop'] and q['file'][0].startswith('編程課/筆記/')
         assert 'CodeTree/'+COURSE+'/'+q['file'][0].split('/',2)[2]+'.md' in worksheets
         click('#book-close')
+        if lang=='cpp':
+            for dest,expected in [('courses','00 C++ 分級課程索引'),('terms/syntax','01 C++ 語法速查'),
+                                  ('learn/C01D','C01D 值與參考 · 方向專題')]:
+                p.goto(url+'#'+dest)
+                click('.unit-breadcrumb a[href^="obsidian://open"]')
+                q = note_link()
+                assert q['vault']==['Workshop']
+                assert q['file'][0].startswith('編程課/筆記/C++/09 分級課程/') and q['file'][0].endswith('/'+expected),q
+                assert 'CodeTree/'+COURSE+'/'+q['file'][0].split('/',2)[2]+'.md' in worksheets
+                click('#book-close')
         p.goto(url+'#progress')
         L('#file').set_input_files(dict(name='progress.json',mimeType='application/json',buffer=backup))
         p.wait_for_function('state.masks[0]===1 && state.ex.list.length===1')

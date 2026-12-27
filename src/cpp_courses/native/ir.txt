@@ -1,0 +1,49 @@
+CE56D CE57C CE57D CE58A CE58B CE58C CE58D CR13|從一行 C++ 追到 LLVM IR，再連結手寫版本
+在 Windows x64 開發人員 PowerShell 進入 native/ir，另外準備能從 PATH 啟動的 LLVM Clang。這份練習以 Clang 20 和 MSVC x64 驗證。第一個命令將記號寫到標準錯誤供觀察，出現 token 列表是預期行為。第二個命令列出語法樹，找出加法、乘法和原始參數的位置。
+用相同來源分別取得未最佳化和最佳化的文字 IR。先找函式的 define，接著追參數如何經過乘法與加法到 ret。不要依賴固定的暫存名稱。最佳化也可能把乘二改成位移或合併兩項常數。比較哪些記憶體讀寫消失了。
+manual.ll 是本課手寫的等價運算，數值使用 i32，百分號開頭是函式內的值，計算先使用輸入產生 subtotal，再由 subtotal 產生 result。LLVM 的輸入沒有寫死目標平台，clang 提示採用當前 target triple 時可核對確實是本機的 x64 目標。
+產生目的檔後，用 MSVC 將測試、參考 C++ 和手寫 IR 連結。extern "C" 讓兩邊約定相同的函式名稱。測試在限定輸入內逐筆比對獨立公式、C++ 與 IR。把加七改成加六並重建，觀察測試指出第一個不同位置。改回七再跑。
+= 正確版印 OK 315，代表單價零到二十、數量一到十五全部通過。將 manual.ll 的加數改成六後預期第一筆就報 0 1 7 6，回傳 2。這組有限測試不代表已證明所有輸入、所有整數型別都等價。
+--- 命令
+clang++.exe -std=c++20 -Xclang -dump-tokens -fsyntax-only fee.cpp
+clang++.exe -std=c++20 -Xclang -ast-dump -fsyntax-only fee.cpp
+clang++.exe -std=c++20 -O0 -S -emit-llvm fee.cpp -o plain.ll
+clang++.exe -std=c++20 -O2 -S -emit-llvm fee.cpp -o optimized.ll
+Select-String -Path plain.ll,optimized.ll -Pattern 'define|alloca|load |store |mul |add |ret '
+clang.exe -c manual.ll -o manual.obj
+if ($LASTEXITCODE -ne 0) { throw 'IR failed' }
+cl.exe /std:c++20 /EHsc /utf-8 /W4 compare.cpp fee.cpp manual.obj /Fe:check.exe
+if ($LASTEXITCODE -ne 0) { throw 'link failed' }
+.\check.exe
+--- fee.cpp
+extern "C" int cpp_fee(int price, int count) {
+    int subtotal = price*count;
+    return subtotal+3+4;
+}
+--- manual.ll
+define i32 @ir_fee(i32 %price, i32 %count) {
+entry:
+  %subtotal = mul i32 %price, %count
+  %result = add i32 %subtotal, 7
+  ret i32 %result
+}
+--- compare.cpp
+#include <iostream>
+extern "C" int cpp_fee(int,int);
+extern "C" int ir_fee(int,int);
+int main() {
+    int tests = 0;
+    for (int price = 0; price <= 20; ++price) {
+        for (int n = 1; n <= 15; ++n) {
+            int expected = 7;
+            for (int i = 0; i < n; ++i) expected += price;
+            const int a = cpp_fee(price,n), b = ir_fee(price,n);
+            if (a != expected || b != expected) {
+                std::cout << price << ' ' << n << ' ' << a << ' ' << b << '\n';
+                return 2;
+            }
+            ++tests;
+        }
+    }
+    std::cout << "OK " << tests << '\n';
+}

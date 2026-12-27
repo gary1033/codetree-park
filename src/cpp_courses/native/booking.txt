@@ -1,0 +1,142 @@
+CE32A CE32B CE32C CE32D|用 Protocol Buffers 和 gRPC 跑一個可重送的訂位服務
+在 native/booking 使用裝有 C++ 工具、CMake、Ninja 和 vcpkg 的 x64 開發人員 PowerShell。先閱讀 schema，注意 seats 有 optional，省略時和明確送零不同。重送比對的是套用預設後的業務數量，不包括剩餘時限。範例只讓同一個行程的客戶與伺服器經 127.0.0.1 通信，沒有公開服務。
+建置分成取得依賴、以同一套工具產生訊息與 RPC 介面、編譯訂位程式三件事。隨附 manifest 固定 vcpkg 版本基準。首次建置會下載並編譯 gRPC 等相依套件，需要網路、足夠磁碟空間和時間。命令以 Visual Studio 的 vcpkg 為例，使用獨立版時請把 root 換成含 scripts 目錄的安裝位置。建議在簡短的英文目錄練習。部分 gRPC 來源檔路徑很長，Windows 的 cl.exe 可能在檔案存在時仍報 C1083。下方特別指定較短的暫存建置路徑來避免此問題。
+服務從四張票開始，依序執行缺欄、零張、新訂兩張、同訂單重送、改數量、入口時限歸零、訂四張失敗以及失敗重播。鎖住查重、扣票和保存結果。用戶端印出每次結果和即時剩餘量。後續重送要保持原來的業務回覆，剩餘量則是當下快照。
+區分三種結果。I、T、C、N 是本課自訂的業務回應。grpc::Status 另外表示呼叫本身的結果。left_ms 是容易重現的入口條件，與用戶端真正設下的五秒 RPC deadline 分開。網路逾時不等於伺服器一定沒處理。這個簡化範例未持久化，行程一旦結束就會失去訂單紀錄。
+= CTest 應有一項成功。程式依序印出 Y 3、I 3、Y 1、Y 1、C 1、T 1、N 1、N 1。將最後一筆 D 的數量從四改為一，預期回應會變成 C，原有檢查應偵測到差異。恢復數量後再驗收。
+--- 命令
+$root = Split-Path -Parent (Get-Command vcpkg.exe).Source
+$toolchain = Join-Path $root 'scripts\buildsystems\vcpkg.cmake'
+$work = Join-Path $env:TEMP ('ct-b-' + [guid]::NewGuid().ToString('N').Substring(0,6))
+cmake -S . -B build -G Ninja "-DVCPKG_INSTALL_OPTIONS=--x-buildtrees-root=$work" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows-release -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+ctest --test-dir build --output-on-failure --no-tests=error
+.\build\book.exe
+--- vcpkg.json
+{
+  "name": "booking-lab",
+  "version": "1.0.0",
+  "builtin-baseline": "42b4d1e6837c17c1208345c539dc3589fa184084",
+  "dependencies": ["grpc"]
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.23)
+project(Booking LANGUAGES CXX)
+find_package(Protobuf CONFIG REQUIRED)
+find_package(gRPC CONFIG REQUIRED)
+set(schema "${CMAKE_CURRENT_SOURCE_DIR}/booking.proto")
+set(files booking.pb.cc booking.pb.h booking.grpc.pb.cc booking.grpc.pb.h)
+add_custom_command(OUTPUT ${files}
+    COMMAND protobuf::protoc
+    ARGS "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}"
+         "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+         "--grpc_out=${CMAKE_CURRENT_BINARY_DIR}"
+         "--plugin=protoc-gen-grpc=$<TARGET_FILE:gRPC::grpc_cpp_plugin>"
+         "${schema}"
+    DEPENDS "${schema}" protobuf::protoc gRPC::grpc_cpp_plugin VERBATIM)
+add_executable(book book.cpp ${files})
+target_compile_features(book PRIVATE cxx_std_20)
+target_include_directories(book PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(book PRIVATE gRPC::grpc++ protobuf::libprotobuf)
+if(MSVC)
+    target_compile_options(book PRIVATE /utf-8 /EHsc /bigobj)
+endif()
+enable_testing()
+add_test(NAME replay COMMAND book)
+set_tests_properties(replay PROPERTIES TIMEOUT 50)
+--- booking.proto
+syntax = "proto3";
+package theater;
+service Booking {
+  rpc Reserve (Request) returns (Reply);
+}
+message Request {
+  string id = 1;
+  optional int32 seats = 2;
+  int32 left_ms = 3;
+}
+message Reply {
+  string result = 1;
+  int32 remaining = 2;
+}
+--- book.cpp
+#include <chrono>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <grpcpp/grpcpp.h>
+#include "booking.grpc.pb.h"
+
+class Booth final : public theater::Booking::Service {
+    int remaining = 4;
+    std::mutex m;
+    std::map<std::string,std::pair<int,std::string>> history;
+public:
+    grpc::Status Reserve(grpc::ServerContext*, const theater::Request* q,
+                         theater::Reply* reply) override {
+        int n = q->has_seats() ? q->seats() : 1;
+        std::lock_guard guard(m);
+        std::string result;
+        if (q->id().empty() || n < 1 || n > 9) result = "I";
+        else if (q->left_ms() <= 0) result = "T";
+        else if (auto found = history.find(q->id()); found != history.end()) {
+            const auto& [seats,prior] = found->second;
+            result = seats == n ? prior : "C";
+        } else {
+            result = remaining >= n ? "Y" : "N";
+            history.emplace(q->id(),std::make_pair(n,result));
+            if (result == "Y") remaining -= n;
+        }
+        reply->set_result(result);
+        reply->set_remaining(remaining);
+        return grpc::Status::OK;
+    }
+};
+
+struct Case {
+    const char* key;
+    int seats, left_ms;
+    const char* expected;
+    int left;
+};
+int main() {
+    Booth booth;
+    grpc::ServerBuilder builder;
+    int port = 0;
+    builder.AddListeningPort("127.0.0.1:0",grpc::InsecureServerCredentials(),&port);
+    builder.RegisterService(&booth);
+    auto server = builder.BuildAndStart();
+    if (!server) return 1;
+    auto channel = grpc::CreateChannel("127.0.0.1:"+std::to_string(port),
+                                        grpc::InsecureChannelCredentials());
+    auto stub = theater::Booking::NewStub(channel);
+    const Case tests[] = {
+        {"A",-1,1,"Y",3}, {"B",0,2,"I",3}, {"C",2,1,"Y",1}, {"C",2,9,"Y",1},
+        {"C",1,1,"C",1}, {"D",4,0,"T",1}, {"D",4,1,"N",1}, {"D",4,2,"N",1}
+    };
+    int failures = 0;
+    for (auto t : tests) {
+        grpc::ClientContext context;
+        context.set_deadline(std::chrono::system_clock::now()+std::chrono::seconds(5));
+        theater::Request request;
+        request.set_id(t.key);
+        if (t.seats >= 0) request.set_seats(t.seats);
+        request.set_left_ms(t.left_ms);
+        theater::Reply reply;
+        auto status = stub->Reserve(&context,request,&reply);
+        if (!status.ok()) {
+            std::cerr << "RPC " << status.error_code() << ' ' << status.error_message() << '\n';
+            ++failures;
+            continue;
+        }
+        std::cout << reply.result() << ' ' << reply.remaining() << '\n';
+        if (reply.result() != t.expected || reply.remaining() != t.left) ++failures;
+    }
+    server->Shutdown();
+    server->Wait();
+    return failures == 0 ? 0 : 2;
+}

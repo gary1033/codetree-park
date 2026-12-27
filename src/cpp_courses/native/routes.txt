@@ -1,0 +1,130 @@
+C11D C12D C13C C13D C14C C14D CR03|命名車站的路線規劃器，用三種方法核對費用和條數
+在 native/routes 以 g++ 建置。第一行依前進順序列出站名，從第一站到最後一站。其餘每行由起站、終站、票價組成。最多兩百站，只能向前，費用是零到一萬的整數，拒絕未知站名和重複邊。沒有抵達終站的路線印 -1 0。編輯 park.txt 可建立自己的路網。
+先看案例，四條路中有三條只花兩元。A 到 B 可以直達，走 A 到 C 再到 B 同樣免費。若只在第一次碰到 B 時把路線數往後推，就可能少算一條。站名顯示的字母順序與可行走順序無關。程式使用第一行建立索引，再依此順序把所有最短來源的條數合併，總數對 1000000007 取餘數。
+開啟 --table 觀察每一站的最小費用、同價路線數，再和用最小堆積獨立算出的費用比較。堆積只需驗證距離。若同一站的舊距離稍後才出列，要跳過已過期的工作。這裡有向無環的限制由輸入檢查保證。
+執行 --check 列舉四個站的六條可能邊，每條皆可缺席、免費或收一元。用深度優先走完所有可行路線當作第三種解法。它只用於這些小圖。把 ties 時的加法改為覆蓋，查看第一個失敗的圖號並以三進位還原各邊。將 park.txt 加入 B A 0，確認輸入會被拒絕。
+= 案例最後一行為 2 3。表格裡 A、C、B、D 的條數分別為一、一、二、三。--check 印 PASS 729 graphs。非法邊會顯示 INPUT，結束碼二。
+--- 命令
+g++ -std=c++20 -Wall -Wextra -O2 main.cpp -o routes.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+Get-Content -LiteralPath park.txt | .\routes.exe --table
+.\routes.exe --check
+if ($LASTEXITCODE -ne 0) { throw 'test failed' }
+--- park.txt
+A C B D
+A B 0
+A C 0
+C B 0
+B D 2
+C D 2
+A D 3
+--- main.cpp
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <set>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+using Edge=std::pair<int,int>;
+using Graph=std::vector<std::vector<Edge>>;
+constexpr int inf=3000000, mod=1000000007;
+struct Info { int cost=inf, ways=0; };
+
+std::vector<Info> forward(const Graph& edges) {
+    std::vector<Info> v(edges.size());
+    v[0]={0,1};
+    for (int i=0; i<static_cast<int>(v.size()); ++i) {
+        if (v[i].cost==inf) continue;
+        for (auto [j,ticket]:edges[i]) {
+            int offer=v[i].cost+ticket;
+            if (offer<v[j].cost) v[j]={offer,v[i].ways};
+            else if (offer==v[j].cost) v[j].ways=(v[j].ways+v[i].ways)%mod;
+        }
+    }
+    return v;
+}
+std::vector<int> heap_cost(const Graph& edges) {
+    std::vector<int> costs(edges.size(),inf);
+    costs[0]=0;
+    std::priority_queue<Edge,std::vector<Edge>,std::greater<>> todo;
+    todo.push({0,0});
+    while (!todo.empty()) {
+        auto [cost,i]=todo.top(); todo.pop();
+        if (cost!=costs[i]) continue;
+        for (auto [j,ticket]:edges[i]) {
+            if (cost+ticket>=costs[j]) continue;
+            costs[j]=cost+ticket;
+            todo.push({costs[j],j});
+        }
+    }
+    return costs;
+}
+void enumerate(const Graph& edges, int i, int sum, std::vector<Info>& result) {
+    if (sum<result[i].cost) result[i]={sum,0};
+    if (sum==result[i].cost) ++result[i].ways;
+    for (auto [j,ticket]:edges[i]) enumerate(edges,j,sum+ticket,result);
+}
+int check() {
+    for (int id=0; id<729; ++id) {
+        Graph edges(4);
+        int state=id;
+        for (int i=0; i<4; ++i) for (int j=i+1; j<4; ++j) {
+            int t=state%3; state/=3;
+            if (t) edges[i].push_back({j,t-1});
+        }
+        auto a=forward(edges);
+        auto b=heap_cost(edges);
+        std::vector<Info> c(4);
+        enumerate(edges,0,0,c);
+        for (int i=0; i<4; ++i) {
+            if (a[i].cost!=c[i].cost || b[i]!=c[i].cost || a[i].ways!=c[i].ways) {
+                std::cerr << "graph=" << id << " station=" << i << '\n';
+                return 1;
+            }
+        }
+    }
+    std::cout << "PASS 729 graphs\n";
+    return 0;
+}
+int fail() { std::cerr << "INPUT\n"; return 2; }
+int main(int argc, char** argv) {
+    std::string mode=argc==2 ? argv[1] : "";
+    if (mode=="--check") return check();
+    std::string row;
+    if (!std::getline(std::cin,row)) return fail();
+    std::istringstream names(row);
+    std::unordered_map<std::string,int> id;
+    std::vector<std::string> station;
+    for (std::string name; names>>name; ) {
+        if (station.size()>=200 || id.contains(name)) return fail();
+        id.emplace(name,static_cast<int>(station.size()));
+        station.push_back(name);
+    }
+    if (station.empty()) return fail();
+    Graph graph(station.size());
+    std::set<Edge> seen;
+    while (std::getline(std::cin,row)) {
+        std::istringstream edge(row);
+        std::string a,b,other;
+        int cost=0;
+        if (!(edge>>a>>b>>cost) || (edge>>other) || cost<0 || cost>10000 ||
+            !id.contains(a) || !id.contains(b)) return fail();
+        int i=id.at(a), j=id.at(b);
+        if (i>=j || !seen.emplace(i,j).second) return fail();
+        graph[i].push_back({j,cost});
+    }
+    auto info=forward(graph);
+    auto heap=heap_cost(graph);
+    for (std::size_t i=0; i<info.size(); ++i) {
+        if (info[i].cost!=heap[i]) return 1;
+        if (mode=="--table") std::cout << station[i] << ' '
+            << (info[i].cost==inf ? -1 : info[i].cost) << ' ' << info[i].ways << '\n';
+    }
+    auto last=info.back();
+    std::cout << (last.cost==inf ? -1 : last.cost) << ' ' << last.ways << '\n';
+}

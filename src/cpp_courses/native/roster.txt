@@ -1,0 +1,218 @@
+CE16D CE17D CE18D CE19D CE20D CR07|從賽程找到名額，再替整隊分配不衝突的場地
+在 native/roster 編譯 main.cpp，先看 match.txt 的資料。第一行是隊友連線、四人分數和日期標籤。01 表示第零人和第一人必須同進同退，多條連線用 0112 這種成對編碼，沒有連線填一個點。第二行是四個人可接受的場地，1、2 或 12。接下來每行是一個日期和兩個場地的開放旗標，每個旗標為零或一。日期以一到八個大寫英文字母表示，查詢同名日期取最早那筆。
+第一步，使用 KMP 搜尋含左右分隔線的完整標籤。若只搜尋 SAT，可能誤選 SATX。找到字元位置後，計算前面有幾個分隔符號，得到日期序號。第二步，線段樹葉節點依序放日期內兩個場地的開放狀態。查詢左含右不含的兩格區間得到總名額，另保存場地編號，因為一個空位不能代表任意場地。
+第三步，並查集先合併連線，將每組視為不可拆的物品。容量由大往小更新，算出暫時忽略場地限制的最高分。這個數是上界。若分數最高的兩人同時只接受第一場地，就算可用名額有二，這個上界仍無法實現。
+第四步，只有四人，逐組枚舉聯隊子集合即可。配對時若想要的場地已被使用，試著將原使用者移到另一個可接受的空位。每次加入一位選手都重設本輪造訪紀錄。找不到增廣路徑就考慮其他組合，輸出得分最高且確實能排下的選手遮罩。遮罩的第 i 個位元代表第 i 人，平手保留較小的遮罩。
+用 --check 比較獨立版本。它直接檢查每一條原始連線的兩端是否同選，並列舉所有場地指派。共 64 種連線、81 種意願組合、4 種開放情形，固定分數為 9、8、4、3。另測 KMP 和線段樹。試著把容量更新改成由小往大，或取消配對檢查，觀察哪一欄先錯。
+= match.txt 印 2 17 7 12，依序是名額、僅考慮整隊時的上界、可行分數及選手遮罩。遮罩十二表示第三、第四位選手。將第一人的意願從 1 改為 12，應變成 2 17 17 3。--check 印 PASS 20736 schedules。
+--- 命令
+g++ -std=c++20 -O2 -Wall -Wextra main.cpp -o roster.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+Get-Content -LiteralPath match.txt | .\roster.exe
+.\roster.exe --check
+if ($LASTEXITCODE -ne 0) { throw 'test failed' }
+--- match.txt
+01 9843 SAT
+1 1 12 2
+FRI 1 0
+SATX 0 0
+SAT 1 1
+SUN 0 1
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <iostream>
+#include <numeric>
+#include <string>
+#include <vector>
+
+using Four=std::array<int,4>;
+struct Result { int bound=0, score=0, mask=0; };
+
+int locate(const std::string& text, const std::string& tag) {
+    std::string pattern="|"+tag+"|";
+    int m=static_cast<int>(pattern.size());
+    std::vector<int> border(m);
+    for (int i=1,j=0; i<m; ++i) {
+        while (j && pattern[i]!=pattern[j]) j=border[j-1];
+        if (pattern[i]==pattern[j]) ++j;
+        border[i]=j;
+    }
+    for (int i=0,j=0; i<static_cast<int>(text.size()); ++i) {
+        while (j && text[i]!=pattern[j]) j=border[j-1];
+        if (text[i]==pattern[j]) ++j;
+        if (j==m) return static_cast<int>(std::count(text.begin(),text.begin()+i+1-m,'|'));
+    }
+    return -1;
+}
+struct Tree {
+    int n;
+    std::vector<int> a;
+    explicit Tree(const std::vector<int>& flags):n(static_cast<int>(flags.size())),a(2*n) {
+        std::copy(flags.begin(),flags.end(),a.begin()+n);
+        for (int i=n-1; i>0; --i) a[i]=a[2*i]+a[2*i+1];
+    }
+    int sum(int l, int r) const {
+        int total=0;
+        for (l+=n,r+=n; l<r; l/=2,r/=2) {
+            if (l%2) total+=a[l++];
+            if (r%2) total+=a[--r];
+        }
+        return total;
+    }
+};
+
+bool fits(int mask, int open, const Four& wish) {
+    int owner[2]={-1,-1};
+    auto add=[&](auto& self,int player,int& seen)->bool {
+        for (int j=0; j<2; ++j) {
+            int bit=1<<j;
+            if (!(open & wish[player] & bit) || (seen & bit)) continue;
+            seen|=bit;
+            if (owner[j]==-1 || self(self,owner[j],seen)) {
+                owner[j]=player;
+                return true;
+            }
+        }
+        return false;
+    };
+    for (int i=0; i<4; ++i) if (mask & (1<<i)) {
+        int seen=0;
+        if (!add(add,i,seen)) return false;
+    }
+    return true;
+}
+Result solve(const std::string& links, const Four& points, const Four& wish, int open, int limit) {
+    Four parent{0,1,2,3};
+    auto root=[&](int x) { while (parent[x]!=x) x=parent[x]; return x; };
+    for (std::size_t i=1; i<links.size(); i+=2)
+        parent[root(links[i-1]-'0')]=root(links[i]-'0');
+    Four people{}, value{};
+    for (int i=0; i<4; ++i) {
+        people[root(i)]|=1<<i;
+        value[root(i)]+=points[i];
+    }
+    std::vector<int> dp(limit+1,0);
+    for (int k=0; k<4; ++k) if (people[k]) {
+        int size=std::popcount(unsigned(people[k]));
+        for (int j=limit; j>=size; --j)
+            dp[j]=std::max(dp[j],dp[j-size]+value[k]);
+    }
+    Result best{dp.back()};
+    for (int groups=0; groups<16; ++groups) {
+        int mask=0, score=0;
+        for (int i=0; i<4; ++i) if (groups & (1<<i)) {
+            mask|=people[i];
+            score+=value[i];
+        }
+        if (std::popcount(unsigned(mask))>limit || !fits(mask,open,wish)) continue;
+        if (score>best.score || (score==best.score && mask<best.mask)) {
+            best.score=score;
+            best.mask=mask;
+        }
+    }
+    return best;
+}
+
+Result brute(const std::string& links, const Four& points, const Four& wish, int open) {
+    Result best;
+    for (int mask=0; mask<16; ++mask) {
+        bool valid=true;
+        for (std::size_t i=1; i<links.size(); i+=2) {
+            int x=links[i-1]-'0', y=links[i]-'0';
+            if (((mask>>x)&1)!=((mask>>y)&1)) valid=false;
+        }
+        int count=0, value=0;
+        for (int i=0; i<4; ++i) if ((mask>>i)&1) {
+            ++count;
+            value+=points[i];
+        }
+        if (!valid || count>((open&1)+(open>>1))) continue;
+        best.bound=std::max(best.bound,value);
+        for (int slots=0; slots<16; ++slots) {
+            int used=0;
+            bool ok=true;
+            for (int i=0; i<4; ++i) if ((mask>>i)&1) {
+                int room=((slots>>i)&1)+1;
+                if ((room & used) || !(open & room) || !(wish[i] & room)) ok=false;
+                used|=room;
+            }
+            if (ok && value>best.score) {
+                best.score=value;
+                best.mask=mask;
+            }
+        }
+    }
+    return best;
+}
+int check() {
+    if (locate("|SATX|SAT|SAT|","SAT")!=1 || locate("|SATX|","SAT")!=-1 ||
+        locate("|FRI|SAT|","FRI")!=0) return 1;
+    std::vector<int> flags{1,0,0,1,1,1,0,0,1,0};
+    Tree tree(flags);
+    for (int i=0; i<=10; ++i) for (int j=i; j<=10; ++j)
+        if (tree.sum(i,j)!=std::accumulate(flags.begin()+i,flags.begin()+j,0)) return 1;
+    Four score{9,8,4,3};
+    for (int edges=0; edges<64; ++edges) {
+        int pos=0;
+        std::string links;
+        for (int i=0; i<4; ++i) for (int j=i+1; j<4; ++j) {
+            if (edges & (1<<pos)) {
+                links+=char('0'+i);
+                links+=char('0'+j);
+            }
+            ++pos;
+        }
+        for (int code=0; code<81; ++code) for (int open=0; open<4; ++open) {
+            Four wish{};
+            int t=code;
+            for (auto& w:wish) { w=1+t%3; t/=3; }
+            auto a=solve(links,score,wish,open,std::popcount(unsigned(open)));
+            auto b=brute(links,score,wish,open);
+            if (a.bound!=b.bound || a.score!=b.score || a.mask!=b.mask) {
+                std::cerr << "edges=" << edges << " wishes=" << code << " open=" << open
+                          << " got " << a.bound << ' ' << a.score << ' ' << a.mask
+                          << " expected " << b.bound << ' ' << b.score << ' ' << b.mask << '\n';
+                return 1;
+            }
+        }
+    }
+    std::cout << "PASS 20736 schedules\n";
+    return 0;
+}
+bool valid_tag(const std::string& name) {
+    return name.size()>=1 && name.size()<=8 &&
+           name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ")==name.npos;
+}
+int fail() { std::cerr << "INPUT\n"; return 2; }
+int main(int argc,char** argv) {
+    if (argc==2 && std::string(argv[1])=="--check") return check();
+    std::string links,digits,tag;
+    if (!(std::cin>>links>>digits>>tag) || !valid_tag(tag)) return fail();
+    if (links==".") links.clear();
+    if (digits.size()!=4 || digits.find_first_not_of("0123456789")!=digits.npos ||
+        links.size()%2 || links.find_first_not_of("0123")!=links.npos) return fail();
+    Four points{}, wish{};
+    for (int i=0;i<4;++i) {
+        points[i]=digits[i]-'0';
+        std::string v;
+        if (!(std::cin>>v) || (v!="1" && v!="2" && v!="12")) return fail();
+        wish[i]=v=="12" ? 3 : v[0]-'0';
+    }
+    std::string text="|", label;
+    std::vector<int> flags;
+    while (std::cin>>label) {
+        std::string a,b;
+        if (!(std::cin>>a>>b) || !valid_tag(label) || flags.size()>=20000 ||
+            (a!="0" && a!="1") || (b!="0" && b!="1")) return fail();
+        flags.push_back(a=="1");
+        flags.push_back(b=="1");
+        text+=label+"|";
+    }
+    int day=locate(text,tag);
+    if (day<0) { std::cout << "NO DAY\n"; return 0; }
+    int i=day*2, limit=Tree(flags).sum(i,i+2), open=flags[i]+2*flags[i+1];
+    auto r=solve(links,points,wish,open,limit);
+    std::cout << limit << ' ' << r.bound << ' ' << r.score << ' ' << r.mask << '\n';
+}

@@ -1,0 +1,64 @@
+C15D|把直方圖切給一、二、四名工作者，分開記錄兩段成本
+把 n 筆資料依索引 n*i/p 與 n*(i+1)/p 切成 p 個半開範圍。前一段的尾端也是下一段的起點。即使資料長度不能整除，最後一個終點仍等於 n。
+先建立 p 份互不共用的局部統計，每個 jthread 只寫自己那一列。讓工作者容器先離開作用域，解構時會等工作完成，然後才讀取各列做歸約。這份工作函式沒有使用停止權杖。
+用獨立的循序迴圈算出三個桶。每個規模先跑一次暖機，再正式量五次。第一個數是建立、掃描與等待三者合計的中位數，第二個是合併結果的中位數，另列循序基準。
+一名工作者也要付出建立執行緒的成本。請比對平行版與直接循序基準，記錄資料量、處理器及編譯選項，再加 -O2 重跑。不同機器未必都能觀察到加速。
+= 兩個規模乘三種工作者數，每組六次，合計 36 次比對。計時單位為奈秒，沒有固定快慢門檻。每次合併後的三欄都應和循序基準完全一致。
+! ["main.cpp","j<n*(i+1)/p;","j<n/p*(i+1);","先做整數除法捨去了尾端，工作者數不能整除資料長度時會漏掉合法讀值。把工作者改成一就會暫時看不出來。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <iostream>
+#include <string>
+#include <thread>
+#include <vector>
+
+using Hist=std::array<int,3>;
+using Clock=std::chrono::steady_clock;
+long long nanos(Clock::time_point a,Clock::time_point b){
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();
+}
+long long median(std::vector<long long> times){
+    std::sort(times.begin(),times.end());
+    return times[times.size()/2];
+}
+int main(){
+    for (int n:{101,1000003}){
+        std::string text;
+        for (int i=0;i<n;++i) text+="02122x"[i%6];
+        for (int p:{1,2,4}){
+            std::vector<long long> serial,workers,merge;
+            for (int round=0;round<6;++round){
+                Hist want{},got{};
+                auto begin=Clock::now();
+                for (char c:text) if (c>='0' && c<='2') ++want[c-'0'];
+                auto first=Clock::now();
+                std::vector<Hist> parts(p,Hist{});
+                {
+                    std::vector<std::jthread> threads;
+                    for (int i=0;i<p;++i) threads.emplace_back([&,i]{
+                        Hist local{};
+                        for (int j=n*i/p;j<n*(i+1)/p;++j){
+                            char c=text[j];
+                            if (c>='0' && c<='2') ++local[c-'0'];
+                        }
+                        parts[i]=local;
+                    });
+                }
+                auto middle=Clock::now();
+                for (auto h:parts) for (int k=0;k<3;++k) got[k]+=h[k];
+                auto end=Clock::now();
+                if (got!=want){std::cerr << "FAIL n=" << n << " p=" << p << '\n';return 1;}
+                if (round){
+                    serial.push_back(nanos(begin,first));
+                    workers.push_back(nanos(first,middle));
+                    merge.push_back(nanos(middle,end));
+                }
+            }
+            std::cout << n << " rows " << p << " workers ns: "
+                      << median(workers) << " merge " << median(merge)
+                      << " serial " << median(serial) << '\n';
+        }
+    }
+}

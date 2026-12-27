@@ -1,0 +1,36 @@
+CE15D|用呼叫端的緩衝區驗證批次費用介面
+先決定邊界。介面版本必須為一，容量要能放下全部結果，非空批次必須有有效且不重疊的讀寫區間。呼叫端持有兩份容器並傳入長度，不能只靠裸指標推斷實際可存放幾筆。
+正常費用是未滿一百收十五，其餘零元。先走過所有訂單檢查非負，第二輪才寫回。每次在輸出尾巴附加兩格固定哨兵，能區分「寫出正確答案」和「沒有寫過界」。
+把錯誤放在最後一筆。若把驗證和寫入合成同一輪，前面兩格已改，呼叫端即使看見失敗碼也拿不回原值。測試會同時比對回傳碼與整個緩衝區。
+再到本區的 DLL 範例測試實際載入。這份課題先讓 C 語言連結的函式和客戶端在同個程式中執行，版號不符時拒絕整批並保留輸出，程式的驗收狀態另算。
+= 空批次回 0。容量不足回 1，尾端負值回 2，版本錯回 3。正常批次 0、99、100、200 得到 15、15、0、0，後面兩個哨兵仍是 -1。
+! ["main.cpp","if (input[i]<0) return 2;","if (input[i]<0) {output[0]=0; return 2;}","最後一筆出錯時仍回傳代碼二，卻改了第一格。只檢查回傳碼的測試會錯過這個不完整寫入。"]
+--- main.cpp
+#include <cstddef>
+#include <iostream>
+#include <vector>
+extern "C" int fees(unsigned version,const int* input,std::size_t n,
+                    int* output,std::size_t capacity){
+    if (version!=1) return 3;
+    if (capacity<n) return 1;
+    if (n && (!input || !output)) return 2;
+    for (std::size_t i=0;i<n;++i) if (input[i]<0) return 2;
+    for (std::size_t i=0;i<n;++i) output[i]=input[i]>=100 ? 0 : 15;
+    return 0;
+}
+int main(){
+    using Row=std::vector<int>;
+    auto test=[](unsigned version,Row batch,std::size_t cap,int code,Row want){
+        Row client(cap+2,-1);
+        int status=fees(version,batch.data(),batch.size(),client.data(),cap);
+        std::cout << "status " << status << " size " << batch.size() << '\n';
+        want.resize(cap+2,-1);
+        return status==code && client==want;
+    };
+    if (!test(1,{},0,0,{}) || !test(1,{1,2,3},2,1,{}) ||
+        !test(1,{20,40,-1},3,2,{}) || !test(2,{1},1,3,{}) ||
+        !test(1,{0,99,100,200},4,0,{15,15,0,0})){
+        std::cerr << "FAIL status or partial output\n";
+        return 1;
+    }
+}

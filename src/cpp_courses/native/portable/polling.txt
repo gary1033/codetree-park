@@ -1,0 +1,43 @@
+CE51D|分開量測按鍵等待穩定與錯過輪詢的時間
+建立一份已知的按鍵事件表。二毫秒按下，四毫秒鬆開，六毫秒才真正按住，此後一直維持到四十。這是可以直接手算的輸入。穩定門檻為十二毫秒，所以理想的穩定時刻是十八。
+第一輪每兩毫秒讀一次。第二輪在六毫秒讀到按住後，假設通訊工作暫時占住主迴圈，下一次取樣已是二十八毫秒。兩次都使用同一個穩定判斷，觀察延遲為何不同。
+輸出包含 now、raw、候選首次時間、穩定狀態和新事件。長按期間即使多次看到一，都不可再發一次事件。若輪詢錯過中途彈跳，軟體也無法從沒有讀到的資料重建那次變化。
+到本區的 Uno 韌體附件，把相同的輸入送入模擬器。記錄通訊工作前後的實際取樣時間，分開比較門檻和觀察延遲。此版本只驗證指定的時間表，沒有量到實體電路的抖動。
+= 快速輪詢在 18 毫秒發出一次事件，慢速在 28 毫秒發出。從六毫秒真正按住到事件的時間分別是 12 與 22 毫秒，後者多出十毫秒。
+! ["main.cpp","now-since>=delay","now-since>delay","快輪詢在剛好十二毫秒時不會生效，必須等到二十毫秒。慢輪詢沒有在邊界取樣，反而測不出這一個錯誤。"]
+--- main.cpp
+#include <iostream>
+#include <vector>
+struct Key {
+    bool candidate=false,stable=false;
+    int since=0;
+    bool sample(int now,bool raw,int delay){
+        if (raw!=candidate){candidate=raw;since=now;}
+        if (stable!=candidate && now-since>=delay){
+            stable=candidate;
+            return stable;
+        }
+        return false;
+    }
+};
+std::vector<int> replay(bool blocked){
+    Key key;
+    std::vector<int> events;
+    for (int now=0;now<=40;now+=2){
+        if (blocked && now>6 && now<28) continue;
+        bool raw=(now>=2 && now<4) || now>=6;
+        bool pressed=key.sample(now,raw,12);
+        if (pressed) events.push_back(now);
+        std::cout << now << ' ' << raw << ' ' << key.since << ' '
+                  << key.stable << ' ' << pressed << '\n';
+    }
+    return events;
+}
+int main(){
+    auto a=replay(false),b=replay(true);
+    if (a!=std::vector<int>{18} || b!=std::vector<int>{28}){
+        std::cerr << "FAIL event timestamp or count\n";
+        return 1;
+    }
+    std::cout << "OK latency " << a[0]-6 << ' ' << b[0]-6 << " ms\n";
+}

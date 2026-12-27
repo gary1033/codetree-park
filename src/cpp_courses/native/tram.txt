@@ -1,0 +1,97 @@
+CE45A CE45B CE45C CE45D CR15|讓 Godot 從場景腳本呼叫 C++ 車站並接收抵達訊號
+在 native/tram 使用 Windows x64 開發人員 PowerShell，準備 Git、Python、SCons、MSVC 與 Godot 4.4.1 標準版。以下將對應版本的 godot-cpp 繫結原始碼放進練習根目錄，在 project 外編譯，以免引擎一起掃描整套 SDK。若 Godot 主控台版不在 PATH，將第一行的右側換成該程式的完整路徑字串。命令會讓目前的 PowerShell 工作階段使用 UTF-8 的 Python 輸出與英文編譯診斷，避免 SCons 寫入訊息時遇到編碼錯誤。這個練習沒有視窗，也不需載入任何美術素材。
+從 project/stop.gdextension 讀起。引擎依平台及組態選 DLL，再找 entry_symbol。入口函式交給繫結層一個初始化回呼，到場景層級才登記 TramStop。宣告 GDCLASS 讓 C++ 類別能參與反射，_bind_methods 把方法名、參數及訊號名稱交給 ClassDB。
+讀 tram.cpp 的 step。每台車有私有進度，呼叫端只傳移動量，車站最遠在十格。零與負值不變，正向先限制增量，第一次跨到十才發出一次 arrived。先更新進度再發訊號，即使回呼再呼叫 step，也不會重複計次。RefCounted 由腳本引用持有，不應手動釋放。
+先以 --import 讓引擎掃描專案並記下擴充，再執行 check.gd。它會建兩個互不影響的實例，讓一個抵達、一個只走四格。把條件改成每次 next 等於十都發訊號，重建、重跑，確認測試會因重複通知失敗。回到原始程式之後，試加一個 reset 方法並驗證下一次抵達也只通知一次。
+= 最後一行要有 TRAM [3, 3, 10, 10, 4] [10] 且退出碼為零。第一串是五次呼叫的回傳值，第二串只記抵達時的進度。若找不到類別，先看 DLL 路徑、載入錯誤和 entry_symbol 是否一致，再看 ClassDB 登記時機。
+--- 命令
+$godot = (Get-Command Godot_v4.4.1-stable_win64_console.exe).Source
+git clone --depth 1 --branch godot-4.4.1-stable https://github.com/godotengine/godot-cpp.git godot-cpp
+$env:PYTHONUTF8 = '1'
+$env:VSLANG = '1033'
+scons platform=windows target=template_debug arch=x86_64 build_profile=profile.json -j4
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+& $godot --headless --path project --import
+if ($LASTEXITCODE -ne 0) { throw 'import failed' }
+& $godot --headless --path project --script res://check.gd
+if ($LASTEXITCODE -ne 0) { throw 'tram check failed' }
+--- SConstruct
+env = SConscript("godot-cpp/SConstruct")
+target = env.SharedLibrary("project/bin/tram", source=["tram.cpp"])
+Default(target)
+--- profile.json
+{"enabled_classes": ["OS", "RefCounted"]}
+--- tram.cpp
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/godot.hpp>
+#include <algorithm>
+#include <cstdint>
+
+using namespace godot;
+
+class TramStop : public RefCounted {
+    GDCLASS(TramStop, RefCounted)
+    int64_t pos = 0;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("step", "distance"), &TramStop::step);
+        ADD_SIGNAL(MethodInfo("arrived", PropertyInfo(Variant::INT, "position")));
+    }
+public:
+    int64_t step(int64_t distance) {
+        const auto next = pos + std::clamp<int64_t>(distance, 0, 10-pos);
+        const bool first = pos < 10 && next == 10;
+        pos = next;
+        if (first) emit_signal("arrived", pos);
+        return pos;
+    }
+};
+
+void load_stop(ModuleInitializationLevel level) {
+    if (level == MODULE_INITIALIZATION_LEVEL_SCENE)
+        ClassDB::register_class<TramStop>();
+}
+void unload_stop(ModuleInitializationLevel) {}
+
+extern "C" GDExtensionBool GDE_EXPORT tram_init(
+    GDExtensionInterfaceGetProcAddress get_proc,
+    GDExtensionClassLibraryPtr library, GDExtensionInitialization* init) {
+    GDExtensionBinding::InitObject entry(get_proc, library, init);
+    entry.register_initializer(load_stop);
+    entry.register_terminator(unload_stop);
+    entry.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
+    return entry.init();
+}
+--- project/project.godot
+config_version=5
+[application]
+config/name="Tram Lab"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+--- project/stop.gdextension
+[configuration]
+entry_symbol = "tram_init"
+compatibility_minimum = "4.4"
+
+[libraries]
+windows.debug.x86_64 = "res://bin/tram.dll"
+--- project/check.gd
+extends SceneTree
+
+var arrivals := []
+
+func onboard(position):
+    arrivals.append(position)
+
+func _initialize():
+    if not ClassDB.class_exists("TramStop"):
+        push_error("TramStop was not registered")
+        quit(2)
+        return
+    var a = ClassDB.instantiate("TramStop")
+    var b = ClassDB.instantiate("TramStop")
+    a.arrived.connect(onboard)
+    var record = [a.step(3), a.step(-2), a.step(9), a.step(1), b.step(4)]
+    print("TRAM ", record, " ", arrivals)
+    quit(0 if record == [3, 3, 10, 10, 4] and arrivals == [10] else 1)

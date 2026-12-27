@@ -1,0 +1,97 @@
+CE60A CE60B CE60C CE60D|從 C++ 呼叫 Lua 再回到 C++ 的計分規則
+在 native/lua-call、Windows x64 開發人員 PowerShell 以及含有 CMake、Ninja 和 vcpkg 的環境操作。首次設定會下載相依套件。讀取 grade.lua，規則先呼叫 C++ 註冊的 twice，再把回傳值加三。此處只載入專案內自寫的教學腳本，無須啟動外部服務。
+讀取 main.cpp 的三段。Lua 狀態由 unique_ptr 管理。twice 是提供給腳本的函式，接收堆疊第一格，檢查型別和範圍，將一個整數放入堆疊並回傳結果個數一。它可能由 Lua 的錯誤機制跳出，故該回呼內沒有依靠 C++ 區域物件解構來清理的資源。
+run 先保存堆疊高度，依序推入 grade 和一個參數，再以 lua_pcall 要求一個結果。成功要核對結果是整數，失敗要讀取錯誤物件，兩條路都還原到原來高度。字串、整數和缺值要在腳本邊界清楚區分，不能讓輸入的字串數字靜默轉成整數。
+先看第二次故意送來的錯誤，確認第三次仍能得到十五。再把 grade.lua 最後加三改成加四，重建後測試應該失敗。恢復原值並重建。此處用受保護呼叫接收腳本錯誤，不代表適合執行未受信任的任意程式。
+= CTest 應顯示一項通過。程式依序列出 OK 11、TYPE、OK 15、RANGE、OK 3，每行最後都有 stack 0。若修改回傳型別或計算結果，主程式會以非零碼結束。
+--- 命令
+$root = Split-Path -Parent (Get-Command vcpkg.exe).Source
+$toolchain = Join-Path $root 'scripts\buildsystems\vcpkg.cmake'
+$work = Join-Path $env:TEMP ('ct-b-' + [guid]::NewGuid().ToString('N').Substring(0,6))
+cmake -S . -B build -G Ninja "-DVCPKG_INSTALL_OPTIONS=--x-buildtrees-root=$work" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows-release -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+ctest --test-dir build --output-on-failure --no-tests=error
+Push-Location build
+try { .\run-grade.exe } finally { Pop-Location }
+--- vcpkg.json
+{
+  "name": "grade-lab",
+  "version": "1.0.0",
+  "builtin-baseline": "42b4d1e6837c17c1208345c539dc3589fa184084",
+  "dependencies": ["lua"]
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.23)
+project(Grade LANGUAGES CXX)
+find_package(Lua 5.4 REQUIRED)
+add_executable(run-grade main.cpp)
+target_compile_features(run-grade PRIVATE cxx_std_20)
+target_include_directories(run-grade PRIVATE "${LUA_INCLUDE_DIR}")
+target_link_libraries(run-grade PRIVATE ${LUA_LIBRARIES})
+configure_file(grade.lua grade.lua COPYONLY)
+enable_testing()
+add_test(NAME grade-recovery COMMAND run-grade)
+--- grade.lua
+function grade(value)
+    return twice(value) + 3
+end
+--- main.cpp
+#include <iostream>
+#include <memory>
+#include <string>
+extern "C" {
+#include <lua.h>
+#include <lauxlib.h>
+}
+
+int twice(lua_State* L) {
+    if (lua_gettop(L) != 1 || !lua_isinteger(L,1))
+        return luaL_error(L,"TYPE");
+    const auto n = lua_tointeger(L,1);
+    if (n < 0 || n > 100) return luaL_error(L,"RANGE");
+    lua_pushinteger(L,n*2);
+    return 1;
+}
+
+std::string run(lua_State* L,int n,bool as_text) {
+    const int bottom = lua_gettop(L);
+    lua_getglobal(L,"grade");
+    if (as_text) lua_pushstring(L,"4");
+    else lua_pushinteger(L,n);
+    const int status = lua_pcall(L,1,1,0);
+    std::string answer;
+    if (status != LUA_OK) {
+        const char* text = lua_tostring(L,-1);
+        std::string message = text ? text : "UNKNOWN";
+        if (message.ends_with("TYPE")) answer = "TYPE";
+        else if (message.ends_with("RANGE")) answer = "RANGE";
+        else answer = "SCRIPT";
+    } else if (lua_isinteger(L,-1)) {
+        answer = "OK "+std::to_string(lua_tointeger(L,-1));
+    } else answer = "RETURN_TYPE";
+    lua_settop(L,bottom);
+    return answer;
+}
+
+int main() {
+    std::unique_ptr<lua_State,decltype(&lua_close)> owner(luaL_newstate(),lua_close);
+    auto L = owner.get();
+    if (!L) return 1;
+    lua_register(L,"twice",twice);
+    if (luaL_loadfile(L,"grade.lua") != LUA_OK || lua_pcall(L,0,0,0) != LUA_OK) {
+        const char* text = lua_tostring(L,-1);
+        std::cerr << (text ? text : "LOAD") << '\n';
+        return 2;
+    }
+    struct Case { int n; bool text; const char* expected; };
+    Case tests[] = {{4,false,"OK 11"},{4,true,"TYPE"},{6,false,"OK 15"},
+                    {101,false,"RANGE"},{0,false,"OK 3"}};
+    int failed = 0;
+    for (auto t : tests) {
+        auto answer = run(L,t.n,t.text);
+        std::cout << answer << " stack " << lua_gettop(L) << '\n';
+        if (answer != t.expected || lua_gettop(L) != 0) ++failed;
+    }
+    return failed ? 3 : 0;
+}

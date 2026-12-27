@@ -1,0 +1,657 @@
+@@ CE06A|從獨佔資源交接看懂空指標|id:1:999,send:0:1|包裹編號與是否交件|unique mref|C04D
+包裹從櫃台交給司機後，櫃台應該不再擁有同一件包裹。用兩個智慧指標建立可檢查的交接紀錄。
+獨佔所有權 unique_ptr|一個 `std::unique_ptr` 負責管理一個物件，離開作用域時會自動處理被管理的資源。型別禁止一般複製，卻允許將管理責任移到另一個持有者。
+先看物件再看指標|建立包裹會在動態儲存區放入編號。若以相同編號另建一個物件，得到的是兩份資源。把指標移動給司機則沿用原物件，原本的擁有者會變空。
+安全印出狀態|只在指標非空時使用星號讀取物件。編號規格從一開始，所以可以印零代表沒有包裹。這是指標交接的明確保證，不可推廣成所有移動後物件都會清空。
+`get()` 得到的是借用的原始指標。把它再塞給另一個獨佔擁有者，會讓兩邊同時以為自己負責釋放同一物件。
+交件後如果司機拿到的只是另一個同編號物件，櫃台會是空的嗎？|不會|必定是空的|會自動轉成弱參考|新建物件沒有移轉原指標的管理責任，所以櫃台仍持有原來的那份。
+交件旗標為一時移轉原本的 unique_ptr，輸出櫃台與司機持有的編號，空位印零。|交件應該使用 move，不能再建立一份。|移動賦值讓司機接手原指標，櫃台變為空值。旗標為零則維持起始狀態。
+42 1|42 42|0 42|7 0|7 0|7 0|1 1|1 1|0 1|999 0|999 0|最高編號也只代表一份資源。沒有交件時司機尚未持有物件，第二欄保持零。
+編號四十二交件後，示範怎麼會出現兩份四十二？|櫃台原先有一個存放四十二的物件。|交件時重新配置並複製了整數內容。|兩個擁有者各自管理不同物件，所以同時能印出編號。
+---
+% memory utility
+:: 建立一個已持有物件的指標和一個空指標，分別代表交接的兩端。
+auto desk = std::make_unique<int>(id);
+std::unique_ptr<int> driver;
+>>>
+if (send) driver = std::make_unique<int>(*desk);
+===
+if (send) driver = std::move(desk);
+<<<
+int left = desk ? *desk : 0;
+int right = driver ? *driver : 0; @ send left right #> 兩邊各自先檢查是否有物件。用編號顯示狀態，不依靠每次可能不同的記憶體位址。
+= left << ' ' << right #> 完成交接後只應有一個非零欄位，這是本題可觀察的所有權規則。
+
+@@ CE06B|最後一個共同擁有者離開時|id:1:99,keep:0:1|展品代號與第二個展廳是否繼續展示|shared raii
+兩個展廳共用一件展品，第一個展廳撤展時，應不應該立刻銷毀展品？讓解構函式親自回報發生的時機。
+共享所有權 shared_ptr|多份 shared_ptr 可以共用同一份控制區塊。最後一份強擁有權釋出時，才會銷毀受管理的物件。弱觀察者仍可能讓控制區塊繼續存在。
+用事件驗證生命週期|在堆疊上先建立紀錄變數，再讓展品保存對它的參考。展品解構時寫入代號。兩個持有者都比紀錄變數早離開作用域，所以這份借用在解構時仍然有效。
+先釋出再查詢|`reset()` 只讓呼叫它的智慧指標放棄擁有權。若其他展廳仍保留副本，當下應該還看不到解構訊息。再清空第二份時才能確定已經完成撤展。
+這裡用單執行緒觀察精確事件。多執行緒環境下讀取 use_count 的一瞬間數字不能單獨證明接下來可以安全修改物件。
+第二廳仍有共享指標時，第一廳 reset 會造成什麼？|展品仍在|立刻解構|兩個指標都被清空|只要還有一份強擁有權存在，受管理物件就仍處於有效生命週期中。
+依 keep 決定第二廳是否保留共享指標，分別回報第一廳撤展後與兩廳都撤展後的解構代號。|宣告空的第二份指標，只有 keep 為一才複製。|第二廳有保留時，第一次 reset 後沒有解構事件，以零表示。沒有保留時第一廳一撤展就已記錄代號。
+5 1|5 5|0 5|9 0|9 9|9 9|3 1|3 3|0 3|1 0|1 1|沒有第二份擁有權時，第一次撤展就觸發解構。第二次讀到相同數字只是紀錄仍在，並非再次解構。
+為何要求保留展品五，示範第一次撤展卻已有紀錄？|第二廳只有空指標，沒有複製第一份。|第一廳清空時已是最後一個擁有者。|解構函式立刻將代號五寫入紀錄，因此兩欄相同。
+---
+% memory
+struct Exhibit {
+    int id;
+    int& log;
+    Exhibit(int n, int& record) : id(n), log(record) {}
+    ~Exhibit() { log = id; }
+};
+:: 紀錄必須早於展品建立，確保在最後一次解構時仍然可以寫入。
+int removed = 0;
+auto first = std::make_shared<Exhibit>(id,removed);
+std::shared_ptr<Exhibit> second;
+>>>
+first.reset(); #> 這裡目前還沒有把管理責任分享給第二廳，第一個 reset 就會撤下展品。
+===
+if (keep) second = first;
+first.reset();
+<<<
+int after_first = removed; @ keep after_first second.use_count() #> 先保存第一個觀測點，避免第二次撤展覆蓋想知道的時間差。
+second.reset();
+= after_first << ' ' << removed #> 兩個欄位都是解構事件留下的代號，零表示當時尚未發生解構。
+
+@@ CE06C|快取只旁觀，不替資料延長壽命|value:1:999,expire:0:1|資料值與主要擁有者是否到期|weak shared
+快取原本只想記住載入過的資料，結果只要查過一次，資料就再也不會消失。讓快取可以觀察仍存活的物件，也能辨認資源已失效。
+弱參考 weak_ptr|weak_ptr 觀察由 shared_ptr 管理的物件，不增加強擁有權。需要使用時先呼叫 `lock()`，若物件仍然存在就取得一份有效的共享指標，否則得到空指標。
+檢查與取得合成一步|先看 expired 再於別處使用原始位址，無法保證兩次操作之間物件仍在。直接以 lock 的結果判斷，再讓取得的強指標保留到本次使用結束。
+區分快取策略|若目標是讓熱門資料即使沒人在用也常駐，需明確保存強指標並規劃淘汰。這個題目只想避免重複建立尚在使用的資料，因此選弱參考。
+若先 lock 再讓主要擁有者到期，剛取得的區域 shared_ptr 也會延長壽命。測試順序必須反映實際需求。
+主要擁有者已釋出，只有 weak_ptr 存在時，lock 得到什麼？|空的 shared_ptr|自動建立同值物件|保證會拋例外|弱參考沒有留住原物件，lock 在物件已經銷毀時回傳空的共享指標。
+把快取改成弱參考，主要擁有者依旗標釋出後才嘗試取得資料，失效印 MISS。|先設 weak_ptr，再於 reset 之後 lock。|強指標快取本身會阻止到期。弱參考不保活，等需要讀取時使用 lock 取得這次操作所需的暫時強指標。
+8 1|8|MISS|16 0|16|16|1 1|1|MISS|999 0|999|主擁有者尚未到期時，即使快取本身不擁有物件，仍可以從 lock 取得有效指標，完整讀出原值。
+要求八到期後，示範為什麼還能命中快取？|資料由 make_shared 建立第一份擁有權。|cache 複製時又多出一份強指標。|原指標釋出仍有快取留住資源，最終繼續回傳八。
+---
+% memory
+:: 先讓唯一的主擁有者建立資料，再決定快取應採用哪一種指標。
+auto owner = std::make_shared<int>(value);
+>>>
+auto cache = owner;
+if (expire) owner.reset();
+auto hit = cache; #> 複製 shared_ptr 本身就是保活行為，這與旁觀需求相衝突。
+===
+std::weak_ptr<int> cache = owner;
+if (expire) owner.reset();
+auto hit = cache.lock();
+<<<
+bool alive = static_cast<bool>(hit); @ expire alive hit.use_count() #> 只看已成功取得的指標，避免先檢查再另外讀取無效物件。
+= (alive ? std::to_string(*hit) : "MISS") #> 直到讀取結束前都留住 hit，物件失效時走不會解參考的分支。
+
+@@ CE06D|建立不會互相綁住的樹狀目錄|parent,child,drop:0:1|父資料夾、子資料夾名稱以及是否關閉根目錄|weak shared zero
+資料夾持有子目錄，子目錄也想查詢上層。如果兩邊都延長對方壽命，關閉整棵樹後仍然有物件互相留住。請為反向連線選擇適當的指標。
+循環擁有|A 強持有 B、B 又強持有 A 時，即使外部不再需要兩者，內部的強參考也可能使計數永遠不到零。一般 shared_ptr 不會追蹤整張圖來自動解開這類循環。
+先畫責任方向|根目錄管理子目錄，子目錄回頭查父目錄只需要弱參考。外部使用者可以暫時保留子目錄，關閉根目錄時這個子目錄仍然有效，但查詢父目錄應能回報缺席。
+讓示範也安全結束|原始版本保留反向強指標到觀察結束，之後明確 reset 拆開它。完成版則改用弱指標，在需要顯示路徑時才 lock。比較兩種設計在根關閉當下的差異。
+不要把所有邊改成弱參考。若完全沒有負責擁有子節點的方向，建樹結束後節點可能立刻消失，無法正常走訪。
+使用者手上仍持有子目錄，關閉根目錄後哪件事應成立？|子目錄還在但取不到父目錄|父目錄一定存在|子目錄的名稱也變空字串|外部仍持有子目錄。父目錄只有反向弱參考，已可在關閉根時正常銷毀。
+把 up 改為弱參考，列出父名和子名，父目錄已關閉時第一欄改為 NONE。|更換成 weak_ptr 並在查詢點使用 lock。|只有向下的連線參與持有。清掉根指標後，外部仍有 leaf，但它的 up 不能再取回已釋出的父目錄。
+park lake 1|park lake|NONE lake|root art 0|root art|root art|A B 1|A B|NONE B|tree twig 0|tree twig|根目錄存活時弱參考仍然能取得正確的父名。不能因為使用弱參考就一律拒絕向上查詢。
+關閉 park 後原版仍然能顯示 park lake 的原因是什麼？|根與葉子透過兩個方向的強指標相連。|清空外部 root 只釋出一份強擁有權。|leaf 的上行指標仍持有根目錄，因此還能讀到父名。
+交付向下擁有、向上觀察且能正確處理關閉的目錄模型。|畫出關閉前後的指標圖，指出哪個強參考讓示範中的父目錄延長壽命。|擴充為多個子節點並允許重新掛接，拒絕將節點掛到自己的後代。用解構紀錄確認每個節點都只釋放一次。
+---
+% memory
+struct Folder {
+    std::string name;
+    std::shared_ptr<Folder> down;
+>>>
+    std::shared_ptr<Folder> up;
+    auto parent_ptr() const { return up; } #> 回頭查詢雖然方便，這個型別也讓葉子多持有一份根目錄。
+===
+    std::weak_ptr<Folder> up;
+    auto parent_ptr() const { return up.lock(); }
+<<<
+};
+:: 外部各保存一份根和葉子，稍後只清空根，讓子目錄還能被觀察。
+auto root = std::make_shared<Folder>();
+auto leaf = std::make_shared<Folder>();
+root->name = parent;
+leaf->name = child;
+root->down = leaf;
+leaf->up = root;
+if (drop) root.reset();
+auto found = leaf->parent_ptr();
+bool seen = static_cast<bool>(found); @ drop seen leaf->name #> 觀察發生在清除反向連線以前，這樣才能分辨誰曾經留住父目錄。
+leaf->up.reset();
+= (seen ? found->name : "NONE") << ' ' << leaf->name #> found 若非空會保護父目錄直到本行結束，例程結束不會遺留雙向強連線。
+
+@@ CE07A|不用複製就能切出檔名|path|以斜線分隔的路徑字串，不含空白|views strview|C05C CE06A
+清單裡有一萬筆路徑，只想暫時取出最後的檔名送去比較。能否保留原始文字，只改變讀取範圍？
+子字串檢視與分隔位置|`std::string_view` 表示一段連續字元的起點與長度。它沒有替你管理原字串，切出的子檢視仍指向相同的字元資料。適合來源活得比讀取操作更久的情況。
+找出最後一個分隔符|`find_last_of('/')` 找最右邊的斜線，找不到會得到 npos。無斜線時整串就是檔名。有斜線則從下一個位置開始取得剩餘子檢視。
+小心 substr 的接收者|若從 string 直接呼叫 substr，結果通常是另一份擁有字元的 string。先建立 string_view 再呼叫 substr 才能以檢視表示切片，也避免將短命暫時字串交給 view。
+檢視中間的結尾不一定是零字元。要輸出一段檢視請保留長度，不能把 data 當成一定在該處結束的 C 字串。
+輸入 art/ 結尾就是斜線，最後一段有幾個字元？|0|3|4|最後一個分隔符後已經到達尾端，從那個位置取得的子檢視長度為零。
+改取最後一個斜線之後的內容。沒有斜線保留原文，末尾是斜線時印 EMPTY。|以 find_last_of 代替第一次出現的位置。|最後一個分隔符才是目錄與檔名的邊界。substr 的起點可以等於長度，剛好代表空檢視。
+a/b/c.txt|b/c.txt|c.txt|notes|notes|notes|x/y/|y/|EMPTY|/z|z|根目錄只有一個前導斜線時，它同時是第一與最後一個分隔符，檔名從索引一開始。
+a/b/c.txt 為什麼還留下 b/ 這一段？|示範從字串左側找第一個斜線。|跳過第一個分隔符後，下一個字元是 b。|取到尾端自然連同第二段目錄和檔名一起留下。
+---
+% string_view
+:: 原始字串由主函式持有，在所有檢視完成輸出前不會改變儲存空間。
+std::string_view full = path;
+>>>
+auto slash = full.find('/');
+===
+auto slash = full.find_last_of('/');
+<<<
+auto name = slash == full.npos ? full : full.substr(slash+1); @ full name name.size() #> 只移動檢視左界，未複製檔名也沒有把原來的路徑改短。
+= (name.empty() ? std::string_view("EMPTY") : name) #> 使用支援檢視長度的輸出方式，讓空檔名也有清楚的結果。
+
+@@ CE07B|把子區間交給函式原地修正|a:0:9,b:0:9,c:0:9,d:0:9|四個依時間排列的量測值|span array
+只有中間兩筆量測需要校正。如何讓函式看見該改的範圍，又不用另外傳起點與終點兩個索引？
+連續區間 span|`std::span<int>` 表示一段連續的 int，通常由陣列或 vector 建立。它允許透過元素參考改動原資料，複製這個檢視不會複製底層陣列。
+用起點和筆數切片|`subspan(1,2)` 由索引一開始，涵蓋兩個元素，也就是索引一與二。第二個數代表數量而非結束位置。切片前必須確認來源確實包含所需範圍。
+常數修飾放在哪裡|`const std::span<int>` 限制的是檢視物件本身，仍可能改動元素。想讓函式只讀取資料，介面應使用 `std::span<const int>`。
+不能用 span 表示彼此不相鄰的兩格，或保證來源重新配置後仍有效。本例使用固定陣列且不會更換儲存位置。
+要從四格資料選取最後兩格，正確的參數為何？|subspan(2,2)|subspan(2,4)|subspan(1,2)|起點二代表第三格，剩餘兩格正好覆蓋索引二與三。
+只替中間兩個元素各加一，頭尾保持原值。印出四個校正後數字。|在呼叫端將檢視切成兩格。|校正函式不必知道原資料大小，只走訪收到的檢視。呼叫端提供正確範圍後，原陣列自然只有中間兩格被更改。
+1 2 3 4|2 3 4 5|1 3 4 4|0 0 0 0|1 1 1 1|0 1 1 0|9 8 7 6|10 9 8 7|9 9 8 6|4 9 9 4|4 10 10 4|校正後的數字可以超過輸入時的九，陣列儲存的是整數，並沒有單位數輸出的限制。
+第一筆四個數為何全都多了一？|檢視由完整的四格陣列建立。|呼叫端沒有縮小長度，四個元素都傳進函式。|函式使用參考逐項遞增，原資料的四格都變動。
+---
+% array span
+void calibrate(std::span<int> values) {
+    for (int& x : values) ++x;
+}
+:: 先建立確定有四格的固定陣列，任何一段切片都要落在這四格內。
+std::array data{a,b,c,d};
+std::span<int> view{data};
+>>>
+calibrate(view); @ view.size() data[0] data[1] data[2] data[3] #> 查看函式返回後原陣列的四個位置，判斷交給函式的範圍是否過大。
+===
+calibrate(view.subspan(1,2));
+<<<
+= data[0] << ' ' << data[1] << ' ' << data[2] << ' ' << data[3] #> 四個位置都列出來，讓不該被動到的兩端也進入測試。
+
+@@ CE07C|複製資料物件時不要複製錯誤的借用|raw,letter|標籤原文及取代首字的英文字母|views life zero
+一張標籤擁有原文，也保存前三個字母的檢視。複製整張標籤再改副本時，檢視卻還在看舊文字。如何在不依賴位址的情況下保存這段關係？
+內部借用與相對位置|若物件同時有 string 和指向該字串的 string_view，預設複製會分別複製兩個成員。字串取得自己的內容，檢視仍記住舊位置，不會自動重新指向新字串。
+改儲存描述資料|永久保存要讀的起點與長度，需要時從目前物件的文字建構短命檢視。這樣複製只會複製字串及數值，讀取時再從正確的擁有者取得切片。
+設計不觸發失效的反例|讓原字串與副本在整個比較期間都存活，修改時只替換副本第一個現有字元。如此舊檢視仍合法但讀到錯誤來源，不必冒險存取已釋放資料也能觀察錯誤。
+若內容長度可被縮短，需要重新確認保存的起點仍在範圍內。回傳的檢視也不能比它實際參照的那份標籤活得更久。
+複製含有自我檢視的物件，檢視的起點一定會自動改到副本嗎？|不會|必定會|只有短字串會|一般成員複製不理解成員之間的關係，檢視仍保存原本的起始位置與長度。
+讓副本顯示自己修改後的前三個字元，原字串也顯示自己的前三個，短於三字時全部顯示。|將長期保存的檢視換成長度參數，呼叫時重建。|副本讀自己的 text，原件讀自己的 text。兩份標籤可以安全獨立修改，切出的檢視只用到本次輸出。
+PARK D|PAR PAR|PAR DAR|xy A|xy xy|xy Ay|data d|dat dat|dat dat|a Z|a Z|原文只有一個字元，substr 的取用筆數會縮到可用長度，副本修改後應只留下新的那個字母。
+為什麼 PARK 的副本改成 DARK 後示範還顯示 PAR？|原件記住自己的前三個字元所在位置。|複製物件只照抄了檢視的位址與長度。|副本的字串已改動，但讀取的仍是原件開頭。
+---
+% string_view cstddef
+struct Badge {
+    std::string text;
+>>>
+    std::string_view prefix = std::string_view(text).substr(0,3);
+    std::string_view read() const { return prefix; } #> 複製時檢視成員跟著被抄走，仍借用最初那份 text。
+===
+    std::size_t length = 3;
+    std::string_view read() const { return std::string_view(text).substr(0,length); }
+<<<
+};
+:: 原件和副本在最後一次讀取前都活著，這裡只讓讀取來源出現差異。
+Badge original{raw};
+Badge copy = original;
+copy.text.front() = letter.front(); @ original.text copy.text original.read() copy.read() #> 同時查看完整內容與兩個讀取結果，區分文字是否改動和檢視讀到哪裡。
+= original.read() << ' ' << copy.read() #> 顯示兩個短命檢視，輸出結束後才讓兩份擁有原文的標籤離開作用域。
+
+@@ CE07D|為設定檔寫一個不複製欄位的查詢器|line,wanted|以逗號分隔的 key=value 串及查詢鍵|views strview optional
+給一列感測器設定，取出指定鍵最後一次出現的值。輸入可能混著缺少等號的欄位，空值也有自己的語意。用一份原文加多個短命檢視完成。
+借用式剖析|讓函式接收 string_view，以 find 尋找分隔位置、substr 取得欄位、remove_prefix 前進至下一欄。整個過程都借用同一份儲存區，找到的值也不必複製字元。
+把不存在和空值分開|`std::optional<std::string_view>` 未含值表示沒找到，含有長度為零的檢視則代表明確設定為空。只以 empty 判斷會把兩種狀態合併。
+重複鍵與終止條件|只在第一個等號分割鍵和值，後面的等號保留為內容。遇到同名鍵就更新，無逗號時結束。每次遇到逗號至少消耗一字元，空欄也不會使迴圈停住。
+回傳檢視的有效期間由呼叫者傳入的原文決定。需要放進比原文更長壽的快取時，應主動複製成擁有資料的字串。
+查找 x 時若原文為 x=，正確的資料狀態為何？|存在，內容為空|完全沒有此鍵|內容是等號|鍵和分隔符都已經出現，值的長度剛好為零，必須保留這個有效狀態。
+改成最後一次設定生效。缺鍵印 MISS，空值印 EMPTY，其他值照原內容輸出。|找到時更新結果，不要在第一次命中直接返回。|每一欄都處理完再回傳 optional。同名鍵直接以新檢視覆蓋，最後一次有效設定自然留在結果中。
+x=1,y=2,x=7 x|1|7|z,a=3 x|MISS|MISS|a=X,a= a|X|EMPTY|a=1,z,b=c=d b|c=d|只按第一個等號切開鍵與值，所以右側後續的等號仍然屬於 b 的完整內容。
+查詢 x 在示範為何得到一而非七？|第一欄 x=1 有合法等號與相符鍵名。|函式在第一次命中時立即回傳檢視。|後面兩個欄位沒有被走訪，後來的七未能覆蓋。
+交付最後一筆生效且能分辨缺值、空值與非空值的查詢器。|用連續逗號、多個等號與覆蓋為空值三組案例核對結果。|建立一次掃描完成的鍵名索引，讓多次查詢共用同一份原文。說明原文銷毀或被修改時，應如何讓索引失效並安全重建。
+---
+% string_view optional
+using View = std::string_view;
+std::optional<View> find_value(View rest, View key) {
+    std::optional<View> result;
+    while (!rest.empty()) {
+        auto comma = rest.find(',');
+        auto entry = rest.substr(0,comma);
+        auto eq = entry.find('='); #> 先切出一個欄位，再在該欄位內找等號，兩個位置各自相對不同檢視。
+        if (eq != View::npos && eq > 0 && entry.substr(0,eq) == key) {
+>>>
+            return entry.substr(eq+1);
+===
+            result = entry.substr(eq+1);
+<<<
+        }
+        if (comma == View::npos) break;
+        rest.remove_prefix(comma+1);
+    }
+    return result;
+}
+:: 來源 line 存活到輸出之後，任何查詢結果都只能在這段有效期間內借用。
+auto value = find_value(line,wanted);
+View report = !value ? View("MISS") : value->empty() ? View("EMPTY") : *value; @ wanted value.has_value() report #> 用 optional 的狀態和檢視長度作兩次區分，避免空值被誤判成沒有鍵。
+= report #> 直接輸出檢視中的字元，不從中間位置當作零結尾字串讀到整行盡頭。
+
+@@ CE08A|合法的零分和沒交作業|submitted:0:1,score:0:100|是否繳交與輸入分數|optional guide|C06B CE06A
+學生交了空白答案，合法得分是零。另一個學生沒有交作業。如何讓成績系統避免把這兩人都顯示成缺交？
+可選值 optional|`std::optional<int>` 可以容納一個 int 或完全不含值。是否含有資料與該數值是不是零是兩個獨立問題，應先判斷有沒有這個值。
+讀取先檢查|可以用 `if (grade)` 或 `grade.has_value()` 測試狀態，再用星號取得內容。當 grade 裝著零時條件仍為真，因為此時問的是值是否存在。
+替代值的成本|`value_or(0)` 在展示總分時可能合乎需求，但如果下游還需要分辨缺席原因，這一步會抹掉狀態。保留 optional 到顯示規則確定時再轉換。
+沒有值時不要直接用星號取出內容。如果需要強制取值，必須理解 value 在空狀態時會拋出例外。
+grade 保存整數零，直接用 if (grade) 會進入哪個分支？|成立|不成立|一定拋出例外|optional 的布林判斷代表是否有值，零仍是已經存在的整數。
+改為依繳交狀態印出成績，真的沒交才輸出 MISSING。|先問 optional 是否含值，不必把它轉成零。|拿掉把零分當缺交的比較，保留 optional 狀態直到最後顯示，才能安全讀取並呈現合法零分。
+1 0|MISSING|0|0 75|MISSING|MISSING|1 83|83|83|0 0|MISSING|即使輸入欄位填了零，只要沒有繳交，紀錄就不應建立。這和第一筆形成相反的情境。
+已繳零分的作業在示範中為什麼無法顯示？|提交旗標使 grade 保存了整數零。|value_or 的結果仍然是零，與沒有值時一樣。|過早用零判斷缺交，最後錯誤顯示 MISSING。
+---
+% optional
+:: 兩個欄位刻意獨立，只有繳交旗標為一時才讓分數進入紀錄。
+std::optional<int> grade;
+if (submitted) grade = score; @ submitted score grade.has_value() #> 看清楚是否含有資料這個布林值，和分數欄位的整數不一定相同。
+>>>
+std::string shown = grade.value_or(0) == 0 ? "MISSING" : std::to_string(*grade);
+===
+std::string shown = grade ? std::to_string(*grade) : "MISSING";
+<<<
+= shown #> 最後一刻才依顯示需求轉成文字，避免提早丟失是否存在的資訊。
+
+@@ CE08B|讓轉換函式說明失敗原因|token|單一十進位整數字串，合法數量為 0 到 99|parse variant expected
+客服只知道訂購失敗，卻分不出是輸入中混有文字還是數量過多。將可預期的失敗保留成可供呼叫端判斷的結果。
+帶有類型的結果|用 `std::variant<int,Error>` 保存成功的數量或列舉型別的錯誤。當有多種不同恢復方式時，單一「沒有值」往往不足以說明發生了什麼。
+訂出優先順序|先讓 from_chars 嘗試讀取帶負號的十進位整數。沒有數字或剩餘字元視為 FORMAT。數字完整但超出 int 可表示範圍，或不在商業限制內，回報 RANGE。
+下一個標準的選擇|本站練習使用 C++20。若有支援的 C++23 標準函式庫，可改用 `std::expected<int,Error>` 表示預期值和錯誤。到本機實作比較兩者如何區分成功與失敗。
+不要在轉換出錯時直接讀取數字做商業判斷。先看錯誤碼，確認有效後才能解讀轉換結果，另要檢查整段是否被讀完。
+輸入 100x 同時有過大的前綴與尾巴，應該先報什麼？|FORMAT|RANGE|成功讀出 100|題目先要求整段都是整數，還有 x 就沒有資格進入數量範圍的判定。
+將所有失敗都報 FORMAT 的版本改成分類回報，完整整數超界印 RANGE，其他無效格式印 FORMAT。|先檢查 invalid_argument 和指標位置。|若 ptr 沒到終點或完全無法開始就視為格式錯誤。其餘先辨認 result_out_of_range，再處理零到九十九的範圍。
+100|FORMAT|RANGE|3x|FORMAT|FORMAT|0|0|0|999999999999999999999|RANGE|整段由數字構成，卻無法放入本題的 int。不要把無法表示的正數當成零或當成非數字。
+一百為何在示範得到 FORMAT？|所有字元都能解讀為十進位整數。|範圍條件發現數量超過九十九。|原來的錯誤分支只有一種回覆，所以顯示格式錯誤。
+---
+% variant charconv system_error string_view
+enum class Error { Format, Range };
+using Result = std::variant<int,Error>;
+Result quantity(std::string_view s) {
+    int n{};
+    auto end = s.data() + s.size();
+    auto [p,ec] = std::from_chars(s.data(),end,n);
+>>>
+    if (ec != std::errc{} || p != end || n < 0 || n > 99) return Error::Format; #> 這個條件雖然能拒絕輸入，卻把不同原因全部塞到同一個錯誤值裡。
+===
+    if (ec == std::errc::invalid_argument || p != end) return Error::Format;
+    if (ec == std::errc::result_out_of_range || n < 0 || n > 99) return Error::Range;
+<<<
+    return n;
+}
+:: 用字串讀入才能保留尾巴和超出可表示範圍的數字，交由轉換函式分類。
+auto r = quantity(token);
+auto value = std::get_if<int>(&r); @ token r.index() #> index 為零代表這份宣告中的第一個替代型別 int，為一則是錯誤列舉。
+std::string out = value ? std::to_string(*value) : std::get<Error>(r) == Error::Range ? "RANGE" : "FORMAT";
+= out #> 顯示工作留給呼叫端，轉換函式不用決定語言或印出訊息。
+
+@@ CE08C|例外中途拋出，如何保留舊狀態|balance:0:500,cost:0:500,fail:0:1|原餘額、扣款與寫入前故障旗標|exc raii
+更新本機模擬帳本時，若格式驗證失敗，前一次的有效餘額應完整留下。用故意拋出的例外驗證操作能否做到全部成功或維持原狀。
+強例外保證|若操作拋出例外，對外可見的指定狀態維持呼叫前的值。它比僅僅保證內部仍可使用更強。本例將可觀察狀態限定為記憶體裡的一個整數。
+先準備再提交|先將新餘額放在區域變數。檢查餘額足夠，再執行可能失敗的準備步驟。最後一步使用不會拋出例外的整數賦值，才把候選值正式寫入帳本。
+捕捉不等於回復|堆疊展開期間，自動物件會按規則解構，已經修改的普通整數不會因為進入 catch 自動恢復。若有多份資源需協同更新，就需要另外設計提交與回復機制。
+練習的故障只在記憶體內注入。真正的檔案或遠端操作有獨立的副作用，不能靠區域變數就保證跨系統交易完整性。
+在 catch 裡只記錄錯誤文字，原先對整數的扣款會自動撤銷嗎？|不會|必定會|只要用 const 就會|例外改變控制流程，沒有替任意寫入保存與復原歷史狀態的通用機制。
+調整更新順序，失敗印 ERR 與原餘額，成功印 OK 與扣款後餘額，金額不足也視作失敗。|先用暫存值計算，所有可拋例外的動作在前。|將提交移至最後一個可能失敗的檢查之後。在此之前唯一寫入的是區域候選值，拋出時不會污染原帳本。
+80 30 1|ERR 50|ERR 80|50 20 0|OK 30|OK 30|10 20 0|ERR 10|ERR 10|25 25 1|ERR 25|剛好足夠支付並不表示準備步驟一定成功，故障發生時仍應保存原來的二十五。
+八十扣三十遇故障時，為何原版的錯誤訊息旁是五十？|扣款額未超過餘額，第一關通過。|程式直接在原帳本扣掉三十。|後續拋出例外卻只改狀態文字，餘額仍是五十。
+---
+% stdexcept
+void prepare(int fail) {
+    if (fail) throw std::runtime_error("prepare");
+}
+:: 用旗標在固定的位置注入例外，觀察控制流程是否保留原資料。
+std::string status = "OK";
+try {
+    if (cost > balance) throw std::runtime_error("insufficient");
+>>>
+    balance -= cost;
+    prepare(fail); #> 這裡可能拋出例外，檢查該行之前是否已經做了會影響帳本的動作。
+===
+    int next = balance - cost;
+    prepare(fail);
+    balance = next;
+<<<
+} catch (const std::runtime_error&) {
+    status = "ERR";
+}
+bool ok = status == "OK"; @ status balance ok #> 在成功與捕捉例外兩條路徑會合後檢查餘額，兩條路都要有明確結果。
+= (ok ? "OK" : "ERR") << ' ' << balance #> 同時回報狀態與帳本內容，避免測試只看到錯誤字樣卻漏掉資料已改變。
+
+@@ CE08D|整批匯入點數，定位第一筆失敗|initial:0:100,ops|起始點數與字串，+ 加三、- 扣二，其餘為無效|variant exc expected|C06D
+一份點數異動批次包含多筆相依動作。若中途出現格式錯誤或點數不足，就回報第一個錯誤的位置，並保留整批匯入前的點數。
+批次原子性|這裡的原子性指一整批變更在業務上全做或全不做，與多執行緒的原子指令是不同概念。單執行緒中可先在暫存狀態推演，再一次提交結果。
+讓位置可重現|使用者習慣從第一筆開始數。每解讀一個字元就遞增序號，遇到未知動作回報 BAD，扣除前不足則回報 LOW。發生第一個錯誤後停止解析，不繼續修改。
+提供完整錯誤契約|固定輸出狀態、位置與最後點數。成功時錯誤位置為零。失敗時回報首個錯誤位置和原點數。三個欄位都需要檢查，才能分辨只改訊息與真正回復。
+只檢查最後的總和會放過中途透支又被後續加點補回的案例。必須逐筆檢驗每個前綴都符合規則。
+原本零點，先減後加，應該如何回報？|LOW 1 0|OK 0 1|LOW 2 0|第一步扣除兩點就已經違反限制，後來的加點不能讓已經失敗的交易重新生效。
+修正部分提交的錯誤，成功列 OK 0 和最終點數，出錯列 BAD 或 LOW、首錯序號、未變動的原點數。|把目前的欄位當作試算值，成功才用它輸出。|失敗時初始點數從未被覆蓋，直接保留。成功時最後一個試算值已包含所有操作，只需一次提交。
+1 +---X|LOW 4 0|LOW 4 1|4 +-+|OK 0 8|OK 0 8|2 +X-|BAD 2 5|BAD 2 2|0 -+|LOW 1 0|若只計算整批淨異動會得到正一，但第一筆已無法扣款。首筆失敗就必須停止，不能接受以後的補入。
+初始一點時，示範的部分異動為何會污染最後點數？|第一步加三變成四，再扣二得到二。|第三步扣至零，第四步已無法再扣而停止。|錯誤發生後示範仍採用已經被修改的試算值。
+交付能回報錯誤種類、首筆位置與最終餘額的批次匯入器。|用第一筆失敗、中途失敗與完全成功的異動序列核對三欄結果。|將試算函式改成回傳成功餘額或含位置與原因的錯誤結構，另寫呼叫者決定何時提交。以 C++23 expected 版本交叉驗證。
+---
+:: 每個字元都是一筆動作。點數上限與動作長度讓本題試算不會超過 int 容量。
+int candidate = initial, pos = 0, error = 0;
+std::string state = "OK";
+for (char op : ops) {
+    ++pos;
+    if (op == '+') candidate += 3;
+    else if (op != '-') state = "BAD";
+    else if (candidate < 2) state = "LOW";
+    else candidate -= 2;
+    if (state != "OK") { error = pos; break; }
+}
+>>>
+int final_points = candidate; @ candidate error final_points #> 出錯時 candidate 可能已經含有部分變動。這一行決定要提交哪一份資料。
+===
+int final_points = error ? initial : candidate;
+<<<
+= state << ' ' << error << ' ' << final_points #> 固定印出三個欄位，讓呼叫者可以分辨成功、格式失敗與點數不足。
+
+@@ CE09A|為什麼衍生類別的票價規則沒生效|type,n:1:20|方案代號 student 或 full，以及人數|virt design|C01C CE06A
+學生票物件傳入報價函式後，卻按一般票計價。檢查透過基底參考呼叫成員時，用的是變數宣告的型別還是實際物件的版本。
+虛擬函式 virtual|透過基底指標或參考呼叫虛擬函式，通常會依實際物件型別選擇最終覆寫版本。一般非虛擬成員呼叫則依編譯時看到的型別決定。
+先保留物件身分|報價函式使用 const Ticket&，避免把學生票複製成一般票。即使保留身分，如果 price 沒有被宣告為虛擬，函式裡看到的仍然是 Ticket 的普通成員。
+讓編譯器檢查覆寫|基底標上 virtual，衍生類別再加 override。若漏掉函式尾端的 const 或參數型別不符，編譯器就能指出它沒有覆寫成功，而非安靜建立另一個版本。
+如果設計允許用基底指標銷毀衍生物件，基底通常應提供公開虛擬解構函式。本例保留這項介面，即使兩張票都在堆疊上。
+已經有虛擬解構函式，price 是否也自動成為虛擬？|不會|會|只在傳參考時會|每個成員的虛擬性由自身及所覆寫的宣告決定，虛擬解構函式不會改變別的方法。
+讓一般票每人五十、學生票每人三十，保留共用的報價函式並加入 override 檢查。|修改基底的 price 宣告與衍生版本。|共用函式接收基底參考，呼叫虛擬成員後便能依實際票種分派，再乘上人數得到總額。
+student 2|100|60|full 3|150|150|student 1|50|30|full 1|50|開啟虛擬分派不會讓所有物件變成學生票。一般票本身仍然應該使用基底的五十元規則。
+學生兩人的示範為什麼收一百？|傳給報價器的實體確實是學生票。|參數宣告為 Ticket 參考，price 卻沒有標成虛擬。|於是每人採用基底的五十，兩人共一百。
+---
+struct Ticket {
+    virtual ~Ticket() = default;
+>>>
+    int price() const { return 50; }
+};
+struct Student : Ticket {
+    int price() const { return 30; } #> 目前兩個成員恰巧同名，透過基底身分呼叫時還不能使用衍生規則。
+===
+    virtual int price() const { return 50; }
+};
+struct Student : Ticket {
+    int price() const override { return 30; }
+<<<
+};
+int quote(const Ticket& pass, int count) { return pass.price() * count; }
+:: 兩種票物件都保持存活，依輸入透過同一個報價函式計算。
+Ticket full;
+Student student;
+int total = type == "student" ? quote(student,n) : quote(full,n); @ type n total #> 比較同樣人數在兩個票種下的總額，檢查被呼叫的版本是否正確。
+= total #> 價格規則放在票種內，報價器只負責將單價換算為總額。
+
+@@ CE09B|避免按值傳入造成物件切割|rate:1:9,hours:1:12|特殊方案的每小時費率及使用時數|virt refs
+租借方案已正確使用 virtual 和 override，呼叫後卻還是拿到普通費率。問題可能發生在呼叫虛擬函式之前的參數複製。
+物件切割 slicing|當需要一個獨立的基底物件，卻用衍生物件按值初始化它時，只有基底子物件的部分被複製。新物件的動態型別就是基底，不再帶著衍生欄位。
+檢查多型邊界|如果只需要讀取，將 `Plan p` 改成 `const Plan& p` 可以讓參數借用原來的方案。呼叫時沒有另建基底副本，虛擬函式才有機會分派到原物件。
+需要長期保存時|持有參考必須確保物件活得夠久。若要在容器中長期存放多種方案，可用擁有多型物件的智慧指標，或對固定的方案集合採用 variant。
+`std::vector<Plan>` 逐一塞入不同的衍生物件也會造成切割。把 range for 改成參考無法補回先前已丟失的衍生資訊。
+物件已經按值複製成 Plan，在函式內轉成 Plan& 可以救回原方案嗎？|不行|一定可以|只在費率相等時可以|參考只會指向已建立的基底副本，原來的衍生狀態沒有在這個物件裡。
+修正 bill 的參數，讓實際費率乘上時數，保留基底的預設費率十。|以常數參考借用原方案。|以基底參考保留動態型別，不再建構切割後的副本。呼叫 cost 時才能讀到 Special 的 rate。
+4 3|30|12|8 1|10|8|5 7|70|35|9 12|108|費率九、時數十二應為一百零八。若仍看見一百二十，表示計算途中仍在使用基底費率。
+每小時四元用三小時，示範的三十從哪裡來？|Special 建立時確實記下費率四。|傳入 bill 的過程另建一個 Plan 副本。|副本的 cost 回傳十，所以三小時得到三十。
+---
+struct Plan {
+    virtual ~Plan() = default;
+    virtual int cost() const { return 10; }
+};
+struct Special : Plan {
+    int rate;
+    explicit Special(int r) : rate(r) {}
+    int cost() const override { return rate; }
+};
+>>>
+int bill(Plan p, int h) { return p.cost() * h; } #> 先檢查傳入這個函式時是否產生一個新的基底物件，覆寫本身已有效。
+===
+int bill(const Plan& p, int h) { return p.cost() * h; }
+<<<
+:: 以輸入指定的費率建立特殊方案，時數最少為一，避免零乘法遮掩差異。
+Special special(rate);
+int amount = bill(special,hours); @ rate hours amount #> 實際總額除以時數，就能反推採用的是哪個費率。
+= amount #> 單改參數傳遞即可修正切割，無需在報價函式內增加票種判斷。
+
+@@ CE09C|用 variant 與 visit 分派封閉的票種|type,n:1:50|票種 child、group 或 adult，後接人數|variant visit
+只支援三種票價的自助機，想在新增票種時讓編譯器提醒哪些計價邏輯還沒補齊。把可能的型別一次列進清單。
+變體走訪 std::visit|`std::variant` 一次保存其中一種替代型別。`std::visit` 根據當下實際保存的型別，呼叫訪問者中對應的可呼叫版本。
+維持回傳型別一致|此處訪問者對三種票分別提供 operator()，都回傳 int。一般 visit 要求這些可能呼叫的結果具有一致的型別與值類別，才有一個清楚的呼叫結果。
+決定在哪裡擴充|固定票種但常有新報表時，可另外寫新的訪問者。若票種常由外部加入，維護封閉清單可能較費力，可以考慮以虛擬函式固定對外操作，再新增衍生物件。
+若訪問者提供接住所有未知型別的一般模板，新增票種後也可能繼續編譯，失去提醒逐一處理的效果。此處刻意列出三個明確多載。
+把一個沒有處理的新型別加入 variant，沒有通用備援的 visit 會發生什麼？|可能無法通過編譯|永遠忽略新型別|只要本次輸入沒用它就不會檢查|訪問者必須能接受列出的每一種可能替代型別，檢查不依賴這次執行選了誰。
+實作團體滿五人每人三十五，不足按成人每人五十，兒童維持每人二十。|只改 Group 對應的多載。|Group 本身帶有人數，計價器在該多載裡決定門檻，其他票種維持原有公式。這樣不需在主函式重做型別分支。
+group 5|250|175|group 4|200|200|child 2|40|40|adult 8|400|成人票即使八人也沒有自動變成團體票。要先看 variant 內存的是哪個類型，再套用對應規則。
+五人團在原始訪問者中為何使用成人總額？|選單把 Group 物件放入 variant。|visit 確實呼叫 Group 的多載。|該多載尚未實作折扣，仍將人數乘五十。
+---
+% variant
+struct Child { int n; };
+struct Adult { int n; };
+struct Group { int n; };
+struct Cost {
+    int operator()(Child t) const { return 20 * t.n; }
+    int operator()(Adult t) const { return 50 * t.n; }
+>>>
+    int operator()(Group t) const { return 50 * t.n; } #> 三個多載都能回傳整數，但團體規則還沒有體現在這一個分支。
+===
+    int operator()(Group t) const { return (t.n >= 5 ? 35 : 50) * t.n; }
+<<<
+};
+:: 預設建立成人票，另外兩種代號才會更換變體正在保存的型別。
+std::variant<Adult,Child,Group> pass = Adult{n};
+if (type == "child") pass = Child{n};
+if (type == "group") pass = Group{n};
+int total = std::visit(Cost{},pass); @ pass.index() n total #> index 的順序由 variant 型別清單決定，和訪問者成員排列無關。
+= total #> 試著用相同人數逐一切換票種，比較每個多載的定價。
+
+@@ CE09D|可替換的配送費策略與最低收費|kind,km:1:60,boxes:1:12|配送方案 bike 或 van、公里數與箱數|virt design unique|CE06D
+一個報價服務要支援兩種配送方式。每個方案有自己的成本公式，但所有訂單都有最低費用。請讓方案可以替換，共通規則只寫一次。
+策略模式 Strategy|把會隨方案改變的計算封裝成共同介面，呼叫者只知道如何請它估價。選擇具體方案與執行共通的報價程序是兩個不同責任。
+哪一層應該套最低價|單車成本為每公里四元加每箱二元，貨車為基本二十元加每公里三元及每箱五元。先讓策略計算整單成本，最後再與統一最低費用四十比較。
+把生命週期也寫進設計|工廠用獨佔指標交付策略，使用端以基底常數參考借用。基底有虛擬解構函式，離開作用域即可正確釋放實際類別。未知方案沒有物件可借用，應直接拒絕。
+若把最低費用分別寫在兩個類別，新增第三種方案時可能忘記套用。若先限最低里程費才加箱費，結果也和整單取下限不同。
+單車一公里一箱，原始六元，應收多少？|40|42|6|先合計里程與箱數成本，再以四十作整張報價的最低值，不會額外加一次箱費。
+讓兩種已知方案共用四十元最低價，未知方案輸出 UNKNOWN。不能改變各自的原始成本公式。|在共用 quote 內用 max 套用最低價。|工廠只決定建立哪種策略，策略只提供原始金額，報價器統一套用最低價。先檢查指標再呼叫它。
+bike 2 3|14|40|van 8 2|54|54|van 1 1|28|40|rail 7 1|UNKNOWN|沒有對應策略時必須直接回報未知，不能把失敗當成零元成本，接著補成最低價四十元。
+單車兩公里三箱，示範怎麼得到十四？|工廠根據 bike 建立單車版本。|里程八元加上箱子六元，原始成本十四。|共用報價器直接交出成本，沒有處理最低價。
+交付兩種方案及共用最低價，驗收未知方案不會被當成一般配送。|各挑一筆低於下限和高於下限的測資，分列原始費用與最後金額。|新增第三個步行配送策略，只變更工廠與新類別。以回傳固定費用的測試策略獨立驗證最低價在三十九、四十、四十一的行為。
+---
+% memory algorithm
+struct Delivery {
+    virtual ~Delivery() = default;
+    virtual int cost(int km, int n) const = 0;
+};
+struct Bike final : Delivery {
+    int cost(int km, int n) const override { return 4*km + 2*n; }
+};
+struct Van final : Delivery {
+    int cost(int km, int n) const override { return 20 + 3*km + 5*n; }
+};
+std::unique_ptr<Delivery> make(const std::string& key) {
+    if (key == "bike") return std::make_unique<Bike>();
+    if (key == "van") return std::make_unique<Van>();
+    return nullptr;
+}
+int quote(const Delivery& d, int km, int n) {
+>>>
+    return d.cost(km,n); #> 所有已知策略都會通過這一層，適合放入整張報價共用的規定。
+===
+    return std::max(40,d.cost(km,n));
+<<<
+}
+:: 距離與箱數先確認為正整數，方案名稱交給工廠函式辨識。
+auto strategy = make(kind);
+std::string out = strategy ? std::to_string(quote(*strategy,km,boxes)) : "UNKNOWN"; @ kind km boxes out #> 得到有效的獨佔指標才借用對應策略，未知方案不會存取空指標。
+= out #> 最後只輸出計費結果，策略物件在主函式離開時自動銷毀。
+
+@@ CE10A|配置前先算出對齊要留的空隙|used:0:64,bytes:1:64|已用位元組數與本次所需位元組數|algn align|C03B CE06B
+一塊六十四位元組的緩衝區看似還有六十個位元組，為何一筆要求八位元組對齊的六十位元組資料仍可能放不下？
+對齊 alignment|物件的開始位址可能需要落在特定倍數上。本例以 alignas(8) 讓緩衝區起點對齊到八，之後的偏移也需要是八的倍數才能符合這次配置要求。
+把游標推到下一個合法起點|若已用四個位元組，下一個對齊起點是八，四到七屬於填補空間。`std::align` 會在成功時調整指標，並從可用長度扣掉為了對齊跨過的空隙。
+成功後別再重複扣|align 成功不代表已經把要求的 bytes 從 space 中扣掉。後續要真正推進游標，仍須再增加資料長度。本題只回報起始偏移，不會在儲存區建構物件。
+先檢查回傳值是否為空，失敗時不能把舊指標當作成功位置。若起點已符合對齊，這次所需填補就是零。
+已用八個位元組且要求八位元組對齊，還要額外填幾個？|0|8|1|游標本來就在合法邊界，因此不需要跳過下一個完整區塊。
+改用八位元組對齊，能容納時印起始偏移，否則印 -1。|修改 align 的第一個引數。|同一份空間在要求一位元組對齊時沒有填補成本。提高到八後，標準函式會同時考慮對齊所佔空間和要求長度。
+4 60|4|-1|5 10|5|8|16 48|16|16|63 1|-1|最後一個位元組雖是空的，符合八位元組對齊的下一個起點已在尾後，沒有足夠空間存放一個位元組。
+已用四、要求六十時，示範為何認為能從四開始？|緩衝區總長六十四，剩餘長度正好六十。|函式的對齊參數是一，任何位址都能滿足。|不需耗費空隙，所以原本起點四直接通過。
+---
+% memory cstddef
+:: 偏移限制在緩衝區長度內，允許指向尾後來示範剩餘空間為零的情況。
+alignas(8) std::byte arena[64]{};
+void* cursor = arena + used;
+std::size_t space = 64 - used;
+>>>
+void* place = std::align(1,bytes,cursor,space);
+===
+void* place = std::align(8,bytes,cursor,space);
+<<<
+auto offset = place ? static_cast<std::byte*>(place)-arena : -1; @ used bytes space offset #> 只有成功才計算同一個陣列內的位址差，失敗使用負一表示。
+= offset #> 結果以位元組為單位，和每次執行允許變動的絕對位址無關。
+
+@@ CE10B|建立有硬上限的短期記憶體區|first:1:64,second:1:64|兩次要求的位元組數，每次以一位元組對齊|pmr nullmr allocv
+影像處理的一個批次最多只能借用六十四位元組。給 monotonic_buffer_resource 一塊陣列之後，它真的不會去別處配置嗎？
+單調式記憶體資源|`std::pmr::monotonic_buffer_resource` 擅長連續取得短期儲存，個別 deallocate 不會讓已使用的部分重新可用。通常在整批工作結束後一起釋放。
+初始儲存區與上游|建構時可以提供本機陣列。空間不足時，預設資源仍可能向上游索取額外區塊。若要求不能超支，改以 `null_memory_resource()` 當上游，任何追加配置就會拋出 bad_alloc。
+把限制測出來|兩次配置明確指定對齊一，避免額外的對齊填補干擾。本題在兩次之間不釋放整個資源，成功回報已請求總長，失敗回報 FULL，不依賴作業系統的剩餘記憶體。
+資源必須比使用它的資料活得久。即使儲存只是一個區域陣列，也不能將指向該陣列的配置結果帶出函式後再使用。
+只提供初始緩衝區而沒有指定上游，超出空間一定會立刻失敗嗎？|不一定|一定|一定覆寫舊資料|預設上游仍可供應新區塊，初始容量本身沒有禁止繼續配置。
+禁止向額外上游配置，兩次配置剛好能放就印總量，超出就印 FULL。|第三個建構引數使用 null_memory_resource。|初始六十四位元組仍可使用，只在請求新區塊時交給永遠拒絕的資源。以 bad_alloc 進入已寫好的拒絕分支。
+40 30|70|FULL|32 32|64|64|5 9|14|14|64 1|FULL|第一筆恰好用完整個區塊，再小的一個位元組也需要額外空間。拒絕上游就能重現這個界線。
+兩次合計七十，示範為何仍然成功？|第一筆四十可以從原始陣列取得。|剩二十四不足第二筆三十，資源向預設上游再取空間。|上游成功供應後，程式印出兩次要求的總長七十。
+---
+% memory_resource cstddef new
+:: 兩個正數都是請求長度，稍後顯式指定對齊一，只觀察容量限制。
+std::byte storage[64]{};
+>>>
+std::pmr::monotonic_buffer_resource pool(storage,sizeof storage);
+===
+std::pmr::monotonic_buffer_resource pool(storage,sizeof storage,std::pmr::null_memory_resource());
+<<<
+bool fit = true;
+try {
+    (void)pool.allocate(first,1);
+    (void)pool.allocate(second,1); #> 這兩次確實呼叫記憶體資源，第二筆不夠時是否成功取決於上游。
+} catch (const std::bad_alloc&) {
+    fit = false;
+}
+int asked = first + second; @ first second asked fit #> 將要求總量和是否真的配置成功分開，總量不代表上游實際取得的區塊長度。
+= (fit ? std::to_string(asked) : "FULL") #> 這裡讓整個資源在作用域結束時統一釋放，不對個別區段使用 delete。
+
+@@ CE10C|用自訂資源量出尖峰需求|a:1:256,b:1:256|先後兩次配置的大小|mr polyalloc|CE08C
+兩次都要取一百位元組，工作結束時用量回到零。如何分出兩段記憶體曾經同時存在，還是先後重複使用？
+存活用量與高水位|配置時增加 live，釋放時扣除，並以 peak 記住歷史最大的 live。總請求量描述累計工作，尖峰需求則取決於不同配置的存活期間有多少重疊。
+把量測放到資源介面|繼承 `std::pmr::memory_resource`，覆寫取得、歸還與資源相等性。底層配置先成功，才將請求的位元組列入統計。如果失敗就不應增加 live。
+分辨自己量了什麼|這裡統計傳過資源介面的請求長度，不含配置器私有欄位、碎片和作業系統的分頁成本。用單執行緒執行，兩個區塊物件的作用域結束會自動歸還配置。
+示範使用指定大小的直接配置請求和 RAII 包裝，避免以 vector 的成長倍數猜真實配置量。若要改成並行量測也必須保護計數器。
+先取得 20 並釋放，再取得 40，尖峰用量是多少？|40|60|0|兩段沒有重疊，最大同時存活的請求是第二次的四十，總請求量才是六十。
+改成第一段釋放後才取得第二段，印出整段工作的尖峰和結束時存活位元組數。|為兩份區域物件分別建立獨立區塊。|同時存活的長度由兩段相加變成兩者較大值。兩個區塊的解構函式都會歸還空間，結束時 live 應為零。
+20 40|60 0|40 0|50 5|55 0|50 0|16 16|32 0|16 0|1 256|256 0|第一筆只用一個位元組也要先釋放，否則尖峰會多一成為兩百五十七。工作結束的零無法區分重疊狀態。
+二十和四十在示範中為什麼加成六十？|第一份區塊取得二十位元組。|它尚未解構，第二份再取得四十。|記錄器在兩份都存活時見到六十，之後釋放也不會抹去峰值。
+---
+% memory_resource algorithm cstddef
+struct Meter : std::pmr::memory_resource {
+    std::size_t live{}, peak{};
+    void* do_allocate(std::size_t n, std::size_t a) override {
+        auto p = std::pmr::new_delete_resource()->allocate(n,a);
+        live += n;
+        peak = std::max(live,peak); #> 配置成功後才更新記錄，釋放時只扣目前用量，不回寫尖峰。
+        return p;
+    }
+    void do_deallocate(void* p,std::size_t n,std::size_t a) override {
+        std::pmr::new_delete_resource()->deallocate(p,n,a);
+        live -= n;
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override { return this == &other; }
+};
+struct Block {
+    Meter& m;
+    std::size_t n;
+    void* p;
+    Block(Meter& r,int size) : m(r),n(size),p(m.allocate(n)) {}
+    Block(const Block&) = delete;
+    Block& operator=(const Block&) = delete;
+    ~Block() { m.deallocate(p,n); }
+};
+:: 先建計數器再建依賴它的區塊，讓每一份區塊都能在離開時安全歸還空間。
+Meter meter;
+>>>
+{ Block first(meter,a); Block second(meter,b); } @ meter.peak meter.live #> 注意兩個區域變數共用同一組大括號，它們的存活期間將會重疊。
+===
+{ Block first(meter,a); }
+{ Block second(meter,b); }
+<<<
+= meter.peak << ' ' << meter.live #> 第一欄描述最忙的時刻，第二欄則檢查歸還是否成對。
+
+@@ CE10D|為批次匯出器訂定記憶體預算|rows:1:100,width:1:64,budget:1:999|資料列數、每列位元組與單批預算|pmr mr reservev|CE07B
+匯出報表時，每列大小固定，但整張表裝不下。請計算每批可處理的完整列數、總批次與最後一批大小，並用實際的本機緩衝區逐批驗收。
+批次容量|在每列恰佔 width 位元組且無額外對齊消耗的假設下，緩衝區可容納的完整列數為預算整除列寬。容不下一列時必須回報失敗，不能進入沒有進度的迴圈。
+最後一批的定義|若有十列、每批三列，前三批各三，最後剩一。若剛好九列，最後一批本身也是三列，並沒有額外一個零列批次。用剩餘列數逐次取較小值能避免例外公式。
+讓實際記憶體重複使用|只建立一份固定長度的位元組緩衝，傳給每一批有效範圍。完整寫入或交付後才處理下一批。如果消費者還持有上一批的資料，必須複製或等待它釋放。
+這裡的預算只計資料區，不含容器本身、其他區域變數與分配器額外成本。不能拿它直接代表整個行程的記憶體上限。
+資料九列、每批可容三列，最後一批有幾列？|3|0|1|三個批次都剛好裝滿，最後一批是第三批本身，沒有第四個空批次。
+補上最後未滿的批次，印出總批次和最後一批列數，無法裝下一列印 FULL。|尚有資料時就取容量和剩餘量的較小者。|先確保容量非零，之後每輪至少前進一列。每次將實際取用的列數存入 last，就能同時處理整除與有餘數的情況。
+10 4 12|3 3|4 1|9 4 12|3 3|3 3|2 9 8|FULL|FULL|2 4 100|1 2|緩衝區比整份資料大，仍應交付一批含兩列的資料。不能要求每一批都先填滿才能交付。
+十列每列四位元組、預算十二，原版怎麼少了一列？|十二除以四得到每批三列。|三次完整處理後剩下一列。|迴圈只接受整批資料，所以第四批沒有被交付。
+交付不超過資料區預算的分批匯出器，能辨識單列放不下的情況。|用整除、有尾批、預算比全部資料大三案檢查每列恰好寫入一次。|改用 monotonic_buffer_resource 為每批提供儲存，關閉額外上游，所有使用者離開後才 release。用自訂資源記錄請求峰值並解釋和預算的差距。
+---
+% vector cstddef algorithm span
+:: 每列長度與預算都是正整數，先算出最多可以同時存放的完整列數。
+int capacity = budget / width;
+std::vector<std::byte> buffer(budget);
+int left = rows, batches = 0, last = 0; @ rows capacity budget #> 先處理零容量，確保迴圈每次都能減少待處理的列數。
+>>>
+while (capacity > 0 && left >= capacity) {
+    last = capacity;
+===
+while (capacity > 0 && left > 0) {
+    last = std::min(capacity,left);
+<<<
+    auto used = std::span{buffer}.first(last*width);
+    std::fill(used.begin(),used.end(),std::byte{1});
+    left -= last;
+    ++batches; @ batches last used.size() left #> 用完整的位元組片段模擬一次填寫，每次只觸碰這一批的有效長度。
+}
+= (capacity ? std::to_string(batches) + " " + std::to_string(last) : "FULL") #> 這一版只統計和填入緩衝區，真正交付到檔案時應在覆用前檢查寫入結果。
+
+@@ CR05|組合有容量限制的訂單試算服務|plan,orders,limit:1:50|單價方案 day 或 night、個位數訂單串及總件數上限|unique span variant pmr virt|CE06D CE07D CE08D CE09D CE10D
+你要交付小型訂單服務。白天每件八元，夜間每件十二元。整批任一筆格式不符或累計數量超過上限，都不能留下已收取的中途費用。
+責任邊界|工廠交付獨佔的報價策略，解析函式借用來源文字及策略。固定陣列容納的暫存工作區只需和本批次一樣長壽。結果用 variant 區分成功金額與錯誤原因。
+先檢查再結算|先判斷方案，再依序驗證每個字元必須是 1 到 9。將各筆相加並檢查累計是否超出上限。只有完整合法的批次才回傳金額，遇到錯誤直接回傳該原因。
+清楚界定上限|商業上限指總件數，和輸入字串長度不同。資料暫存則另用一個只含 50 格的固定陣列。每筆至少一件，只要先驗證總量不超過 50，就能推得儲存筆數也不超過 50。
+零在本專題是無效訂單。若允許零件訂單卻繼續用相同的容量證明，許多零值可能填滿工作區，必須另加筆數檢查。
+訂單 23、上限四，只檢查每個數字都不大於四足夠嗎？|不足夠|足夠|夜間才足夠|兩筆分別合法，但累計需要五件，總件數限制必須跨筆保留。
+把逐筆容量限制改為累計限制。未知方案印 PLAN，非一到九印 BAD，超量印 LIMIT，合法才印金額。|加入每一筆之前檢查合計與上限。|保持錯誤按發生順序回傳，先確認字元有效，再看本筆會不會造成超量。成功時才把整個工作區交給計價策略。
+day 23 4|40|LIMIT|night 14 5|60|60|day 20 9|BAD|BAD|other 11 3|PLAN|工廠不認得方案時不能嘗試計價。即使訂單本身能通過驗證，缺少有效策略仍要先報告 PLAN。
+白天訂單二和三、上限四，示範怎麼算出四十元？|兩筆分開看都沒有超過四件。|原版逐一放入工作區，累計達到五件。|每件八元共四十，未能拒絕整批超量。
+交付有策略選擇、唯讀借用、容量限制與明確錯誤分類的試算器。|為格式錯誤與上限錯誤先後發生的兩種情境列出首錯與理由，另驗收恰好五十筆一件。|建立記憶體資源計量器，分開量測工作區和其他配置。另將試算結果接到真正的提交函式，驗證任何錯誤都不會新增訂單。
+---
+% array memory string_view variant span
+struct Rate { virtual int each() const = 0; virtual ~Rate() = default; };
+struct Day : Rate { int each() const override { return 8; } };
+struct Night : Rate { int each() const override { return 12; } };
+std::unique_ptr<Rate> policy(std::string_view s) {
+    if (s == "day") return std::make_unique<Day>();
+    if (s == "night") return std::make_unique<Night>();
+    return {};
+}
+using Result = std::variant<int,std::string_view>;
+Result trial(std::string_view line, const Rate& rate, int limit) {
+    std::array<int,50> temp{};
+    int count = 0, units = 0;
+    for (char c : line) {
+        if (c < '1' || c > '9') return std::string_view("BAD");
+        int n = c - '0';
+>>>
+        (void)units;
+        if (n > limit || count == 50) return std::string_view("LIMIT"); #> 逐筆判斷能保護部分規則，獨立的陣列邊界檢查也避免示範寫出工作區。
+===
+        if (units + n > limit || count == 50) return std::string_view("LIMIT");
+<<<
+        temp[count++] = n;
+        units += n;
+    }
+    int amount = 0;
+    for (int n : std::span{temp}.first(count)) amount += n * rate.each();
+    return amount;
+}
+:: 方案和訂單都只在本次呼叫期間借用，數量上限固定在一到五十之間。
+auto rate = policy(plan);
+Result result = std::string_view("PLAN");
+if (rate) result = trial(orders,*rate,limit); @ plan limit result.index() #> 已選定方案才傳入參考。錯誤文字使用字串字面量，回傳後仍然有效。
+auto price = std::get_if<int>(&result);
+= (price ? std::to_string(*price) : std::string(std::get<std::string_view>(result))) #> 把型別化結果轉成最後一行，失敗路徑從未交付暫時的金額。

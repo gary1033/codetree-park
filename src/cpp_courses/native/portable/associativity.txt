@@ -1,0 +1,53 @@
+C19D|快取同樣四格，改成兩組兩路會發生什麼
+將位址先換算為快取行號。直接映射用四個集合，每組只能放一行。二路版本只有兩個集合，每組可放兩行。比較兩者時總容量固定，不把多給空間當成策略收益。
+以 0、4、0、4 開始。兩行在直接映射裡爭同一格，所以連續四次缺失。二路雖然也落在同一組，卻能同時保存兩行。再試 0、2、4、0、2、4，這三行在二路的同一組內相互驅逐。
+每組用一個短向量維護最近使用順序。命中就把元素移至尾端。缺失且已滿才移除首項。在一次實驗中依序讀完整條軌跡，每份新實驗都重設兩組內容。
+模型沒有模擬預取、其他層的快取、編譯器或實際處理器安排。對照本區的資料布局實測報告，說明命中數差異和真實延遲分別能回答哪些問題。
+= 兩條示範軌跡的直接映射與二路命中數分別為 0 對 2、1 對 0。另列出四種步幅的讀取分布，總讀取數每種都是十二。
+! ["main.cpp","set.erase(set.begin());","set.pop_back();","在 0、2、0、4、0 中，第三次剛用過零。若先淘汰最近使用的行，四會驅逐零，最後一次零的命中就消失。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <iostream>
+#include <vector>
+
+using Trace=std::vector<int>;
+int direct(const Trace& lines){
+    std::array<int,4> tag{-1,-1,-1,-1};
+    int hits=0;
+    for (int line:lines){
+        int& slot=tag[line%4];
+        hits+=slot==line;
+        slot=line;
+    }
+    return hits;
+}
+int two_way(const Trace& lines){
+    std::array<Trace,2> sets;
+    int hits=0;
+    for (int line:lines){
+        auto& set=sets[line%2];
+        auto found=std::find(set.begin(),set.end(),line);
+        if (found!=set.end()){
+            ++hits;
+            set.erase(found);
+        } else if (set.size()==2) set.erase(set.begin());
+        set.push_back(line);
+    }
+    return hits;
+}
+int main(){
+    Trace a{0,4,0,4}, b{0,2,4,0,2,4}, c{0,2,0,4,0};
+    if (direct(a)!=0 || two_way(a)!=2 || direct(b)!=1 ||
+        two_way(b)!=0 || two_way(c)!=2){
+        std::cerr << "FAIL conflicts or LRU\n";
+        return 1;
+    }
+    for (int stride:{1,2,3,4}){
+        Trace lines;
+        for (int round=0;round<3;++round)
+            for (int i=0;i<4;++i) lines.push_back(i*stride);
+        std::cout << stride << " direct " << direct(lines) << '/' << lines.size()
+                  << " two-way " << two_way(lines) << '/' << lines.size() << '\n';
+    }
+}

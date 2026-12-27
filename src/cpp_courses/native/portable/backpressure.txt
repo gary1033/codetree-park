@@ -1,0 +1,71 @@
+CE28D|在通道滿載時由接收端要求停止，驗收等待中的送件者
+容量二的佇列已放了 10 和 11。若接收端不再等待新工作，送件者仍阻塞在第三筆，誰負責喚醒它？設計停止時同時改變旗標和發出通知，等待條件必須包含停止旗標。
+為了確定重現，讓送件者在持有互斥鎖、看見滿載時先完成 promise。接收端等到 future 就緒後再取同一把鎖。因此它能改停止旗標時，送件者已經在等待流程中交回鎖，不需要任意睡幾毫秒。
+通道選擇停止接收並保留原有資料。送件端的第三筆從等待返回後必須拒絕，第四筆來時也要拒絕。主程式等送件者結束，再把通道中已接收的資料取完。
+改容量為一時，第一批應只接受 10。想設計「中止後丟棄待辦」時，請另列已接收但未處理的項目，避免把它們算進未受理清單。
+= 正常跑一百輪。每輪接受和排出的清單都是 10、11，12 與 13 被拒絕。若不等滿載檢查點就先停止，結果可能取決於執行緒先後，這份測試刻意固定該條件。
+! ["main.cpp","if (queue.empty()) return false;","if (queue.empty() || stopped) return false;","停止接收時也停止取件，原本接受的 10 和 11 留在佇列中。送件端的清單完全正確，排空驗收卻會立刻失敗。"]
+--- main.cpp
+#include <condition_variable>
+#include <deque>
+#include <future>
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+class Channel {
+    std::mutex mutex;
+    std::condition_variable change;
+    std::deque<int> queue;
+    bool stopped=false;
+    bool marked=false;
+public:
+    std::promise<void> full;
+    bool send(int n){
+        std::unique_lock lock(mutex);
+        if (queue.size()==2 && !marked){marked=true;full.set_value();}
+        change.wait(lock,[&]{return stopped || queue.size()<2;});
+        if (stopped) return false;
+        queue.push_back(n);
+        change.notify_all();
+        return true;
+    }
+    void stop(){
+        std::lock_guard guard(mutex);
+        stopped=true;
+        change.notify_all();
+    }
+    bool receive(int& item){
+        std::unique_lock lock(mutex);
+        change.wait(lock,[&]{return stopped || !queue.empty();});
+        if (queue.empty()) return false;
+        item=queue.front();
+        queue.pop_front();
+        change.notify_all();
+        return true;
+    }
+};
+bool check(){
+    Channel ch;
+    auto full=ch.full.get_future();
+    using List=std::vector<int>;
+    List accepted,rejected,delivered;
+    std::jthread writer([&]{
+        for (int i=10;i<=13;++i)
+            (ch.send(i)?accepted:rejected).push_back(i);
+    });
+    full.get();
+    ch.stop();
+    writer.join();
+    int value=0;
+    while (ch.receive(value)) delivered.push_back(value);
+    return accepted==List{10,11} && delivered==accepted && rejected==List{12,13};
+}
+int main(){
+    for (int i=0;i<100;++i) if (!check()){
+        std::cerr << "FAIL stopped queue at " << i << '\n';
+        return 1;
+    }
+    std::cout << "OK 100 full stops\n";
+}

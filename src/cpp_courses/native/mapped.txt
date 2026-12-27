@@ -1,0 +1,63 @@
+CE22A CE22B CE22C CE22D CR09|在 Windows 實際映射檔案中的一小段
+請在 native/mapped 使用 Windows x64 Developer PowerShell。letters.txt 含 A 到 Z 與 LF。程式以唯讀方式打開這一份指定樣本，先詢問檔案大小與系統 allocation granularity，再建立映射物件，不會修改檔案。
+MapViewOfFile 的起始偏移必須依配置粒度往下對齊。假設要求從 3 開始讀 4 個位元組，則映射起點會回到零，檢視長度為 3 加 4。交付資料要從基址加 3 開始讀，透過 write 指定確切長度，不能假設末尾一定有零。
+先檢查起點不大於檔案大小，再以剩餘長度判斷讀取筆數。檢查失敗就回傳 RANGE，未建立任何映射。這份 API 約定至少讀一個位元組，零長度要求直接拒絕，避免交給 Windows 時變成映射到檔案尾端。
+資源依相反順序解構。先 UnmapViewOfFile 解開真正的基址，然後 CloseHandle 關閉映射物件與原檔案。指向 D 的資料起點和用於解開映射的基址是兩個概念。程式只讀指定樣本，並非一般可處理任意巨大檔案或同時寫入者的工具。
+= 依序輸出 DEFG、XYZ、RANGE。第三份要求跨過檔尾，應回傳 2。將第二筆換成 0 1 可讀出第一個字母 A。
+--- 命令
+cl /nologo /std:c++20 /EHsc /W4 slice.cpp
+"3 4" | .\slice.exe
+"23 3" | .\slice.exe
+"25 9" | .\slice.exe
+$LASTEXITCODE
+--- letters.txt
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+--- slice.cpp
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <cstdint>
+#include <iostream>
+
+struct Handle {
+    HANDLE value;
+    explicit Handle(HANDLE h) : value(h) {}
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    ~Handle() { if (value && value != INVALID_HANDLE_VALUE) CloseHandle(value); }
+};
+struct View {
+    const void* base;
+    explicit View(const void* p) : base(p) {}
+    View(const View&) = delete;
+    View& operator=(const View&) = delete;
+    ~View() { if (base) UnmapViewOfFile(base); }
+};
+
+int main() {
+    std::int64_t start{}, count{};
+    if (!(std::cin >> start >> count)) return 1;
+    Handle file(CreateFileW(L"letters.txt", GENERIC_READ, FILE_SHARE_READ,
+                            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+    LARGE_INTEGER size{};
+    if (file.value == INVALID_HANDLE_VALUE || !GetFileSizeEx(file.value,&size)) {
+        std::cerr << "OPEN\n"; return 3;
+    }
+    if (start < 0 || count <= 0 || count > 4096 || start > size.QuadPart ||
+        count > size.QuadPart-start) {
+        std::cerr << "RANGE\n"; return 2;
+    }
+    SYSTEM_INFO sys{};
+    GetSystemInfo(&sys);
+    const auto off = static_cast<std::uint64_t>(start);
+    const auto delta = off % sys.dwAllocationGranularity;
+    const auto begin = off - delta;
+    Handle map(CreateFileMappingW(file.value,nullptr,PAGE_READONLY,0,0,nullptr));
+    if (!map.value) { std::cerr << "MAP\n"; return 4; }
+    View slice(MapViewOfFile(map.value,FILE_MAP_READ,static_cast<DWORD>(begin >> 32),
+        static_cast<DWORD>(begin),static_cast<SIZE_T>(delta) + static_cast<SIZE_T>(count)));
+    if (!slice.base) { std::cerr << "VIEW\n"; return 5; }
+    const auto text = static_cast<const char*>(slice.base) + delta;
+    std::cout.write(text,static_cast<std::streamsize>(count)) << '\n';
+    return std::cout ? 0 : 6;
+}

@@ -1,0 +1,92 @@
+C01D C02D C03D C04D C05C C05D C06B C06C C06D CR01|讓寄物櫃結算器留下逐筆收據，驗證重用輸入後的資料
+在 native/lockers 用支援 C++20 的 g++ 編譯，執行不帶參數的 lockers.exe。每行是一批，庫存重新從八個開始，逗號之間是一筆申請。整行都空也算一筆拒絕。命令中的兩行資料會交給同一次執行，自己測試時可改引號內的字串。
+先手算第一批 2,5x,3。第一欄用掉兩個櫃子。第二欄可讀到數字五，卻還有 x 沒讀完，所以不扣庫存。最後再用掉三個。程式逐筆印原文、扣除前的餘額、扣除後的餘額，最後印成功數、拒絕數及剩餘數。先對照這三行再看總數。
+line 接受下一行時，前一批原文可能已經改變。split 使用的 string_view 僅在讀取當批時觀察原字串。保存收據時使用 string 複製欄位。全部讀完才印，仍保留 5x 和空欄。可將儲存資料的容器畫在紙上，標出哪一方擁有每一段文字。
+使用 --check 驗證極端輸入和庫存守恆。將 accept 內的 r.ptr != end 判斷拿掉，先預測第一組會被扣掉幾個櫃子，再重新編譯及執行 --check，核對是哪一批失敗。還原後試著輸入 08,01，確認 08 成功，01 因庫存不足被拒。
+= 第一批的三筆餘額為 8→6、6→6、6→3，結算 2 1 3。第二批 8,,0 為 1 2 0。最後的檢查命令應印 PASS 8 batches 並回傳零。
+--- 命令
+g++ -std=c++20 -Wall -Wextra -O2 main.cpp -o lockers.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+'2,5x,3','8,,0' | .\lockers.exe
+.\lockers.exe --check
+if ($LASTEXITCODE -ne 0) { throw 'test failed' }
+--- main.cpp
+#include <charconv>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <vector>
+
+struct Receipt {
+    std::string field;
+    int before, after;
+};
+struct Batch {
+    std::vector<Receipt> rows;
+    int accepted=0, rejected=0, left=8;
+};
+
+bool accept(std::string_view token, int& left) {
+    if (token.empty()) return false;
+    int n=0;
+    auto end=token.data()+token.size();
+    auto r=std::from_chars(token.data(),end,n);
+    if (r.ec!=std::errc{} || r.ptr!=end || n<=0 || n>left) return false;
+    left-=n;
+    return true;
+}
+
+Batch split(std::string_view rest) {
+    Batch result;
+    while (true) {
+        auto comma=rest.find(',');
+        auto field=rest.substr(0,comma);
+        int before=result.left;
+        if (accept(field,result.left)) ++result.accepted;
+        else ++result.rejected;
+        result.rows.push_back({std::string(field),before,result.left});
+        if (comma==rest.npos) break;
+        rest.remove_prefix(comma+1);
+    }
+    return result;
+}
+
+int check() {
+    struct Case { std::string text; int ok, bad, left; };
+    const Case cases[]={{"2,5x,3",2,1,3},{"8,,0",1,2,0},{"",0,1,8},{"1,,2",2,1,5},
+                        {"9,3x,8",1,2,0},{"3,5,",2,1,0},{"-3,2,+1",1,2,6},{"08,01",1,1,0}};
+    for (const auto& test:cases) {
+        std::string input=test.text;
+        auto batch=split(input);
+        input="new batch";
+        int free=8, used=0, index=0;
+        std::string rebuilt;
+        for (const auto& r:batch.rows) {
+            if (index++>0) rebuilt+=',';
+            rebuilt+=r.field;
+            if (r.before!=free || r.after<0 || r.after>free) return 1;
+            used+=r.before-r.after;
+            free=r.after;
+        }
+        if (used+batch.left!=8 || free!=batch.left || rebuilt!=test.text ||
+            batch.accepted!=test.ok || batch.rejected!=test.bad || batch.left!=test.left) {
+            std::cerr << "failed: " << test.text << '\n';
+            return 1;
+        }
+    }
+    std::cout << "PASS 8 batches\n";
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc==2 && std::string_view(argv[1])=="--check") return check();
+    std::string line;
+    std::vector<Batch> history;
+    while (std::getline(std::cin,line)) history.push_back(split(line));
+    for (const auto& b:history) {
+        for (const auto& r:b.rows)
+            std::cout << '[' << r.field << "] " << r.before << " -> " << r.after << '\n';
+        std::cout << b.accepted << ' ' << b.rejected << ' ' << b.left << '\n';
+    }
+}

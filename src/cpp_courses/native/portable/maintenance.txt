@@ -1,0 +1,50 @@
+C08D|把維修排序器接到每日時間預算
+先選今天的政策。一般模式按耗時由短到長，緊急模式先看高分，分數相同再選較短的工作。B 和 D 完全同分同時，保留登記順序讓派工可以重播。
+排好之後才檢查預算。這裡的契約是嚴守排序前綴，第一個放不下就停止，後面即使有更短的工單也要等下一班。比較「剩四分鐘，下一件五分鐘」與「剛好夠五分鐘」。
+函式模板以 Less 接收不同規則。工作清單按值接收，每次都從相同登記順序重新排序。比較函式遇到完全相同的優先條件時須回傳 false，不能為了穩定而改用小於等於。
+另設計一個允許略過大件的版本。用目前資料與九分鐘預算試試看，調整 C 的分鐘數為一，觀察兩種政策的完成數與未排原因。
+= 一般模式 7 分鐘做 CB，緊急模式 9 分鐘只做 A，13 分鐘做 AB。把預算設零時，第一筆會顯示超過預算，其餘是前件阻擋。
+! ["main.cpp","job.minutes>result.left","job.minutes>=result.left","比較式拒絕剛好用完預算的最後一件。一般模式剩五分鐘時，B 會被誤列為超時，最後還剩五分鐘。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Job {char id; int score,minutes;};
+struct Plan {std::string done, pending; int left;};
+
+template<class Less>
+Plan schedule(std::vector<Job> jobs,int budget,Less less){
+    std::stable_sort(jobs.begin(),jobs.end(),less);
+    Plan result{"","",budget};
+    for (auto job:jobs){
+        if (!result.pending.empty() || job.minutes>result.left){
+            std::cout << job.id << (result.pending.empty()?" over budget\n":" blocked\n");
+            result.pending+=job.id;
+        } else {
+            result.done+=job.id;
+            result.left-=job.minutes;
+        }
+    }
+    return result;
+}
+
+int main(){
+    const std::vector<Job> data{{'A',9,8},{'B',7,5},{'C',4,2},{'D',7,5}};
+    auto short_first=[](Job x,Job y){return x.minutes<y.minutes;};
+    auto urgent=[](Job x,Job y){
+        return x.score!=y.score ? x.score>y.score : x.minutes<y.minutes;
+    };
+    auto check=[](Plan p,std::string done,std::string waiting,int left){
+        std::cout << p.done << " / " << p.pending << " left " << p.left << '\n';
+        return p.done==done && p.pending==waiting && p.left==left;
+    };
+    if (!check(schedule(data,7,short_first),"CB","DA",0) ||
+        !check(schedule(data,9,urgent),"A","BDC",1) ||
+        !check(schedule(data,13,urgent),"AB","DC",0) ||
+        !check(schedule(data,0,urgent),"","ABDC",0)) {
+        std::cerr << "FAIL work log\n";
+        return 1;
+    }
+}

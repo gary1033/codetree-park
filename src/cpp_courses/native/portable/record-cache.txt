@@ -1,0 +1,59 @@
+CE22D|多次查詢定長檔案，只在超出檢視範圍時換窗
+先開啟隨附的 records.txt。前 26 個大寫英文字母是練習資料，後面的換行不算資料。每筆三位元組，最後的 YZ 不是一筆完整紀錄。先從檔案偏移量算出第二筆與第六筆的位置。
+用十二個位元組的讀取窗口，每次新建時讓起點向下對齊四的倍數。命中需要整筆落在窗口內，只有第一個字母在裡面並不夠。每次換窗先用暫存字串讀足再交付，向呼叫端回傳自己的字串。
+依序比較每次都重讀與命中後重用的兩種版本。再把兩者和獨立的完整字母表比對，防止兩份程式共用同一個錯誤。最後再檢查第一次保存的內容，確認換窗沒有改掉舊結果。
+本專案以標準檔案讀取實作快取策略。到區末的 Windows 映射專案，把取得窗口的方式換成映射，改用系統實際配置粒度，保留上述命中條件與回傳內容的生命週期。
+= 先讀 ABC、DEF、GHI、JKL，回頭讀一次 ABC，再讀 MNO 與 PQR。回頭讀 DEF 時重新載入。第八號和超大編號都拒絕，最後再讀 STU。九次合法請求共四次載入。
+! ["main.cpp","pos+width>first+bytes.size()","pos+width>=first+bytes.size()","第四筆的右端剛好碰到窗口末端，原本應該命中。改成大於等於會過早換窗。請比較每筆內容和總載入次數是否都能發現改動。"]
+--- records.txt
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+--- main.cpp
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+class Window {
+    std::ifstream source{"records.txt",std::ios::binary};
+    std::size_t first=0;
+    std::string bytes;
+public:
+    int loads=0;
+    std::string get(std::size_t id,bool allow_reuse){
+        constexpr std::size_t width=3,size=26,capacity=12;
+        if (id>=size/width) return "RANGE";
+        auto pos=id*width;
+        if (!allow_reuse || pos<first || pos+width>first+bytes.size()){
+            auto base=(pos/4)*4;
+            std::string next(std::min(capacity,size-base),'\0');
+            source.seekg(static_cast<std::streamoff>(base));
+            if (!source.read(next.data(),static_cast<std::streamsize>(next.size()))) return "READ";
+            bytes.swap(next);
+            first=base;
+            ++loads;
+        }
+        return bytes.substr(pos-first,width);
+    }
+};
+int main(){
+    Window cached,direct;
+    const std::string alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const std::vector<std::size_t> ids{0,1,2,3,0,4,5,1,8,std::numeric_limits<std::size_t>::max(),6};
+    std::vector<std::string> saved;
+    for (auto i:ids){
+        auto out=cached.get(i,true);
+        auto wanted=i>=8 ? std::string("RANGE") : alphabet.substr(3*i,3);
+        if (out!=wanted || direct.get(i,false)!=wanted){
+            std::cerr << "FAIL record " << i << '\n';
+            return 1;
+        }
+        saved.push_back(out);
+        std::cout << out << ' ';
+    }
+    if (cached.loads!=4 || direct.loads!=9 || saved.front()!="ABC"){
+        std::cerr << "FAIL cache loads or lifetime\n";
+        return 1;
+    }
+    std::cout << "\nOK loads " << cached.loads << " vs " << direct.loads << '\n';
+}

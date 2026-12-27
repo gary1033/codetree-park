@@ -1,0 +1,94 @@
+CE53A CE53B CE53C CE53D|讓 FreeRTOS 上的兩個工作透過佇列交接
+在 native/tasks 準備 Arduino CLI 與 Node.js。以下用 Arduino Uno 的 AVR 目標與 FreeRTOS 核心編譯，最後交給 AVR8js 執行，沒有上傳實體板子。此移植的排程節拍由看門狗計時器提供，故模擬器同時建立時鐘、計時器、看門狗與序列裝置。
+先讀 setup。佇列最多放兩個 uint8_t，送入時複製值，資料不依賴傳送者區域變數的生命週期。建立較高優先權的接收者以及較低優先權的生產者，檢查每個配置與建立結果。任務堆疊深度以移植的 StackType_t 為單位，改目標架構時需重新估算。
+接收者在佇列空時以阻塞方式等待，讓出處理器。生產者送入數字一到四，每次依原先的節拍往後排兩個 tick，不把每輪執行時間重複加進排程。正常流程由接收者負責輸出資料，FULL 是送出失敗時的診斷。若要在多個任務同時記錄大量訊息，可交給另一個專責的輸出任務。
+模擬器執行固定數量的虛擬時鐘週期，核對取出順序與總和。把第三筆改成九，序列和加總都應使驗收失敗。還原後試著改變佇列容量、接收等待和週期，列出何時會出現 FULL。模擬結果適合看排程與程式行為，不能替代實機最壞執行時間量測。
+= 編譯後使用 Node.js 執行，預期印出 BOOT 1 2 3 4 SUM=10。若只看到 BOOT 或沒有後續資料，檢查 FreeRTOS 安裝版本、記憶體用量、看門狗計時器是否有接入，以及工作是否曾進入等待狀態。
+--- 命令
+arduino-cli core update-index
+arduino-cli core install arduino:avr@1.8.8
+arduino-cli lib install FreeRTOS@11.3.3-0
+npm.cmd install --ignore-scripts --no-audit --no-fund --prefix . avr8js@0.21.2
+arduino-cli compile --fqbn arduino:avr:uno --output-dir build Feed
+if ($LASTEXITCODE -ne 0) { throw 'FreeRTOS compile failed' }
+node simulate.cjs build/Feed.ino.hex
+--- Feed/Feed.ino
+#include <Arduino_FreeRTOS.h>
+#include <queue.h>
+
+QueueHandle_t samples;
+void sender(void*);
+void receiver(void*);
+
+void setup() {
+    Serial.begin(9600);
+    Serial.println("BOOT");
+    samples=xQueueCreate(2,sizeof(uint8_t));
+    if (!samples ||
+        xTaskCreate(receiver,"rx",192,nullptr,2,nullptr)!=pdPASS ||
+        xTaskCreate(sender,"tx",160,nullptr,1,nullptr)!=pdPASS) {
+        Serial.println("ALLOC");
+        Serial.flush();
+        for(;;) {}
+    }
+}
+void loop() {}
+
+void sender(void*) {
+    TickType_t planned=xTaskGetTickCount();
+    for(uint8_t i=1;i<=4;++i) {
+        uint8_t value=i;
+        if(xQueueSend(samples,&value,0)!=pdPASS) {
+            Serial.println("FULL");
+            break;
+        }
+        xTaskDelayUntil(&planned,2);
+    }
+    vTaskSuspend(nullptr);
+}
+void receiver(void*) {
+    uint8_t value=0;
+    uint16_t sum=0;
+    for(int i=0;i<4;++i) {
+        if(xQueueReceive(samples,&value,portMAX_DELAY)!=pdPASS) {
+            Serial.println("WAIT");
+            vTaskSuspend(nullptr);
+        }
+        sum+=value;
+        Serial.println(value);
+    }
+    Serial.print("SUM=");
+    Serial.println(sum);
+    vTaskSuspend(nullptr);
+}
+--- simulate.cjs
+const fs = require("node:fs");
+const avr = require("avr8js");
+const check = require("node:assert/strict");
+const bytes = new Uint8Array(32768);
+for (const line of fs.readFileSync(process.argv[2],"utf8").trim().split(/\r?\n/)) {
+    const data = Buffer.from(line.slice(1),"hex");
+    check.equal(data.length,data[0]+5);
+    check.equal(data.reduce((sum,x)=>sum+x,0)%256,0);
+    if (data[3]===1) break;
+    check.equal(data[3],0);
+    bytes.set(data.subarray(4,4+data[0]),data.readUInt16BE(1));
+}
+const flash = new Uint16Array(bytes.length/2);
+for(let i=0;i<flash.length;++i) flash[i]=bytes[2*i] | bytes[2*i+1]<<8;
+const cpu = new avr.CPU(flash,2048);
+const frequency=16000000;
+new avr.AVRTimer(cpu,avr.timer0Config);
+const pins = new avr.AVRIOPort(cpu,avr.portDConfig);
+const serial = new avr.AVRUSART(cpu,avr.usart0Config,frequency);
+const messages=[];
+serial.onLineTransmit=line=>messages.push(line.trim());
+function run(ms){
+    const stop=cpu.cycles+ms*frequency/1000;
+    while(cpu.cycles<stop){ avr.avrInstruction(cpu); cpu.tick(); }
+}
+const clock=new avr.AVRClock(cpu,frequency);
+new avr.AVRWatchdog(cpu,avr.watchdogConfig,clock);
+run(450);
+console.log(messages.join(" "));
+check.deepEqual(messages,["BOOT","1","2","3","4","SUM=10"]);

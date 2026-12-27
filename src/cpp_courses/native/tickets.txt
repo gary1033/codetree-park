@@ -1,0 +1,70 @@
+C07D C09A C09B C09C C09D|家庭票函式庫與兩個售票端
+使用 C++20 編譯器、CMake 3.20 以上及 Ninja。在本機進入 native/tickets。票價採用 C07D 的改寫規則。四個來源檔讓你能直接比對宣告、編譯與連結。
+第一次先單獨編譯兩個來源檔，分別產生 tickets.o 與 counter.o。先只連結 counter.o，觀察缺少 tickets::quote 的訊息，再把兩個目的檔一起連結。這次失敗是練習的一部分。
+改用 CMake 產生 Ninja 建置規則。tickets 對外提供標頭和 C++20 需求，counter 與 kiosk 分別連結同一份靜態函式庫。每個目標只含一個 main。
+把兒童配對折扣由 30 改成 25，執行詳細建置並比較哪些檔案重編。測試原先的 320 會變成 330，先解釋原因再復原。接著只改標頭的一行註解，比較編譯範圍。
+= 原規格下，兩位成人、三位兒童在 counter 印出 320，kiosk 的一大一小印出 130。兩個 CTest 都應通過。
+--- 命令
+g++ -std=c++20 -c tickets.cpp -o tickets.o
+g++ -std=c++20 -c counter.cpp -o counter.o
+# 下一行刻意省略 tickets.o，預期出現連結錯誤。
+g++ counter.o -o incomplete.exe
+g++ counter.o tickets.o -o sale.exe
+"2 3" | .\sale.exe
+cmake -S . -B build -G Ninja
+cmake --build build --verbose
+ctest --test-dir build --output-on-failure --no-tests=error
+ctest --test-dir build --show-only=json-v1
+--- tickets.hpp
+#ifndef PARK_TICKETS_HPP
+#define PARK_TICKETS_HPP
+
+namespace tickets {
+    struct Party { int adults; int kids; };
+    // Both fields are between 0 and 100. Prices are in whole dollars.
+    int quote(Party group);
+}
+
+#endif
+--- tickets.cpp
+#include "tickets.hpp"
+#include <algorithm>
+
+int tickets::quote(Party group) {
+    const int base = 100 * group.adults + 60 * group.kids;
+    return base - 30 * std::min(group.adults, group.kids);
+}
+--- counter.cpp
+#include "tickets.hpp"
+#include <iostream>
+
+int main(int argc, char**) {
+    tickets::Party group{2, 3};
+    if (argc == 1 && !(std::cin >> group.adults >> group.kids)) return 1;
+    if (group.adults < 0 || group.adults > 100 || group.kids < 0 || group.kids > 100) return 2;
+    const int price = tickets::quote(group);
+    std::cout << price << '\n';
+    return argc > 1 && price != 320 ? 3 : 0;
+}
+--- kiosk.cpp
+#include "tickets.hpp"
+#include <iostream>
+
+int main() {
+    const int pair = tickets::quote({1, 1});
+    std::cout << pair << '\n';
+    return pair == 130 ? 0 : 1;
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.20)
+project(ParkTickets LANGUAGES CXX)
+add_library(tickets STATIC tickets.cpp)
+target_compile_features(tickets PUBLIC cxx_std_20)
+target_include_directories(tickets PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+add_executable(counter counter.cpp)
+target_link_libraries(counter PRIVATE tickets)
+add_executable(kiosk kiosk.cpp)
+target_link_libraries(kiosk PRIVATE tickets)
+enable_testing()
+add_test(NAME family COMMAND counter --check)
+add_test(NAME pair COMMAND kiosk)

@@ -1,0 +1,62 @@
+CE34D|替多個讀者保留歷史版本，釋放快照後再做壓縮
+假設更早的磁碟層保存 A=9、B=8。新日誌依序有五筆更新，其中第三筆刪除 A。查詢某個快照時先從舊層開始，再按原始序號套用不晚於讀者位置的紀錄。刪除也要留下版本，否則舊值可能再出現。
+活動讀者位在第二、第三筆之後，最新讀者在第五筆。逐一為每個鍵從後往前找不晚於該位置的最後版本，使用原序號的集合去重。壓縮之後不能改寫讀者所使用的時間座標。
+釋放第二筆位置的讀者後重算，再釋放第三筆位置。每次都用完全沒壓縮的原始日誌當對照，逐一比對留下的讀者和最新狀態。另跑零到五筆的所有讀者組合。
+若想開放一個更舊的新讀者，先確認它需要的版本是否已經回收。這個教學版本只處理原本登記的讀者逐步離開，不保證能從最新資料恢復任一歷史時間點。
+= 首輪留五筆，之後依序留四筆和兩筆。第三筆的視圖為 -2，最新版為 34。另有 64 種活動讀者組合，壓縮前後都必須一致。
+! ["main.cpp","if (keep.contains(r.id))","if (keep.contains(r.id) && r.value!='-')","若一律省略刪除紀錄，快照三會把舊的 A 印出來。只有在更早版本確定不再可見時，才可能進一步回收刪除標記。"]
+--- main.cpp
+#include <iostream>
+#include <set>
+#include <string>
+#include <vector>
+
+struct Event{int id;char key,value;};
+using Log=std::vector<Event>;
+std::string read(const Log& rows,int snapshot){
+    std::string state="98";
+    for (auto r:rows) if (r.id<=snapshot) state[r.key-'A']=r.value;
+    return state;
+}
+Log compact(const Log& rows,std::set<int> readers,int now){
+    readers.insert(now);
+    std::set<int> keep;
+    for (int snap:readers) for (char key:{'A','B'}){
+        for (auto it=rows.rbegin();it!=rows.rend();++it){
+            if (it->id<=snap && it->key==key){
+                keep.insert(it->id);
+                break;
+            }
+        }
+    }
+    Log result;
+    for (auto r:rows) if (keep.contains(r.id)) result.push_back(r);
+    return result;
+}
+int main(){
+    const Log original{{1,'A','1'},{2,'B','2'},{3,'A','-'},{4,'A','3'},{5,'B','4'}};
+    auto valid=[&](const Log& log,std::set<int> snaps){
+        snaps.insert(5);
+        for (int x:snaps) if (read(log,x)!=read(original,x)) return false;
+        return true;
+    };
+    Log log=original;
+    std::set<int> active{2,3};
+    for (int step=0;step<3;++step){
+        log=compact(log,active,5);
+        std::cout << "kept " << log.size() << '/' << original.size() << '\n';
+        std::size_t needed=step==0?5:step==1?4:2;
+        if (log.size()!=needed || !valid(log,active)){
+            std::cerr << "FAIL readers at step " << step << '\n';return 1;
+        }
+        active.erase(step+2);
+    }
+    for (int mask=0;mask<64;++mask){
+        std::set<int> readers;
+        for (int i=0;i<=5;++i) if (mask&(1<<i)) readers.insert(i);
+        if (!valid(compact(original,readers,5),readers)){
+            std::cerr << "FAIL mask " << mask << '\n';return 1;
+        }
+    }
+    std::cout << "OK 64 reader sets\n";
+}

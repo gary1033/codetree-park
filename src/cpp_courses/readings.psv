@@ -1,0 +1,236 @@
+# 這些連結補充教材索引所收錄的 C++ 資源
+io|LearnCpp · 標準輸入與輸出|https://www.learncpp.com/cpp-tutorial/introduction-to-iostream-cout-cin-and-endl/
+cond|LearnCpp · 條件與區塊|https://www.learncpp.com/cpp-tutorial/if-statements-and-blocks/
+life|C++ 工作草案 · 物件生命週期|https://eel.is/c++draft/basic.life
+refs|cppreference · 參考的宣告|https://en.cppreference.com/w/cpp/language/reference.html
+input|C++ 工作草案 · 讀取數值|https://eel.is/c++draft/istream.formatted.arithmetic
+
+erase|cppreference · vector::erase 的回傳值與失效規則|https://en.cppreference.com/w/cpp/container/vector/erase.html
+raii|cppreference · RAII 的建立與釋放|https://en.cppreference.com/w/cpp/language/raii.html
+views|cppreference · basic_string_view|https://en.cppreference.com/w/cpp/string/basic_string_view.html
+
+addlib|CMake · add_library|https://cmake.org/cmake/help/latest/command/add_library.html
+link|CMake · target_link_libraries|https://cmake.org/cmake/help/latest/command/target_link_libraries.html
+feature|CMake · target_compile_features|https://cmake.org/cmake/help/latest/command/target_compile_features.html
+ctest|CMake · add_test|https://cmake.org/cmake/help/latest/command/add_test.html
+odr|cppreference · 定義與單一定義規則|https://en.cppreference.com/w/cpp/language/definition.html
+duration|cppreference · 儲存期與連結屬性|https://en.cppreference.com/w/cpp/language/storage_duration.html
+mainfn|cppreference · main 與命令列參數|https://en.cppreference.com/w/cpp/language/main_function.html
+stable|cppreference · stable_sort|https://en.cppreference.com/w/cpp/algorithm/stable_sort.html
+
+dijk|CP-Algorithms · Dijkstra 與稀疏圖|https://cp-algorithms.com/graph/dijkstra_sparse.html
+zeroone|CP-Algorithms · 0-1 BFS|https://cp-algorithms.com/graph/01_bfs.html
+trymap|cppreference · try_emplace|https://en.cppreference.com/w/cpp/container/unordered_map/try_emplace.html
+lbound|cppreference · lower_bound|https://en.cppreference.com/w/cpp/algorithm/lower_bound.html
+uniqa|cppreference · unique|https://en.cppreference.com/w/cpp/algorithm/unique.html
+psum|cppreference · partial_sum|https://en.cppreference.com/w/cpp/algorithm/partial_sum.html
+
+req|cppreference · requires 運算式|https://en.cppreference.com/w/cpp/language/requires.html
+ints|cppreference · integral|https://en.cppreference.com/w/cpp/concepts/integral.html
+imm|cppreference · consteval|https://en.cppreference.com/w/cpp/language/consteval.html
+filterv|cppreference · filter_view|https://en.cppreference.com/w/cpp/ranges/filter_view.html
+mod|cppreference · 模組介面與匯入|https://en.cppreference.com/w/cpp/language/modules.html
+gccmod|GCC 13 · C++ 模組旗標與限制|https://gcc.gnu.org/onlinedocs/gcc-13.4.0/gcc/C_002b_002b-Modules.html
+vals|cppreference · 運算式值類別|https://en.cppreference.com/w/cpp/language/value_category.html
+applyt|cppreference · 從 tuple 呼叫函式|https://en.cppreference.com/w/cpp/utility/apply.html
+
+shared|cppreference · shared_ptr|https://en.cppreference.com/w/cpp/memory/shared_ptr.html
+weak|cppreference · weak_ptr::lock|https://en.cppreference.com/w/cpp/memory/weak_ptr/lock.html
+mr|cppreference · memory_resource|https://en.cppreference.com/w/cpp/memory/memory_resource.html
+exc|cppreference · 例外處理|https://en.cppreference.com/w/cpp/language/exceptions.html
+
+visit|cppreference · std::visit|https://en.cppreference.com/w/cpp/utility/variant/visit2.html
+polyalloc|cppreference · polymorphic_allocator|https://en.cppreference.com/w/cpp/memory/polymorphic_allocator.html
+
+nullmr|cppreference · 禁止額外配置的記憶體資源|https://en.cppreference.com/w/cpp/memory/null_memory_resource.html
+algn|cppreference · std::align|https://en.cppreference.com/w/cpp/memory/align.html
+reservev|cppreference · vector::reserve|https://en.cppreference.com/w/cpp/container/vector/reserve.html
+
+asbuild|Microsoft Learn · MSVC 的 AddressSanitizer 建置與限制|https://learn.microsoft.com/zh-tw/cpp/sanitizers/asan-building?view=msvc-170
+cmver|CMake · 套件設定與版本檔|https://cmake.org/cmake/help/latest/module/CMakePackageConfigHelpers.html
+cmfind|CMake · find_package 搜尋模式|https://cmake.org/cmake/help/latest/command/find_package.html
+cminstall|CMake · 安裝與匯出目標|https://cmake.org/cmake/help/latest/command/install.html
+ghrun|GitHub Docs · Actions 工作流程語法|https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+dllwalk|Microsoft Learn · 建立並使用 DLL|https://learn.microsoft.com/en-us/cpp/build/walkthrough-creating-and-using-a-dynamic-link-library-cpp?view=msvc-170
+
+dinic|CP-Algorithms · Dinic 的分層網路|https://cp-algorithms.com/graph/dinic.html
+match|CP-Algorithms · 二分圖配對|https://cp-algorithms.com/graph/kuhn_maximum_bipartite_matching.html
+rollback|CP-Algorithms · 支援回復的資料結構|https://cp-algorithms.com/data_structures/deleting_in_log_n.html
+
+join|cppreference · thread::join|https://en.cppreference.com/w/cpp/thread/thread/join.html
+spawn|cppreference · thread 建構與傳入參數|https://en.cppreference.com/w/cpp/thread/thread/thread.html
+packaged|cppreference · packaged_task|https://en.cppreference.com/w/cpp/thread/packaged_task.html
+scoped|cppreference · scoped_lock|https://en.cppreference.com/w/cpp/thread/scoped_lock.html
+
+cas|cppreference · compare_exchange_weak 與 strong|https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange.html
+mutex|cppreference · mutex|https://en.cppreference.com/w/cpp/thread/mutex.html
+cv|cppreference · condition_variable|https://en.cppreference.com/w/cpp/thread/condition_variable.html
+ulock|cppreference · unique_lock|https://en.cppreference.com/w/cpp/thread/unique_lock.html
+
+lexpath|cppreference · path::lexically_normal|https://en.cppreference.com/w/cpp/filesystem/path/lexically_normal.html
+dirwalk|cppreference · recursive_directory_iterator|https://en.cppreference.com/w/cpp/filesystem/recursive_directory_iterator.html
+fsize|cppreference · file_size|https://en.cppreference.com/w/cpp/filesystem/file_size.html
+mapview|Microsoft Learn · MapViewOfFile|https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-mapviewoffile
+unview|Microsoft Learn · UnmapViewOfFile|https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-unmapviewoffile
+pagepolicy|OSTEP · Beyond Physical Memory, Policies|https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf
+
+procstream|Microsoft Learn · 子行程輸出重新導向與等待|https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.redirectstandardoutput
+anonpipe|Microsoft Learn · 匿名管道操作|https://learn.microsoft.com/en-us/windows/win32/ipc/anonymous-pipe-operations
+iread|cppreference · istream::read 與實際長度|https://en.cppreference.com/w/cpp/io/basic_istream/read.html
+
+sharing|Linux Kernel 文件 · False Sharing|https://www.kernel.org/doc/html/latest/kernel-hacking/false-sharing.html
+alignas|cppreference · alignas|https://en.cppreference.com/w/cpp/language/alignas.html
+
+awaitv|cppreference · atomic::wait 與記憶體順序|https://en.cppreference.com/w/cpp/atomic/atomic/wait.html
+request|cppreference · stop_source::request_stop|https://en.cppreference.com/w/cpp/thread/stop_source/request_stop.html
+stcb|cppreference · stop_callback 的註冊與存續|https://en.cppreference.com/w/cpp/thread/stop_callback.html
+cvstop|cppreference · condition_variable_any 可取消等待|https://en.cppreference.com/w/cpp/thread/condition_variable_any/wait.html
+cohandle|cppreference · coroutine_handle|https://en.cppreference.com/w/cpp/coroutine/coroutine_handle.html
+races|C++ 工作草案 · 資料競爭與 happens-before|https://eel.is/c++draft/intro.races
+aorder|C++ 工作草案 · 原子操作的順序|https://eel.is/c++draft/atomics.order
+
+resumeh|cppreference · 安全呼叫 coroutine_handle::resume|https://en.cppreference.com/w/cpp/coroutine/coroutine_handle/resume.html
+destroyh|cppreference · coroutine_handle::destroy|https://en.cppreference.com/w/cpp/coroutine/coroutine_handle/destroy.html
+suspenda|cppreference · suspend_always|https://en.cppreference.com/w/cpp/coroutine/suspend_always.html
+currex|cppreference · 保存被捕捉的例外|https://en.cppreference.com/w/cpp/error/current_exception.html
+
+brwait|cppreference · barrier::arrive_and_wait|https://en.cppreference.com/w/cpp/thread/barrier/arrive_and_wait.html
+permut|cppreference · next_permutation|https://en.cppreference.com/w/cpp/algorithm/next_permutation.html
+lincheck|Herlihy、Wing · Linearizability，閱讀第二節的歷史與順序|https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf
+
+winsock|Microsoft Learn · Winsock 起步|https://learn.microsoft.com/en-us/windows/win32/winsock/getting-started-with-winsock
+wrecv|Microsoft Learn · recv 的回傳值|https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-recv
+wsend|Microsoft Learn · send 與短寫|https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-send
+tcp|RFC 9293 · TCP 的位元組串流服務|https://www.rfc-editor.org/rfc/rfc9293.html
+qindex|SQLite · 查詢規劃與多欄索引|https://www.sqlite.org/queryplanner.html
+txn|SQLite · 交易與回滾|https://www.sqlite.org/lang_transaction.html
+prep|SQLite · 準備 SQL 陳述式|https://www.sqlite.org/c3ref/prepare.html
+bindval|SQLite · 綁定查詢參數|https://www.sqlite.org/c3ref/bind_blob.html
+proto3|Protocol Buffers · 欄位編號與相容演進|https://protobuf.dev/programming-guides/proto3/
+grpcsvc|gRPC · 服務方法、時限與狀態|https://grpc.io/docs/what-is-grpc/core-concepts/
+raftpdf|Ongaro、Ousterhout · Raft，重點讀圖二與第五節|https://raft.github.io/raft.pdf
+wal|SQLite · 預寫式日誌|https://www.sqlite.org/wal.html
+levlog|LevelDB · 日誌記錄格式|https://github.com/google/leveldb/blob/main/doc/log_format.md
+
+grpctime|gRPC · 呼叫期限與取消|https://grpc.io/docs/guides/deadlines/
+grpcbasic|gRPC · C++ 服務與用戶端實作|https://grpc.io/docs/languages/cpp/basics/
+pbcpp|Protocol Buffers · C++ 產生碼介面|https://protobuf.dev/reference/cpp/cpp-generated/
+
+stmtstats|SQLite · 各種執行計數器的定義|https://www.sqlite.org/c3ref/c_stmtstatus_counter.html
+
+eps|cppreference · numeric_limits::epsilon|https://en.cppreference.com/w/cpp/types/numeric_limits/epsilon.html
+nextfp|cppreference · nextafter|https://en.cppreference.com/w/cpp/numeric/math/nextafter.html
+hypot|cppreference · hypot|https://en.cppreference.com/w/cpp/numeric/math/hypot.html
+psort|cppreference · partial_sort|https://en.cppreference.com/w/cpp/algorithm/partial_sort.html
+inner|cppreference · inner_product|https://en.cppreference.com/w/cpp/algorithm/inner_product.html
+metric|Faiss · 距離與相似度|https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances
+findex|Faiss · 索引種類與取捨|https://github.com/facebookresearch/faiss/wiki/Faiss-indexes
+fp|Goldberg · 浮點數的表示、捨入與誤差|https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html
+nsum|補償加總 · Neumaier 改良法與例子|https://en.wikipedia.org/wiki/Kahan_summation_algorithm
+dcast|cppreference · duration_cast 的單位換算|https://en.cppreference.com/w/cpp/chrono/duration/duration_cast.html
+med|NIST · 平均數、中位數與偏態分布|https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm
+
+lua55|Lua 5.5 · C API 與堆疊規則|https://www.lua.org/manual/5.5/manual.html
+luapcall|Lua 5.5 · 受保護的函式呼叫|https://www.lua.org/manual/5.5/manual.html#lua_pcall
+astclang|Clang · 從語法樹認識程式|https://clang.llvm.org/docs/IntroductionToTheClangAST.html
+langref|LLVM IR · 指令、型別與良構規則|https://llvm.org/docs/LangRef.html
+optimizer|LLVM 教程 · 最佳化流程|https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl04.html
+visitor|libclang · 走訪游標與子節點|https://clang.llvm.org/doxygen/group__CINDEX__CURSOR__TRAVERSAL.html
+clib|LLVM · libclang 教學|https://clang.llvm.org/docs/LibClang.html
+charint|cppreference · from_chars 整數轉換|https://en.cppreference.com/w/cpp/utility/from_chars.html
+llvmas|LLVM · 組譯及驗證 IR|https://llvm.org/docs/CommandGuide/llvm-as.html
+
+cdriver|Clang · 驅動程式與各個編譯階段|https://clang.llvm.org/docs/CommandGuide/clang.html
+cxref|libclang · 追蹤游標所指的宣告|https://clang.llvm.org/doxygen/group__CINDEX__CURSOR__XREF.html
+cloc|libclang · 來源檔案與位置|https://clang.llvm.org/doxygen/group__CINDEX__LOCATIONS.html
+
+dataflow|Clang · 資料流分析與合流|https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+passes|LLVM · 分析與轉換階段|https://llvm.org/docs/Passes.html
+matchast|Clang · 語法樹節點匹配對照|https://clang.llvm.org/docs/LibASTMatchersReference.html
+
+emap|Eigen · 從連續緩衝區建立 Map|https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialMapClass.html
+esolve|Eigen · 求解線性系統與分解|https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialLinearAlgebra.html
+ealias|Eigen · 指定運算的別名問題|https://libeigen.gitlab.io/eigen/docs-nightly/group__TopicAliasing.html
+emat|Eigen · 矩陣型別與形狀|https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialMatrixClass.html
+ompfor|LLNL · 迴圈分配與排程方式|https://hpc-tutorials.llnl.gov/openmp/do_for_directive/
+ompred|LLNL · OpenMP 歸約子句|https://hpc-tutorials.llnl.gov/openmp/reduction_clause/
+sse|Microsoft Learn · x86 內建指令函式|https://learn.microsoft.com/en-us/cpp/intrinsics/x86-intrinsics-list
+cuevent|CUDA Runtime · 事件與量測|https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__EVENT.html
+ortsession|ONNX Runtime · C++ Session 介面|https://onnxruntime.ai/docs/api/c/struct_ort_1_1_session.html
+onnxpy|ONNX · 如何建立小型計算圖|https://onnx.ai/onnx/intro/python.html
+
+emmx|Clang · SSE2 內建函式與飽和加法|https://clang.llvm.org/doxygen/emmintrin_8h.html
+intrin|Intel Intrinsics Guide · 向量指令查詢|https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html
+
+cuprog|CUDA C++ · 主機與裝置|https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/intro-to-cuda-cpp.html
+cubest|CUDA · 驗證、記憶體與效能量測|https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html
+cumem|CUDA Runtime · 記憶體配置與複製|https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__MEMORY.html
+
+ogemm|ONNX · Gemm 的矩陣形狀與偏置|https://onnx.ai/onnx/operators/onnx__Gemm.html
+osoft|ONNX · Softmax 與正規化軸|https://onnx.ai/onnx/operators/onnx__Softmax.html
+oarg|ONNX · ArgMax 與平手選擇|https://onnx.ai/onnx/operators/onnx__ArgMax.html
+ortval|ONNX Runtime · C++ 張量生命週期|https://onnxruntime.ai/docs/api/c/struct_ort_1_1_value.html
+ock|ONNX · 模型檢查器|https://onnx.ai/onnx/api/checker.html
+
+oglcam|LearnOpenGL · 相機與視角變換|https://learnopengl.com/Getting-started/Camera
+ogltr|LearnOpenGL · 旋轉、平移與矩陣相乘|https://learnopengl.com/Getting-started/Transformations
+pbrsp|PBRT 第四版 · 光線與球體相交|https://www.pbr-book.org/4ed/Shapes/Spheres
+pbrr|PBRT 第四版 · 光線的參數表示|https://www.pbr-book.org/4ed/Geometry_and_Transformations/Rays
+ogll|LearnOpenGL · 基本光照|https://learnopengl.com/Lighting/Basic-Lighting
+gcpp|Godot 4.4 · GDExtension C++ 教學|https://docs.godotengine.org/en/4.4/tutorials/scripting/gdextension/gdextension_cpp_example.html
+
+dxbuild|Microsoft Learn · 從檔案編譯 HLSL|https://learn.microsoft.com/en-us/windows/win32/api/d3dcompiler/nf-d3dcompiler-d3dcompilefromfile
+dxcs|Microsoft Learn · 建立計算著色器|https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-advanced-stages-compute-create
+dxwarp|Microsoft Learn · WARP 軟體裝置|https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-create-warp
+dxtid|HLSL · SV_DispatchThreadID|https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sv-dispatchthreadid
+dxrw|HLSL · 結構化讀寫緩衝區|https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-object-rwstructuredbuffer
+dxpack|HLSL · 常數緩衝區的排列|https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-packing-rules
+fixdt|Gaffer on Games · 固定時間步長|https://gafferongames.com/post/fix_your_timestep/
+euler|Gaffer on Games · 數值積分入門|https://gafferongames.com/post/integration_basics/
+
+gclass|Godot 4.4 · ClassDB 登記與查詢|https://docs.godotengine.org/en/4.4/classes/class_classdb.html
+gref|Godot 4.4 · 引用計數資源|https://docs.godotengine.org/en/4.4/classes/class_refcounted.html
+gsig|Godot 4.4 · 宣告與連接訊號|https://docs.godotengine.org/en/4.4/getting_started/step_by_step/signals.html
+gfile|Godot 4.4 · 擴充入口及平台設定|https://docs.godotengine.org/en/4.4/tutorials/scripting/gdextension/gdextension_file.html
+
+qtbase|Qt 6.8 · 資料模型更新規則|https://doc.qt.io/qt-6.8/qabstractitemmodel.html
+qtlist|Qt 6.8 · 自訂清單資料模型|https://doc.qt.io/qt-6.8/qabstractlistmodel.html
+qtsp|Qt 6.8 · 用 QSignalSpy 驗證訊號|https://doc.qt.io/qt-6.8/qsignalspy.html
+qtp|Qt 6.8 · 篩選排序與來源座標|https://doc.qt.io/qt-6.8/qsortfilterproxymodel.html
+qttest|Qt 6.8 · 模型一致性測試|https://doc.qt.io/qt-6.8/qabstractitemmodeltester.html
+jnif|Java 21 · JNI 函式與錯誤處理|https://docs.oracle.com/en/java/javase/21/docs/specs/jni/functions.html
+
+pacall|PortAudio · 即時回呼應避免的操作|https://www.portaudio.com/docs/v19-doxydocs/writing_a_callback.html
+miniau|miniaudio · 裝置、格式和回呼|https://miniaud.io/docs/manual/index.html
+wavefmt|Microsoft Learn · 取樣率與訊框對齊|https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatex
+ocmat|OpenCV · 矩陣、步距與影像區域|https://docs.opencv.org/4.x/d3/d63/classcv_1_1Mat.html
+ocfilter|OpenCV · 影像濾波與邊界|https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html
+pgm|Netpbm · PGM 灰階影像格式|https://netpbm.sourceforge.net/doc/pgm.html
+
+ocarray|OpenCV · 陣列與邊界處理|https://docs.opencv.org/4.x/d2/de8/group__core__array.html
+ocfile|OpenCV · 影像編解碼|https://docs.opencv.org/4.x/d4/da8/group__imgcodecs.html
+wasmlld|LLVM · WebAssembly 連結器|https://lld.llvm.org/WebAssembly.html
+wasmmem|MDN · WebAssembly 記憶體成長|https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/Memory/grow
+wasmst|MDN · 建立 WebAssembly 實例|https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiate_static
+
+ndkcm|Android NDK · CMake 工具鏈|https://developer.android.com/ndk/guides/cmake
+ndkabi|Android NDK · 目標 ABI|https://developer.android.com/ndk/guides/abis
+jnid|Java 21 · JNI 設計與名稱解析|https://docs.oracle.com/en/java/javase/21/docs/specs/jni/design.html
+actlife|Android · 畫面生命週期|https://developer.android.com/guide/components/activities/activity-lifecycle
+
+ardms|Arduino · 經過的毫秒與回繞|https://docs.arduino.cc/language-reference/en/functions/time/millis/
+ardpin|Arduino · 讀取數位腳位|https://docs.arduino.cc/language-reference/en/functions/digital-io/digitalread/
+ardread|Arduino · 可讀取的位元組|https://docs.arduino.cc/language-reference/en/functions/communication/serial/available/
+ardsk|Arduino · 草稿的編譯流程|https://docs.arduino.cc/arduino-cli/sketch-build-process/
+avr8|AVR8js · AVR 模擬器|https://github.com/wokwi/avr8js
+ardrt|Arduino FreeRTOS · AVR 移植|https://github.com/feilipu/Arduino_FreeRTOS_Library
+rtsch|FreeRTOS · 單核心排程規則|https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/01-Tasks-and-co-routines/04-Task-scheduling
+rtperiod|FreeRTOS · 週期性喚醒|https://www.freertos.org/Documentation/02-Kernel/04-API-references/02-Task-control/03-xTaskDelayUntil
+rtq|FreeRTOS · 傳送到佇列|https://www.freertos.org/Documentation/02-Kernel/04-API-references/06-Queues/03-xQueueSend
+rosq|ROS 2 Jazzy · 服務品質設定|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst
+rosex|ROS 2 Jazzy · 執行器與排程|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Executors.rst
+rosdisc|ROS 2 Jazzy · 節點探索範圍|https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Advanced/Improved-Dynamic-Discovery.rst
+
+pidintro|WPILib · 比例、積分與微分|https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/introduction-to-pid.html
+pidlim|MathWorks · 輸出飽和與防止積分累積|https://www.mathworks.com/help/simulink/slref/anti-windup-control-using-a-pid-controller.html
+pidder|Control Guru · 對量測值做微分|https://controlguru.com/pid-control-and-derivative-on-measurement/

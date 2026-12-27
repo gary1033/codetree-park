@@ -1,0 +1,34 @@
+CE05A CE05B CE05C CE05D CR04|用 GCC 13 從兩個模組建出園區票價程式
+在 native/modules 使用 GCC 13 的 g++。這份練習以 GCC 13 的實驗性 -fmodules-ts 支援為準，不同版本的編譯模組格式及旗標可能不同。先單獨編譯 fare.cpp，它輸出目的檔，並在目前目錄的 gcm.cache 建立模組介面。
+再編譯匯入 fare 的 park.cpp，最後編譯只寫了 import park 的 main.cpp。park 使用 export import fare，因此入口也能呼叫 unit_price。雖然介面已經能用，產生執行檔時仍要連結三份目的檔。
+先確認正常結果。接著在另存的實驗副本將 export import fare 改為 import fare，按相同順序重編。在入口會看不到 unit_price，但 park 內仍可使用它。還原轉匯出後，再試著在入口呼叫未匯出的 service_cost，記錄是哪個翻譯單元報錯。
+若改了底層介面，請在新的工作目錄放入三份來源重新依序建置，不要在不同工具鏈間共用介面快取。瀏覽器的單檔練習只處理可見性和依賴圖，這裡才真正使用 import。
+= 輸入 3 時第一欄為單價 40，第二欄為含一次服務費的總價 125。輸入 0 時沒有服務費。改成普通匯入後，入口對 unit_price 的查找應失敗。
+--- 命令
+g++ --version
+g++ -std=c++20 -fmodules-ts -c fare.cpp -o fare.o
+g++ -std=c++20 -fmodules-ts -c park.cpp -o park.o
+g++ -std=c++20 -fmodules-ts -c main.cpp -o main.o
+g++ fare.o park.o main.o -o desk.exe
+"3" | .\desk.exe
+"0" | .\desk.exe
+--- fare.cpp
+export module fare;
+export int unit_price() { return 40; }
+--- park.cpp
+export module park;
+export import fare;
+
+int service_cost(int count) { return count > 0 ? 5 : 0; }
+export int total(int count) {
+    return count * unit_price() + service_cost(count);
+}
+--- main.cpp
+#include <iostream>
+import park;
+
+int main() {
+    int n{};
+    if (!(std::cin >> n) || n < 0 || n > 100) return 1;
+    std::cout << unit_price() << ' ' << total(n) << '\n';
+}

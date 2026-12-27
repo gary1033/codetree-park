@@ -1,0 +1,45 @@
+C05D|匯入多行租借單，讓拒絕原因能回到原始行號
+按下列順序判斷一筆訂單。先找非空的攤位名稱和冒號，接著把右側完整解析成 int，再檢查數量一到二十。先猜 A:3:4、B:21 和空行各自會在哪一關被擋下。
+把右側交給 from_chars 時，同時檢查錯誤碼與停下來的位置。讀到數字 3 之後，如果還有 :4，就不能把前面的 3 獨立當成有效數量。不要用例外來掩蓋錯誤欄位。
+getline 每讀一行都增加行號，包含空行。成功才把數量加進總和，失敗則將行號與分類放進清單。程式下方的手算值與程式解析邏輯分離，核對總量和每個拒絕項。
+在資料尾端加上超出 int 表示範圍的三十位數和一筆含前導零的訂單。先寫下它們是否能完成整數解析，再決定個別結果。
+= 第一行與第七行分別收 20 和 4，合計 24。其餘行號與分類依序為 2 NUMBER、3 FORM、4 NUMBER、5 RANGE、6 FORM。
+! ["main.cpp","ec!=std::errc{} || pos!=end","ec!=std::errc{} || pos>end","把尚未讀完的右側誤判為成功，第四行會多收三份。報表除了總數改變，還會少掉一筆拒絕紀錄。"]
+--- main.cpp
+#include <charconv>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <vector>
+
+std::string parse(std::string_view row,int& n){
+    auto colon=row.find(':');
+    if (colon==0 || colon==row.npos) return "FORM";
+    auto text=row.substr(colon+1);
+    auto end=text.data()+text.size();
+    auto [pos,ec]=std::from_chars(text.data(),end,n);
+    if (ec!=std::errc{} || pos!=end) return "NUMBER";
+    if (n<1 || n>20) return "RANGE";
+    return {};
+}
+int main(){
+    std::istringstream input("A:20\nA:\n:8\nA:3:4\nB:21\n\nC:04\n");
+    int line=0, total=0;
+    std::vector<std::string> rejected;
+    for (std::string row;std::getline(input,row);){
+        ++line;
+        int n=0;
+        auto reason=parse(row,n);
+        if (reason.empty()) total+=n;
+        else rejected.push_back(std::to_string(line)+" "+reason);
+    }
+    for (auto& why:rejected) std::cout << why << '\n';
+    std::cout << "total " << total << '\n';
+    std::vector<std::string> expected{"2 NUMBER","3 FORM","4 NUMBER","5 RANGE","6 FORM"};
+    if (rejected!=expected || total!=24){
+        std::cerr << "FAIL import totals or reasons\n";
+        return 1;
+    }
+}

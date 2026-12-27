@@ -1,0 +1,98 @@
+CE50A CE50B CE50C CE50D|把六格影像摘要接上 Java、JNI 與 Android 畫面
+先在 native/jni 用 x64 開發人員 PowerShell、MSVC 和 64 位元 JDK 21 驗收共用的 JNI 介面。確認 JAVA_HOME 指向 JDK 根目錄。javac -h 產生標頭，拿產物核對函式名稱與參數，然後用相同來源建 DLL。Java 端使用 -Xcheck:jni 額外檢查原生呼叫。這段可在桌面完成，並沒有以桌面 JVM 取代 Android 執行結果。
+看 Preview.java 的 native 宣告和 preview.cpp 的參數順序。靜態方法第二個參數是 jclass。先分辨 null、長度與輸入值，再一次取出整段 jintArray。每次可能有待處理例外的呼叫之後先檢查例外。所有暫存都屬於這一次呼叫，不保存 JNIEnv、陣列位址或本地參照給其他工作。
+每個灰階值限制在零至二百五十五。先相加，再加半個樣本數做非負四捨五入。輸入最多一千零二十四筆，總和加捨入量放得進三十二位元。Java 對照版用 long 做同一規格的獨立驗算，並確認輸入陣列沒有被原生程式改寫。
+Android 延伸練習使用自己的 Android Studio Java 空白 Views 專案、已配置的 NDK 和 CMake。將 preview.cpp 與 CMakeLists.txt 放進 app/src/main/cpp，將 lab/Preview.java 放到 app/src/main/java/lab/。在 app 模組的 android 區塊依 android-fragment.gradle.kts 設定 externalNativeBuild。於原有 Activity 的 onCreate 內呼叫 lab.Preview.mean，將結果交給 TextView.setText(String.valueOf(value))。保留 lab 的包名和方法名，先使用未混淆的 debug 版本。
+在 Android Studio 選擇與裝置相容的 ABI 建置。確認 APK 中有 lib/對應 ABI/libpreview.so，再分別用六筆輸入和空陣列測試，旋轉畫面後重新核對。若發生 UnsatisfiedLinkError，先檢查程式庫名稱和 ABI，再對照 javac 產生的函式簽章。這一段需要另外在 Android 裝置或模擬器驗收，不能用 DLL 測試推論已能載入手機上的共享函式庫。
+= 桌面測試先印 PREVIEW 100，再印 PASS 108。驗收含空參照、空陣列、過長、負值、亮度超過二百五十五、正好一千零二十四格及不同長度。將 C++ 的捨入去除，兩格 0 和 1 的平均應讓測試失敗。Android 端需看到同一組六格得到 100、空陣列得到 -2。
+--- 命令
+$jdk = $env:JAVA_HOME
+if (-not $jdk) { throw 'JAVA_HOME needed' }
+& "$jdk\bin\javac.exe" -encoding UTF-8 -h . -d classes lab/Preview.java Check.java
+if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
+Get-Content lab_Preview.h
+cl.exe /EHsc /std:c++20 /LD /W4 /utf-8 "/I$jdk\include" "/I$jdk\include\win32" preview.cpp /Fe:preview.dll
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+& "$jdk\bin\java.exe" -Xcheck:jni "-Djava.library.path=." -cp classes Check
+if ($LASTEXITCODE -ne 0) { throw 'JNI check failed' }
+--- lab/Preview.java
+package lab;
+
+public final class Preview {
+    static { System.loadLibrary("preview"); }
+    private Preview() {}
+    public static native int mean(int[] pixels);
+}
+--- preview.cpp
+#include <jni.h>
+#include <array>
+#ifndef __ANDROID__
+#include "lab_Preview.h"
+#endif
+
+extern "C" JNIEXPORT jint JNICALL Java_lab_Preview_mean(
+    JNIEnv* env, jclass, jintArray input) {
+    if (!input) return -1;
+    jsize count=env->GetArrayLength(input);
+    if (env->ExceptionCheck()) return 0;
+    if (count==0 || count>1024) return -2;
+    std::array<jint,1024> values{};
+    env->GetIntArrayRegion(input,0,count,values.data());
+    if (env->ExceptionCheck()) return 0;
+    jint sum=0;
+    for (jsize i=0;i<count;++i) {
+        if (values[i]<0 || values[i]>255) return -3;
+        sum+=values[i];
+    }
+    return (sum+count/2)/count;
+}
+--- Check.java
+import lab.Preview;
+import java.util.Arrays;
+
+public class Check {
+    static int done;
+    static void verify(int[] a, int want) {
+        int[] before = a==null ? null : a.clone();
+        int got=Preview.mean(a);
+        if (got!=want || !Arrays.equals(a,before))
+            throw new AssertionError("test "+done+" got "+got+" want "+want);
+        done++;
+    }
+    public static void main(String[] args) {
+        int[] example = {0,50,100,100,150,200};
+        verify(example,100);
+        System.out.println("PREVIEW "+Preview.mean(example));
+        verify(null,-1);
+        verify(new int[]{},-2);
+        verify(new int[1025],-2);
+        verify(new int[]{-1},-3);
+        verify(new int[]{1,256},-3);
+        verify(new int[]{0,1},1);
+        int[] max = new int[1024];
+        Arrays.fill(max,255);
+        verify(max,255);
+        for (int length=1;length<=100;length++) {
+            int[] a = new int[length];
+            Arrays.setAll(a,i -> (i*37+13)%256);
+            long sum=Arrays.stream(a).asLongStream().sum();
+            verify(a,(int)Math.round((double)sum/a.length));
+        }
+        System.out.println("PASS "+done);
+    }
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.22)
+project(Preview LANGUAGES CXX)
+if(NOT ANDROID)
+  message(FATAL_ERROR "Use the Android NDK toolchain for this build")
+endif()
+add_library(preview SHARED preview.cpp)
+target_compile_features(preview PRIVATE cxx_std_20)
+--- android-fragment.gradle.kts
+// Add inside the app module's android { ... } block.
+externalNativeBuild {
+    cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+    }
+}

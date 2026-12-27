@@ -1,0 +1,45 @@
+CE04D|平日與假日共用一份級距檢查器
+每個價表記錄三個含上限的停留時間。平日三十、六十、兩百四十分鐘對應 0、10、30 元，假日把前兩個切點提前到十五與四十五分鐘，改收 0、20、50 元。
+用 constexpr 函式檢查結構。上限必須嚴格增加，最後要到 240，金額不能為負。對正確表寫 static_assert(valid(...))，對刻意重複上限的資料則斷言它不合格，這樣也能常態測試拒絕分支。
+設計行為測試時不要呼叫 fee 來產生它自己的答案。用紙筆填入每個區段交界前一分鐘、當下、下一分鐘的價格。241 已超出這份表的服務範圍，回傳 -1。
+調整假日第二級費用時，觀察哪幾筆行為測試一起改變。還可以把平日第二段的上限暫時改為 30，單獨確認編譯時會拒絕無效價表，再恢復原值。
+= 編譯期同時接受兩張正確表並排除重複上限。執行時會核對兩張表的十八個時間點，應印 OK 18 tariff checks。
+! ["main.cpp","minutes<=b.end","minutes<b.end","結構仍然有效，價格卻在每個邊界提早跳級。第一筆被抓到的是平日第 30 分鐘，原本免費卻開始收費。"]
+--- main.cpp
+#include <array>
+#include <iostream>
+struct Band {int end,price;};
+using Table=std::array<Band,3>;
+constexpr Table weekday{{{30,0},{60,10},{240,30}}};
+constexpr Table holiday{{{15,0},{45,20},{240,50}}};
+constexpr bool valid(const Table& rates){
+    int last=-1;
+    for (auto b:rates){
+        if (b.end<=last || b.price<0) return false;
+        last=b.end;
+    }
+    return last==240;
+}
+static_assert(valid(weekday) && valid(holiday));
+static_assert(!valid(Table{{{30,0},{30,10},{240,30}}}));
+constexpr int fee(const Table& rates,int minutes){
+    if (minutes<0) return -1;
+    for (auto b:rates) if (minutes<=b.end) return b.price;
+    return -1;
+}
+bool check(const Table& rates,std::array<int,9> answers){
+    int i=0;
+    for (auto band:rates) for (int shift:{-1,0,1}) {
+        int n=band.end+shift;
+        if (fee(rates,n)!=answers[i++]){
+            std::cerr << "FAIL minute " << n << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+int main(){
+    if (!check(weekday,{0,0,10,10,10,30,30,30,-1}) ||
+        !check(holiday,{0,0,20,20,20,50,50,50,-1})) return 1;
+    std::cout << "OK 18 tariff checks\n";
+}

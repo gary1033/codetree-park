@@ -1,0 +1,53 @@
+C07D|兩個售票端連結同一份家庭票價實作
+先看 tickets.hpp，兩個消費端只讀得到 Party 的結構與函式宣告。成人單價 100，兒童 60，依成人人數給同數量的兒童半價。售票亭按單列印，團體窗口將同一批三筆合計。
+先照下方命令執行兩個入口的聯合驗收。接著把每個原始檔各自編譯成目的檔。執行 g++ -std=c++20 -c tickets.cpp kiosk.cpp group.cpp，再用 g++ -std=c++20 -c main.cpp -o desk.o 建置預設入口。
+用 g++ -std=c++20 -DGROUP_ONLY -c main.cpp -o bulk.o 建置第二個入口。先執行 g++ desk.o kiosk.o group.o tickets.o -o desk.exe，再執行 g++ bulk.o group.o tickets.o -o bulk.exe。逐一執行兩支程式，看哪一份需要 kiosk.o。
+若只改動 tickets.cpp 裡的單價，其他四個目的檔能保留，但兩個執行檔都要重新連結。若在 Party 內增加欄位，就讓所有使用這份標頭的檔案重新編譯，避免混用不同布局。
+= 售票亭依序印 320、180、430，團體應收 930。單獨執行 bulk.exe 只檢查團體總額。兩個入口都從 tickets.cpp 取得同一個計價函式。
+! ["tickets.cpp","std::min(p.adults,p.kids)","p.kids","全體兒童都打折時，沒有成人的第二筆應收 180 卻會變成 90。兩個入口的獨立測試都會失敗。"]
+--- tickets.hpp
+#pragma once
+struct Party { int adults,kids; };
+int quote(Party p);
+--- tickets.cpp
+#include "tickets.hpp"
+#include <algorithm>
+int quote(Party p){
+    int half=std::min(p.adults,p.kids);
+    return p.adults*100+p.kids*60-half*30;
+}
+--- kiosk.cpp
+#include "tickets.hpp"
+#include <array>
+std::array<int,3> kiosk(){
+    return {quote({2,3}),quote({0,3}),quote({4,1})};
+}
+--- group.cpp
+#include "tickets.hpp"
+#include <array>
+int invoice(){
+    const std::array<Party,3> parties{{{2,3},{0,3},{4,1}}};
+    int sum=0;
+    for (Party p:parties) sum+=quote(p);
+    return sum;
+}
+--- main.cpp
+#include <array>
+#include <iostream>
+std::array<int,3> kiosk();
+int invoice();
+int main(){
+#ifndef GROUP_ONLY
+    auto sales=kiosk();
+    for (int price:sales) std::cout << price << '\n';
+    if (sales!=std::array{320,180,430}){
+        std::cerr << "FAIL desk\n";
+        return 1;
+    }
+#endif
+    std::cout << "group " << invoice() << '\n';
+    if (invoice()!=930){
+        std::cerr << "FAIL group\n";
+        return 1;
+    }
+}

@@ -1,0 +1,40 @@
+C02D|重用輸入緩衝，仍能重印三批舊名牌
+先看 read_area 中的 view。它只記住某段文字的位置和長度，沒有自己的字元儲存空間。呼叫時由外面的 buffer 持有內容，在函式返回前做完切割。
+把「讀取欄位」和「保存歷史」分成兩行。substr 只縮小借用的範圍，emplace_back 則在 vector 裡直接建構一份擁有文字的 string。這裡就是必須複製的邊界。
+load 回到 main 時，字串串流與暫存列都已離開作用域。逐筆印出含長度的結果，區分空白區名和整筆根本沒被收錄。試把第二批改成比第一批長，再檢查第一批是否受影響。
+若想把內層函式改回傳 string_view，先說明上層必須何時把它複製走。不可在銷毀 buffer 後讀取仍指向它的檢視。
+= 檔案的三列會印出 [North]、[]、[South]，長度依序為 5、0、5。另一批中，連續的分隔符與只含分隔符的名稱都要通過。
+! ["main.cpp","line.find('-')","line.rfind('-')","第一列會切到最後一個分隔符而多保存了 -1，這是範圍選錯。程式完全沒有讀取失效的記憶體，測試仍能找到行為上的錯誤。"]
+--- main.cpp
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+std::string_view read_area(std::string_view line) {
+    return line.substr(0, line.find('-'));
+}
+std::vector<std::string> load(const std::string& text) {
+    std::istringstream source(text);
+    std::string buffer;
+    std::vector<std::string> history;
+    while (std::getline(source,buffer)) {
+        auto borrowed = read_area(buffer);
+        history.emplace_back(borrowed);
+        buffer.assign(100,'!');  // 原有文字不可再依賴
+    }
+    return history;
+}
+int main() {
+    using Names = std::vector<std::string>;
+    const Names first = load("North-1-7\n-2\nSouth\n");
+    const Names second = load("Old--A\n-\n");
+    for (const auto& name:first)
+        std::cout << '[' << name << "] " << name.size() << '\n';
+    if (first!=Names{"North","","South"} || second!=Names{"Old",""}) {
+        std::cerr << "FAIL saved labels\n";
+        return 1;
+    }
+    std::cout << "OK 5 labels\n";
+}

@@ -1,6 +1,6 @@
 // Resolve the actual skills of the selected unit. A region includes its full
 // syllabus; targeting its project alone includes only the necessary lessons.
-const PythonPlan=(()=>{
+const CoursePlan=(()=>{
   const U=DATA.coursebook,lands=Trails.lands;
   const ids=Object.keys(U).sort((a,b)=>lands.indexOf(Trails.getLand(U[a].area))-lands.indexOf(Trails.getLand(U[b].area))||U[a].order-U[b].order);
   const hours=[3,5,6,10],pace=()=>state.courseHours||10;
@@ -40,7 +40,7 @@ const PythonPlan=(()=>{
     const unit=U[id],r=Trails.getLand(unit.area);
     const active=done(id)?'完成':state.courses[id]?'進行中':'';
     return `<a class="unit-scheduled" data-scheduled="${id}" href="#learn/${id}">
-      <span class="unit-stamp lv-${unit.level}">${done(id)?ic('check',14):''}${['入門','實作','進階','專題'][unit.level]}</span>
+      <span class="unit-stamp lv-${unit.level}">${done(id)?ic('check',14):''}${DATA.courseLevels[unit.level]}</span>
       <div><small>${id} · ${esc(r.name)}${area&&area!==r.key?' · 跨區先修':''}${active?' · '+active:''}</small>
       <strong>${esc(unit.title)}</strong></div><small>${unit.minutes} 分</small>${ic('right',16)}</a>`
   }
@@ -59,18 +59,18 @@ const PythonPlan=(()=>{
   function page(goal){
     const land=Trails.getLand(U[goal]?.area||goal),name=title(goal);
     const list=route(goal),first=list.find(k=>!done(k))||list[0];
-    const project=land&&'PR'+two(land.index+1);
+    const project=land&&(bluePark?'CR':'PR')+two(land.index+1);
     const isUnit=Object.hasOwn(U,goal);
     const desc=isUnit?U[goal].title+'。先學必要的前置課，最後完成這個目標。':land?
       '本區涵蓋 '+list.filter(k=>U[k].area===goal).length+' 個單元，另帶入 '+list.filter(k=>U[k].area!==goal).length+' 堂跨區先修。已排過的課只會出現一次。':
-      '按先備順序走完 252 堂分級課和 18 個整合專題。也可以只選一個大區，或以專題為終點。';
-    document.title=name+' · Python 學習計畫 · CodeTree';
+      '按先備順序走完 252 堂分級課'+(bluePark?'、84 個方向專題':'')+'和 18 個整合專題。也可以只選一個大區，或以專題為終點。';
+    document.title=name+' · '+DATA.lang+' 學習計畫 · CodeTree';
     return `<section class="unit-book" data-plan="${goal}">
       <nav class="unit-breadcrumb"><a href="#courses">${ic('back',16)}分級課表</a>
         ${land?`<a href="#courses/${land.key}">${esc(land.name)}課表</a>`:''}
         ${rootNote(DATA.courseIndex,'課程筆記')}</nav>
       <header class="unit-hero"><canvas aria-hidden="true" width="198" height="162" data-islet="${land?.index||0}"></canvas>
-        <div><div class="unit-kicker">PYTHON　/　學習計畫</div><h1 class="zh">${esc(name)}</h1>
+        <div><div class="unit-kicker">${DATA.lang.toUpperCase()}　/　學習計畫</div><h1 class="zh">${esc(name)}</h1>
         <p>${esc(desc)}</p></div>
         <a class="unit-resume" href="#learn/${first}"><span>${list.every(done)?'從頭複習':'從這裡繼續'} · ${first}</span><strong>${esc(U[first].title)} ${ic('arrow',17)}</strong></a>
       </header>
@@ -80,9 +80,9 @@ const PythonPlan=(()=>{
         <button class="button primary" data-pin-goal></button>
         <button class="button light" data-plan-export>${ic('download',17)}下載週計畫</button>
       </div>
-      <p class="unit-plan-help">入門 30 分、實作 45 分、進階 75 分、專題 150 分。這是讀課與改寫的建議時段，延伸作品和額外除錯另計。這裡的每週安排只用於 Python 分級課，不會改動原主線設定。</p>
+      <p class="unit-plan-help">入門 30 分、實作 45 分、進階 75 分、${bluePark?'方向專題 90 分、':''}整合專題 150 分。這是讀課與改寫的建議時段，延伸作品和額外除錯另計。這裡的每週安排只用於 ${DATA.lang} 分級課，不會改動原主線設定。</p>
       <div class="unit-plan-nav">${land&&goal!==land.key?`<a href="#path/${land.key}">排本區全部課程</a>`:''}
-        ${land&&goal!==project?`<a href="#path/${project}">只排「${esc(U[project].topic)}」和先修課</a>`:''}
+        ${land&&goal!==project?`<a href="#path/${project}">只排「${esc(bluePark?U[project].title:U[project].topic)}」和先修課</a>`:''}
         <a href="#courses">換個方向</a></div>
       <div id="unit-agenda"></div>
     </section>`
@@ -105,7 +105,7 @@ const PythonPlan=(()=>{
     };
     $('[data-plan-export]').onclick=()=>{
       const chosen=route(goal).filter(id=>!pending.checked||!done(id));
-      const out=['# Python 學習計畫 · '+title(goal),'','[在網頁開啟這條路線]('+DATA.online+href(goal)+')','',
+      const out=['# '+DATA.lang+' 學習計畫 · '+title(goal),'','[在網頁開啟這條路線]('+DATA.online+href(goal)+')','',
         '每週安排 '+pace()+' 小時，'+(pending.checked?'只排未完成的單元':'包含已完成的單元')+'。預估時段不含額外除錯與延伸作品。',''];
       if(!chosen.length)out.push('全部完成。');
       schedule(chosen).forEach((week,i)=>{
@@ -116,7 +116,7 @@ const PythonPlan=(()=>{
         }
         out.push('')
       });
-      download(out.join('\n'),'Python-'+goal+'-plan.md','text/markdown;charset=utf-8')
+      download(out.join('\n'),DATA.lang+'-'+goal+'-plan.md','text/markdown;charset=utf-8')
     };
     draw()
   }

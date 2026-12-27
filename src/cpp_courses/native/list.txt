@@ -1,0 +1,116 @@
+CE46A CE46B CE46C CE46D|用 Qt 6 建一扇可操作、可離線測試的清單視窗
+在 native/list 使用 x64 開發人員 PowerShell、CMake、Ninja、MSVC 與同架構的 Qt 6.8 MSVC 版，需有 Core、Widgets、Test 及 offscreen 平台外掛。範例在 Qt 6.8.3 執行。將 $qt 換成自己的 Qt 安裝根目錄，該目錄下應有 bin、lib 和 plugins。命令僅設定目前工作階段的路徑。
+先讀 Shelf。rowCount 回答目前可見的直接子列數，data 根據資料角色回傳字幕或原始編號。追加資料時以 beginInsertRows 和 endInsertRows 包住真正修改，改文字時只送 dataChanged。通知範圍採含首尾的列號，並且屬於來源模型。
+再讀視窗的設定。用代理篩出含 e 的項目並按字母排序，連到 QListView。雙擊位在畫面第一列的 Apple 時，必須先用 mapToSource 找到原始第三筆，再將該筆加上驚嘆號。這種做法不會把本來的第一筆 Echo 改錯。
+先跑 CTest 的無視窗模式。QAbstractItemModelTester 會檢查基本介面，QSignalSpy 另外數出新增和更新事件，再用 QTest 在離屏視窗送出滑鼠點擊和雙擊，驗收被修改的實際編號。把 mapToSource 的結果換成以可見列號直接索引來源，重建並確認 CTest 報錯。還原後才啟動互動視窗試著雙擊兩列。
+= CTest 通過，直接加 --check 執行時輸出 3 2 42 Apple! Echo 和換行，表示新增三次、顯示兩列、真正改到編號四十二，原始第一筆仍是 Echo。雙擊視窗中的項目會在該列加上一個驚嘆號。以系統關閉按鈕結束。
+--- 命令
+$qt = 'C:\Qt\6.8.3\msvc2022_64'
+$env:Path = "$qt\bin;" + $env:Path
+$env:QT_PLUGIN_PATH = "$qt\plugins"
+cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$qt" -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+ctest --test-dir build --output-on-failure --no-tests=error
+if ($LASTEXITCODE -ne 0) { throw 'Qt test failed' }
+.\build\shelf.exe -platform offscreen --check
+.\build\shelf.exe
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.21)
+project(ShelfDemo LANGUAGES CXX)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Test)
+add_executable(shelf main.cpp)
+target_compile_features(shelf PRIVATE cxx_std_20)
+target_link_libraries(shelf PRIVATE Qt6::Widgets Qt6::Test)
+enable_testing()
+add_test(NAME model COMMAND shelf -platform offscreen --check)
+set_tests_properties(model PROPERTIES TIMEOUT 15)
+--- main.cpp
+#include <QAbstractItemModelTester>
+#include <QAbstractListModel>
+#include <QApplication>
+#include <QListView>
+#include <QSignalSpy>
+#include <QTest>
+#include <QSortFilterProxyModel>
+#include <iostream>
+
+class Shelf : public QAbstractListModel {
+    struct Book { int id; QString title; };
+    QList<Book> rows;
+public:
+    int rowCount(const QModelIndex& parent = {}) const override {
+        return parent.isValid() ? 0 : int(rows.size());
+    }
+    QVariant data(const QModelIndex& idx, int role) const override {
+        if (!idx.isValid() || idx.model()!=this || idx.column()!=0 ||
+            idx.row()<0 || idx.row()>=rowCount()) return {};
+        const Book& book=rows.at(idx.row());
+        if (role==Qt::DisplayRole) return book.title;
+        if (role==Qt::UserRole) return book.id;
+        return {};
+    }
+    void add(int id, const QString& title) {
+        const int n=rowCount();
+        beginInsertRows({},n,n);
+        rows.append(Book{id,title});
+        endInsertRows();
+    }
+    void mark(const QModelIndex& source) {
+        if (!source.isValid() || source.model()!=this ||
+            source.row()<0 || source.row()>=rowCount()) return;
+        rows[source.row()].title += "!";
+        emit dataChanged(source,source,{Qt::DisplayRole});
+    }
+};
+
+int main(int argc, char** argv) {
+    QApplication app(argc,argv);
+    Shelf source;
+    QAbstractItemModelTester tester(&source,
+        QAbstractItemModelTester::FailureReportingMode::Fatal);
+    QSignalSpy adds(&source,&QAbstractItemModel::rowsInserted);
+    QSignalSpy edits(&source,&QAbstractItemModel::dataChanged);
+    QSortFilterProxyModel proxy;
+    proxy.setSourceModel(&source);
+    proxy.setFilterCaseSensitivity(Qt::CaseInsensitive);
+    proxy.setFilterFixedString("e");
+    proxy.sort(0);
+    QListView view;
+    view.setModel(&proxy);
+    view.setWindowTitle("Shelf | Double-click a title");
+    auto mark = [&](const QModelIndex& visible) {
+        const auto original=proxy.mapToSource(visible);
+        source.mark(original);
+    };
+    QObject::connect(&view,&QListView::doubleClicked,&source,mark);
+    source.add(31,"Echo");
+    source.add(27,"Map");
+    source.add(42,"Apple");
+
+    if (app.arguments().contains("--check")) {
+        if (!adds.isValid() || !edits.isValid() ||
+            adds.size()!=3 || proxy.rowCount()!=2) return 1;
+        const auto top=proxy.index(0,0);
+        const int id=top.data(Qt::UserRole).toInt();
+        view.resize(360,240);
+        view.show();
+        app.processEvents();
+        const QPoint where=view.visualRect(top).center();
+        if (view.indexAt(where)!=top) return 4;
+        QTest::mouseClick(view.viewport(),Qt::LeftButton,Qt::NoModifier,where);
+        QTest::mouseDClick(view.viewport(),Qt::LeftButton,Qt::NoModifier,where);
+        app.processEvents();
+        const auto target=source.index(2,0).data().toString();
+        const auto original=source.index(0,0).data().toString();
+        std::cout << adds.size() << ' ' << proxy.rowCount() << ' ' << id << ' '
+                  << target.toStdString() << ' ' << original.toStdString() << '\n';
+        if (id!=42 || target!="Apple!" || original!="Echo" || edits.size()!=1) return 2;
+        if (edits.at(0).at(0).toModelIndex().row()!=2) return 3;
+        return 0;
+    }
+    view.resize(360,240);
+    view.show();
+    return app.exec();
+}

@@ -1,0 +1,80 @@
+/* Inline help sits next to the original program, never the learner's draft. */
+.cpp .syntax-home,.cpp .syntax-ref,.cpp .syntax-origin{display:inline-flex;align-items:center;gap:6px;color:#225787;font:650 14px/1.5 var(--sans)}
+.cpp .syntax-home{margin-left:auto;white-space:nowrap}
+.cpp .syntax-tip{margin:-5px 0 14px;color:#45607b;font-size:15px}
+.cpp .syntax-side{min-width:0;align-self:center}
+.cpp .unit-step .syntax-side>p{padding-bottom:12px}
+.cpp .syntax-side:has(.syntax-panel)>p{padding-bottom:6px}
+.cpp .unit-book .syntax-panel{margin:0 20px 16px;padding:0;min-width:0;border:0}
+.cpp .unit-book .syntax-panel>summary{padding:5px 0;font:650 14px/1.65 var(--sans);width:fit-content}
+.cpp .unit-book .syntax-panel>summary span{display:inline-block;margin-left:5px;border-radius:10px;padding:1px 6px;background:#e7effd;font-size:12px}
+.cpp .unit-book .syntax-panel[open]>summary{padding-bottom:9px}
+.cpp .unit-book .unit-answer .syntax-panel{margin:14px 0}
+.cpp .syntax-keys{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cpp .syntax-keys button{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:#f5f9ff;border:1px solid #c3d5ec;color:#28517d;border-radius:7px;padding:5px 9px;font:600 14px/1.45 var(--u-mono);text-align:left}
+.cpp .syntax-keys button:hover{background:#dbeafc}
+.cpp .syntax-keys button[aria-pressed=true]{color:white;background:#235d9d;border-color:#235d9d}
+.cpp .syntax-note{border-left:3px solid #3a75bd;background:#f1f6ff;color:#1c3957;padding:12px 15px 13px;margin-top:12px;border-radius:1px 9px 9px 1px;font-size:16px;overflow-wrap:anywhere}
+.cpp .syntax-note-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.cpp .syntax-note-title small,.cpp .syntax-group details small{font-size:14px;color:#475e79}
+.cpp .syntax-note code,.cpp .syntax-group code{font:500 .96em/1.55 var(--u-mono);color:#1a4778}
+.cpp .syntax-fragment{background:#fff;border-radius:6px;margin:9px 0;padding:7px 10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.cpp .syntax-ref{margin-top:9px}
+.cpp .unit-src .syntax-line{color:#9dd6ff;background:#1d425d;border-radius:5px;cursor:pointer;font:600 .88em/1.8 var(--u-mono);width:2em;align-self:start;min-height:24px;user-select:none;text-align:center;margin-left:-.26em}
+.cpp .unit-src .syntax-line:hover,.cpp .unit-src.cue-line-on .syntax-line{background:#b7e1ff;color:#112844}
+.cpp .unit-src.cue-line-on{background:#204d5d;box-shadow:-7px 0 0 #204d5d,7px 0 0 #204d5d}
+.cpp .unit-src .syntax-line:focus-visible{outline:2px solid #ffcd70;outline-offset:-2px}
+.cpp .syntax-group{margin:26px 0 32px}
+.cpp .syntax-group h2{font-size:20px;line-height:1.45;margin-bottom:10px}
+.cpp .syntax-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 15px}
+.cpp .syntax-group details{min-width:0;border:1px solid #cbd9eb;background:#fff;padding:0 16px;border-radius:10px;overflow-wrap:anywhere}
+.cpp .syntax-group details[open]{padding-bottom:14px}
+.cpp .syntax-group details:only-child{grid-column:1/-1;max-width:820px}
+.cpp .syntax-group summary{font-size:16px;line-height:1.65;padding:14px 0}
+.cpp .syntax-group summary code{font-weight:700;margin-right:12px}
+.cpp .syntax-group summary span{color:#375574;font-size:15px;font-weight:500}
+.cpp .syntax-group p{font-size:17px}
+.cpp .syntax-group pre{padding:11px 14px;margin:12px 0 0;background:#142b36;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px}
+.cpp .syntax-group pre code{color:#e8f7ff;font-size:15px}
+.cpp .syntax-group .tok-kw{color:#91d3ff}
+.cpp .syntax-group .tok-str{color:#aee4a0}
+.cpp .syntax-group .tok-num{color:#ffbc96}
+.cpp .syntax-group small{display:block;margin-top:10px}
+.cpp .syntax-origin{margin-top:13px}
+.cpp :is(.syntax-origin,.syntax-ref,.syntax-home):hover,.cpp .syntax-panel summary:hover{color:#194872;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:800px){
+  .cpp .syntax-group>div{grid-template-columns:minmax(0,1fr)}
+  .cpp .unit-book .syntax-panel{margin:0 14px 12px}
+  .cpp .unit-book .syntax-panel>summary{padding-block:9px}
+  .cpp .syntax-keys button{min-height:36px}
+  .cpp .syntax-note{padding:11px 12px;font-size:15px}
+}
+@media(max-width:450px){
+  .cpp .syntax-home{font-size:13px;gap:4px}
+  .cpp .syntax-group details{padding-inline:12px}
+  .cpp .syntax-tip{font-size:14px}
+  .cpp .unit-src .syntax-line{min-height:26px;font-size:.95em}
+}
+@media print{
+  .cpp .unit-src .syntax-line,.cpp .unit-src.cue-line-on{background:white;box-shadow:none;color:black}
+  .cpp .syntax-home,.cpp .syntax-tip,.cpp .syntax-panel:not([open]){display:none}
+}
+
+.cpp .syntax-diff{margin-top:12px}
+.cpp .syntax-diff>strong{display:block;font-size:17px}
+.cpp .syntax-diff>small{display:block;margin:4px 0 9px;color:#435e7c;font-size:14px}
+.cpp .syntax-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 17px}
+.cpp .syntax-compare>div{display:flex;flex-direction:column;border-radius:9px;padding:12px 15px;gap:6px}
+.cpp .syntax-compare>div:only-child{grid-column:1/-1}
+.cpp .syntax-compare strong{font-size:14px}
+.cpp .syntax-compare .diff-before{background:#fff1ea;color:#8c4029;border-left:3px solid #d18255}
+.cpp .syntax-compare .diff-after{background:#e7f7ef;color:#17573b;border-left:3px solid #409069}
+.cpp .syntax-compare code{font:14px/1.6 var(--u-mono);color:#193650;white-space:pre-wrap;overflow-wrap:anywhere}
+.cpp .unit-answer .solution-lines .solution-new{border-left:3px solid #6bdfb1;margin-left:-3px;background:#20433d}
+.cpp .unit-answer .solution-lines .cue-line-on{background:#245577;border-color:#ffcc69}
+@media(max-width:780px){
+  .cpp .syntax-compare{grid-template-columns:minmax(0,1fr)}
+}
+@media print{
+  .cpp .unit-answer .solution-lines .unit-src{color:black;background:white}
+}

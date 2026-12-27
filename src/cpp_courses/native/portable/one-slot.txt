@@ -1,0 +1,57 @@
+CE26D|讓單格信箱支援未知長度與可靠結束
+用一個普通 char 存內容，另外用原子狀態表示 Empty、Full、End。不要用某個特殊字元代表結束，否則資料裡一旦出現那個字元就會被截斷。範例會傳送包含零位元組的字串。
+發送者取得 Empty 才改寫內容，以 release 發布 Full。接收者用 acquire 看見 Full 才能讀取，複製完才把 Empty 發回。下一輪寫入之前也要取得這份回執，才能保護沒有用原子型別的內容。
+最後一個字送出後不能立刻發布 End。先取得 Empty，代表最後一筆已被複製。空字串則直接從最初的空格前進到 End。每次變更狀態都通知另一端，等待者會重新讀取並判斷。
+用長度和每個位元組檢查完整性。想加入兩位發送者時，請先想一想兩者是否可能同時看到 Empty。這份單發單收的交接規則無法直接套用到多發送者。
+= 空字串、單字元、內含零位元組的三個字元與二百個連續字元各自往返二十次，共 80 次。內容完全一致，而且不需要額外傳送長度。
+! ["main.cpp","result.push_back(slot);","if (slot!=0) result.push_back(slot);","把內容的零位元組當成空槽會漏掉中間一筆。狀態仍會正常交接，接收長度與原始字串卻不再一致。"]
+--- main.cpp
+#include <atomic>
+#include <iostream>
+#include <string>
+#include <thread>
+
+enum class State {Empty,Full,End};
+std::string transmit(const std::string& input){
+    std::atomic<State> state{State::Empty};
+    char slot=0;
+    std::string result;
+    auto publish=[&](State s){
+        state.store(s,std::memory_order_release);
+        state.notify_one();
+    };
+    auto wait_empty=[&]{
+        while (state.load(std::memory_order_acquire)!=State::Empty)
+            state.wait(State::Full,std::memory_order_acquire);
+    };
+    std::jthread reader([&]{
+        for (;;){
+            state.wait(State::Empty,std::memory_order_acquire);
+            if (state.load(std::memory_order_acquire)==State::End) return;
+            result.push_back(slot);
+            publish(State::Empty);
+        }
+    });
+    for (char c:input){
+        wait_empty();
+        slot=c;
+        publish(State::Full);
+    }
+    wait_empty();
+    publish(State::End);
+    reader.join();
+    return result;
+}
+int main(){
+    std::string long_message;
+    for (int i=0;i<200;++i) long_message+=char('A'+i%26);
+    for (int repeat=0;repeat<20;++repeat){
+        for (auto& data:{std::string{},std::string("A"),std::string("a\0b",3),long_message}){
+            if (transmit(data)!=data){
+                std::cerr << "FAIL size " << data.size() << '\n';
+                return 1;
+            }
+        }
+    }
+    std::cout << "OK 80 transfers\n";
+}

@@ -1,0 +1,76 @@
+CR12|區分候選生成、距離計算和排序時間的近鄰驗收
+用整數特徵建立完全相同的兩份資料。一份每筆包含 x 與 y，另一份拆成兩條欄。查詢中心使用 (0,0)，資料中保留兩個重複原點，明訂距離相同時依原始編號遞增。
+產生候選時只保留橫向距離不超過十二的點。各自用相應的布局讀取特徵。計時包含候選篩選、距離計算與排序三段，並以獨立的完整資料排序驗收有序的編號和平方距離。
+先以一份缺少第一名的候選測試品質閘門。再讓兩種布局交錯出場，每種先暖機一輪，正式量九次。只有所有批次都符合精確前五名，才列出每個階段的最小值、中位數和最大值。
+此查詢的前五筆剛好都在篩選範圍。換查詢後必須重新驗收。三段時間還包含配置和儲存中間結果的成本，不能說是只量到處理器讀取向量的速度。
+= 兩個原點應依序為編號零和一。缺少零號的版本必須被拒絕。正式資料每種布局各有九個合格樣本，程式列出六組奈秒分布，不指定哪種比較快。
+! ["main.cpp","scores.emplace_back(x*x+y*y,i);","scores.emplace_back(x*x+y*y,i+1);","計算出的所有距離都相同，但交付的編號整體多一。完整的有序比對會拒絕這份資料，因此不會印出看似可用的速度報表。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <iostream>
+#include <utility>
+#include <vector>
+
+using Point=std::pair<int,int>;
+using Hits=std::vector<std::pair<int,int>>;
+using Clock=std::chrono::steady_clock;
+using Times=std::array<long long,3>;
+using Runs=std::array<std::vector<long long>,3>;
+long long ns(Clock::time_point a,Clock::time_point b){
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();
+}
+template<class X,class Y>
+std::pair<Hits,Times> evaluate(int size,X getx,Y gety,bool omit){
+    auto t0=Clock::now();
+    std::vector<int> ids;
+    for (int i=omit?1:0;i<size;++i) if (std::abs(getx(i))<=12) ids.push_back(i);
+    auto t1=Clock::now();
+    Hits scores;
+    for (int i:ids){
+        int x=getx(i), y=gety(i);
+        scores.emplace_back(x*x+y*y,i);
+    }
+    auto t2=Clock::now();
+    std::sort(scores.begin(),scores.end());
+    if (scores.size()>5) scores.resize(5);
+    auto t3=Clock::now();
+    return {scores,Times{ns(t0,t1),ns(t1,t2),ns(t2,t3)}};
+}
+int main(){
+    std::vector<Point> rows{{0,0},{0,0},{1,0},{0,1},{-1,0}};
+    for (int i=0;i<8000;++i) rows.emplace_back((17*i)%201-100,(37*i)%199-99);
+    int n=static_cast<int>(rows.size());
+    std::vector<int> xs,ys;
+    Hits expected;
+    for (int i=0;i<n;++i){
+        auto [x,y]=rows[i];xs.push_back(x);ys.push_back(y);
+        expected.emplace_back(x*x+y*y,i);
+    }
+    std::sort(expected.begin(),expected.end());
+    expected.resize(5);
+    auto row_x=[&](int i){return rows[i].first;};
+    auto row_y=[&](int i){return rows[i].second;};
+    auto col_x=[&](int i){return xs[i];};
+    auto col_y=[&](int i){return ys[i];};
+    if (evaluate(n,row_x,row_y,true).first==expected || expected[0].second!=0 || expected[1].second!=1){
+        std::cerr << "FAIL missing neighbor guard\n";return 1;
+    }
+    std::array<Runs,2> report;
+    for (int r=0;r<=9;++r) for (int j=0;j<2;++j){
+        int layout=(r+j)%2;
+        auto [got,times]=layout?evaluate(n,col_x,col_y,false):evaluate(n,row_x,row_y,false);
+        if (got!=expected){
+            std::cerr << "FAIL layout " << layout << " round " << r << '\n';return 1;
+        }
+        if (r) for (int i=0;i<3;++i) report[layout][i].push_back(times[i]);
+    }
+    for (int j=0;j<2;++j) for (int i=0;i<3;++i){
+        auto& times=report[j][i];
+        std::sort(times.begin(),times.end());
+        std::cout << (j?"columns":"rows") << ' ' << i << " ns "
+                  << times.front() << ' ' << times[4] << ' ' << times.back() << '\n';
+    }
+}

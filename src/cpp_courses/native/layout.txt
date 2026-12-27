@@ -1,0 +1,113 @@
+C19A C19B C19C C19D C22A C22B C22C C22D|同一批粒子的兩種布局與九輪量測
+進入 native/layout，用支援 C++20 的 g++ 或 MSVC 編譯為最佳化版本。每顆粒子有八個 32 位元無號整數。兩個布局都保存八欄，查詢只統計第一欄大於等於指定門檻的數量與總和。資料建立不列入查詢時間。
+先看兩個 sum 函式。AoS 從每一個 Particle 取 field[0]。SoA 直接走一條相鄰陣列。兩邊都要讀同樣多個第一欄值。用第三條路徑從資料公式重算標準答案，暖機與正式量測都會檢查兩欄。把第一個函式刻意改成另一欄，確認程式拒絕發布不等價的結果。
+每輪給兩種實作同樣的門檻，交替哪一種先執行。使用 steady_clock 記錄奈秒，再把校驗結果帶到計時區間外。最後報告各自的第五個順序值作為中位數，另保留九輪資料。門檻隨輪次略微改動，請比對同一輪內的成對結果。
+先試 4096 筆，再試 500000 筆。記下編譯器、旗標、輸入大小、系統負載、物件大小、每輪時間和正確性。不要只挑最快一輪，尤其在系統同時進行其他工作時更要重跑。時間受快取、預取、向量化及排程等共同影響，不能單獨歸因於某一個因素。
+隨附 sample.txt 是 Windows x64、GCC 13.2、-O2 的一輪實測。測量期間系統另有編譯工作。直接從九列各取中位數驗算，換一台電腦請重新蒐集，切勿把範例時間當成目標。將查詢邏輯改到讀取八欄後再跑，觀察原本的差距是否仍在。
+= 前兩欄顯示物件大小與資料筆數，九筆依序為輪次、門檻、符合筆數、總和、AoS 奈秒、SoA 奈秒。最後一行為兩個中位數。若任一實作不符合基準會印 mismatch 並回傳 2，小測資可能出現零奈秒。兩種布局的相對速度不列入驗收。
+--- 命令
+g++ -std=c++20 -O2 -Wall -Wextra main.cpp -o layout.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+'4096' | .\layout.exe
+'500000' | .\layout.exe
+# 在 x64 Developer PowerShell 也可另建 MSVC 版本
+# cl.exe /std:c++20 /O2 /EHsc /W4 /utf-8 main.cpp /Fe:layout-ms.exe
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <utility>
+#include <vector>
+
+using Field = std::uint32_t;
+struct Particle { std::array<Field,8> field; };
+using Columns = std::array<std::vector<Field>,8>;
+struct Stats {
+    std::uint64_t count = 0, sum = 0;
+    void add(Field x, Field threshold) {
+        if (x >= threshold) { ++count; sum += x; }
+    }
+    bool operator==(const Stats&) const = default;
+};
+Stats sum_rows(const std::vector<Particle>& rows, Field k) {
+    Stats s;
+    for (const auto& p : rows) s.add(p.field[0],k);
+    return s;
+}
+Stats sum_columns(const Columns& cols, Field k) {
+    Stats s;
+    for (Field x : cols[0]) s.add(x,k);
+    return s;
+}
+template<class F>
+auto measure(F run) {
+    using namespace std::chrono;
+    auto start = steady_clock::now();
+    auto value = run();
+    auto end = steady_clock::now();
+    return std::pair{value,duration_cast<nanoseconds>(end-start).count()};
+}
+
+int main() {
+    int n = 0;
+    if (!(std::cin >> n) || n < 1 || n > 1000000) return 1;
+    std::vector<Particle> rows(n);
+    Columns cols;
+    for (auto& col : cols) col.resize(n);
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < 8; ++j)
+            rows[i].field[j] = cols[j][i] = static_cast<Field>((i*17+j*31)%1009);
+    }
+    std::array<long long,9> a{}, b{};
+    std::cout << "bytes " << sizeof(Particle) << " count " << n << '\n';
+    for (int round = 0; round <= 9; ++round) {
+        Field k = 490u+round;
+        auto one = [&]{ return measure([&]{return sum_rows(rows,k);}); };
+        auto two = [&]{ return measure([&]{return sum_columns(cols,k);}); };
+        auto first = (round%2) ? one() : two();
+        auto second = (round%2) ? two() : one();
+        if (!(round%2)) std::swap(first,second);
+        Stats wanted;
+        for (int i = 0; i < n; ++i) {
+            Field x = static_cast<Field>((i*17)%1009);
+            if (x >= k) { ++wanted.count; wanted.sum += x; }
+        }
+        if (!(first.first == wanted && second.first == wanted)) {
+            std::cerr << "mismatch " << round << '\n';
+            return 2;
+        }
+        if (!round) continue;
+        a[round-1] = first.second;
+        b[round-1] = second.second;
+        std::cout << round << ' ' << k << ' ' << wanted.count << ' ' << wanted.sum
+                  << ' ' << first.second << ' ' << second.second << '\n';
+    }
+    std::sort(a.begin(),a.end());
+    std::sort(b.begin(),b.end());
+    std::cout << "median_ns " << a[4] << ' ' << b[4] << '\n';
+}
+--- sample.txt
+bytes 32 count 4096
+1 491 2103 1576152 3900 2800
+2 492 2099 1574188 3800 2800
+3 493 2095 1572220 3800 2600
+4 494 2090 1569755 3800 2700
+5 495 2086 1567779 3700 2800
+6 496 2082 1565799 3800 2800
+7 497 2078 1563815 3800 2800
+8 498 2074 1561827 3800 2900
+9 499 2070 1559835 3800 2900
+median_ns 3800 2800
+bytes 32 count 500000
+1 491 256686 192386157 611700 329200
+2 492 256190 192142621 590000 315800
+3 493 255694 191898589 573100 327200
+4 494 255198 191654061 577300 313000
+5 495 254703 191409531 564900 338300
+6 496 254208 191164506 618500 316200
+7 497 253712 190918490 603000 328100
+8 498 253216 190671978 605300 318800
+9 499 252720 190424970 584100 335600
+median_ns 590000 327200

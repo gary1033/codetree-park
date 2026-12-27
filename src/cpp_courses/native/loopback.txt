@@ -1,0 +1,103 @@
+CE31A CE31B CE31C CE31D|同一台電腦內的 TCP 長度框傳輸
+在 Windows 的 x64 開發人員 PowerShell 進入 native/loopback。程式只在 127.0.0.1 上用系統選定的臨時埠建立一對連線，不需要啟動外部服務。先看 bind、getsockname、listen、connect、accept 如何讓兩端取得各自的 SOCKET。
+這份小協定用一個 ASCII 數字代表後面有幾個內容位元組，例如 3cat1Z 表示 cat 和 Z。0 表示空消息。為了把網頁與本機的輸入規則對齊，只用無空白的英數字。整行最多 128 位元組。這不是其他協定通用的框格式。
+傳送方故意每次最多送兩個位元組，並以實際回傳量前進。傳完只關閉傳送方向。接收方每次最多讀三個位元組，把資料加入 pending 再反覆拆框。若 recv 回傳零就檢查是否留下半個框。錯誤回傳則保留 Winsock 錯誤碼，兩條路徑分開處理。
+第二個引數可以將單次接收上限改成一、二或三。以三個上限重跑同一份資料，交付的消息和狀態應相同。程式只傳一個極小的測試批次，先連上再接受、先送完再讀。要傳大量資料時需讓收送雙方同時推進，避免緩衝區塞滿。
+= 3cat1Z0 會逐行列出 [cat]、[Z]、[]、OK 3。1A4xy 在 [A] 後得到 SHORT 1。x3a 得到 BAD 0。SHORT 與 BAD 都代表測試器成功辨識輸入問題，作業系統錯誤才會印到標準錯誤並回傳 2。
+--- 命令
+cl.exe /std:c++20 /W4 /EHsc /utf-8 main.cpp /link Ws2_32.lib
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+1..3 | ForEach-Object { .\main.exe 3cat1Z0 $_ }
+.\main.exe 1A4xy 1
+.\main.exe x3a 3
+--- main.cpp
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <winsock2.h>
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+[[noreturn]] void error(const char* where) {
+    const int code = WSAGetLastError();
+    throw std::runtime_error(std::string(where)+" "+std::to_string(code));
+}
+struct Runtime {
+    Runtime() {
+        WSADATA w{};
+        int result = WSAStartup(MAKEWORD(2,2),&w);
+        if (result) throw std::runtime_error("WSAStartup "+std::to_string(result));
+    }
+    ~Runtime() { WSACleanup(); }
+    Runtime(const Runtime&) = delete;
+    Runtime& operator=(const Runtime&) = delete;
+};
+struct Endpoint {
+    SOCKET s;
+    explicit Endpoint(SOCKET x = socket(AF_INET,SOCK_STREAM,IPPROTO_TCP)) : s(x) {
+        if (s == INVALID_SOCKET) error("socket or accept");
+    }
+    Endpoint(const Endpoint&) = delete;
+    Endpoint& operator=(const Endpoint&) = delete;
+    ~Endpoint() { closesocket(s); }
+    void timeout(int which) const {
+        DWORD ms = 5000;
+        if (setsockopt(s,SOL_SOCKET,which,reinterpret_cast<const char*>(&ms),sizeof ms))
+            error("timeout");
+    }
+};
+
+int main(int argc,char** argv) try {
+    if (argc != 3) return 1;
+    std::string payload = argv[1], width = argv[2];
+    if (payload.empty() || payload.size() > 128 || width.size() != 1 ||
+        width[0] < '1' || width[0] > '3') return 1;
+    Runtime runtime;
+    Endpoint listener, writer;
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    auto ptr = reinterpret_cast<sockaddr*>(&address);
+    int len = sizeof address;
+    if (bind(listener.s,ptr,len)) error("bind");
+    if (getsockname(listener.s,ptr,&len)) error("getsockname");
+    if (listen(listener.s,1)) error("listen");
+    if (connect(writer.s,ptr,len)) error("connect");
+    Endpoint reader(accept(listener.s,nullptr,nullptr));
+    reader.timeout(SO_RCVTIMEO);
+    writer.timeout(SO_SNDTIMEO);
+    for (std::size_t i = 0; i < payload.size();) {
+        int n = static_cast<int>(std::min<std::size_t>(2,payload.size()-i));
+        int written = send(writer.s,payload.data()+i,n,0);
+        if (written == SOCKET_ERROR) error("send");
+        if (!written) throw std::runtime_error("send made no progress");
+        i += written;
+    }
+    if (shutdown(writer.s,SD_SEND)) error("shutdown");
+    std::string pending;
+    int count = 0;
+    char block[3];
+    for (;;) {
+        int n = recv(reader.s,block,width[0]-'0',0);
+        if (n == SOCKET_ERROR) error("recv");
+        if (!n) break;
+        pending.append(block,n);
+        while (!pending.empty()) {
+            char head = pending.front();
+            if (head < '0' || head > '9') {
+                std::cout << "BAD " << count << '\n';
+                return 0;
+            }
+            std::size_t size = head-'0';
+            if (pending.size() < 1+size) break;
+            std::cout << '[' << pending.substr(1,size) << "]\n";
+            ++count;
+            pending.erase(0,1+size);
+        }
+    }
+    std::cout << (pending.empty() ? "OK " : "SHORT ") << count << '\n';
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 2;
+}

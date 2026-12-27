@@ -105,13 +105,13 @@ const Classroom=(()=>{
       '<div class="title-copy"><a class="lesson-place" href="'+localMap(c)+'">'+esc(intro)+' '+ic('right',15)+'</a><span>'+c+' · '+(record?'選修':'主線')+' · 含實作 '+T.hours(c)+' 小時</span>'+
       '<h1 class="zh">'+esc(t.title)+'</h1></div>'+nextLink(c)+'</div>'+
       '<div class="learn-nav" role="group" aria-label="本課導覽">'+jump('foundation','book',g?'觀念精讀':'觀念')+(g?jump('segments','list','逐段讀碼'):'')+jump('experiment','code','程式推演')+'<button class="go-editor" data-go-run>'+ic('edit',16)+'編輯執行</button>'+(g?jump('repair','edit','除錯練習'):'')+jump('transfer','target','換題想想')+jump('watch','play','案例與影音')+jump(g?'project-steps':'assignment','flag','實作任務')+'</div>'+
-      (bluePark?'':Courses.rungs(c,true))+
+      Courses.rungs(c,true)+
       '<section id="foundation" class="foundation"><div><h2>'+esc(s.name)+'</h2><p>'+esc(s.explain)+'</p>'+(g?'<div class="read-goal"><b>本課目標</b>'+esc(g.goal)+'</div>':'')+
       '<details class="theory"><summary>'+ic('books',16)+'補充觀念</summary><p>'+esc(concept)+'</p></details></div>'+
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
       (direct.length?'<div class="class-prereqs">'+direct.map(k=>'<a href="'+T.href(k)+'">'+(T.known(k)?ic('check',13):'')+k+' '+esc(T.label(k))+'</a>').join('')+'</div>':'')+
       (related.oneOf.length?'<small>分支作品擇一即可，可在先備圖改選。</small>':'')+'</aside></section>'+
-      (g?Intensive.reading(s,c)+PythonReplay.render(s,c):'')+
+      (g?Intensive.reading(s,c)+LessonReplay.render(s,c):'')+
       '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs(g)+'<div class="walk-options">'+
       '<strong>'+esc(s.knob)+'</strong><div class="lab-variants" role="group" aria-label="'+esc(s.knob)+'">'+
       s.inputs.map((v,i)=>'<button class="lab-option" data-variant="'+i+'"><span>'+esc(v)+'</span><i></i></button>').join('')+'</div></div>'+

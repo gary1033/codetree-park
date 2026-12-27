@@ -1,0 +1,78 @@
+CE16D|以窮舉核對任意站點的最小施工網
+四站範例先把前三站接成一個三角形。照造價由小到大看邊，每次只收連接不同集合的邊。按大小合併時小樹掛在大樹下，查詢代表時順便讓經過的節點直接指向根。
+把站數與候選邊改為參數。連通的 n 個站最多需要 n 減一條沒有成環的邊。排序後貪心選出的條數不足，就回傳沒有解。有效站號從零到 n 減一，這個版本的輸入由程式內部準備。
+慢速版本只對小圖執行。選定 n 減一條邊後不使用並查集，從零號站反覆擴展可達範圍，直到不再有新站。全部可到達才有資格競爭最低造價。這樣能分開檢查成本與連通性。
+最後列舉四站六條可能道路的全部 64 種存在組合。換一組權重再比一次，留意無邊圖和有環卻留下一站的圖。不要在大圖上呼叫位元枚舉版本。
+= 四站小圖驗收兩輪共 128 次。另驗單站成本零和五站鏈的總費用十。第一個三角形中應拒絕第三條成環的邊，最後以成本 11 接好四站。
+! ["main.cpp","if (used!=n-1) return {};","if (used>n-1) return {};","沒有道路的四站圖會被當作成本零的合法網路。標準答案應該是無解，第一個存在組合就能找出問題。"]
+--- main.cpp
+#include <algorithm>
+#include <bit>
+#include <iostream>
+#include <numeric>
+#include <optional>
+#include <vector>
+struct Edge {int a,b,w;};
+using Edges=std::vector<Edge>;
+using Cost=std::optional<int>;
+struct Sets {
+    std::vector<int> parent,size;
+    explicit Sets(int n):parent(n),size(n,1){std::iota(parent.begin(),parent.end(),0);}
+    int root(int v){return parent[v]==v?v:parent[v]=root(parent[v]);}
+    bool join(int a,int b){
+        a=root(a);b=root(b);
+        if (a==b) return false;
+        if (size[a]<size[b]) std::swap(a,b);
+        parent[b]=a;
+        size[a]+=size[b];
+        return true;
+    }
+};
+Cost solve(int n,Edges edges,bool trace=false){
+    std::sort(edges.begin(),edges.end(),[](Edge a,Edge b){return a.w<b.w;});
+    int total=0,used=0;
+    Sets s(n);
+    for (Edge e:edges){
+        bool keep=s.join(e.a,e.b);
+        if (trace) std::cout << e.a << '-' << e.b << (keep?" join":" cycle") << '\n';
+        if (keep){total+=e.w;++used;}
+    }
+    if (used!=n-1) return {};
+    return total;
+}
+// 僅給 1 到 5 站、至多 6 條邊的驗收資料。
+Cost brute(int n,const Edges& edges){
+    Cost best;
+    for (unsigned m=0;m<(1u<<edges.size());++m){
+        if (std::popcount(m)!=n-1) continue;
+        unsigned reached=1;
+        int price=0;
+        for (int round=0;round<n;++round)
+            for (std::size_t i=0;i<edges.size();++i) if (m&(1u<<i)){
+                auto e=edges[i];
+                if (!round) price+=e.w;
+                unsigned both=(1u<<e.a)|(1u<<e.b);
+                if (both&reached) reached|=both;
+            }
+        if (std::popcount(reached)==n && (!best || price<*best)) best=price;
+    }
+    return best;
+}
+int main(){
+    Edges all{{0,1,1},{1,2,2},{0,2,3},{2,3,8},{1,3,9},{0,3,10}};
+    bool ok=solve(4,all,true)==11 && solve(1,{})==0 &&
+        solve(5,{{0,1,1},{1,2,2},{2,3,3},{3,4,4}})==10;
+    for (int pass=0;pass<2;++pass){
+        for (unsigned mask=0;mask<64;++mask){
+            Edges set;
+            for (unsigned i=0;i<6;++i) if (mask&(1u<<i)) set.push_back(all[i]);
+            if (solve(4,set)!=brute(4,set)){
+                std::cerr << "FAIL pass " << pass << " mask " << mask << '\n';
+                return 1;
+            }
+        }
+        for (auto& e:all) e.w=1+(e.w*7)%5;
+    }
+    if (!ok){std::cerr << "FAIL fixed examples\n"; return 1;}
+    std::cout << "OK 128 graphs\n";
+}

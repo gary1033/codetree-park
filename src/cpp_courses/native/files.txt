@@ -1,0 +1,57 @@
+CE21A CE21B CE21C CE21D|從隨附的巢狀資料夾製作實際檔案索引
+在 native/files 編譯 index.cpp。程式只讀取隨附 samples 目錄，預設略過符號連結，只統計一般檔案且後綴為小寫 .txt 的項目。每個名稱都相對於 samples，兩個目錄裡都叫 note.txt 的檔案仍是兩筆。
+檔案大小使用位元組。範例採 UTF-8 無 BOM 與 LF，所以寫著 AB 的檔案另外還有一個換行位元組。若編輯器將它改成 CRLF 或加入 BOM，大小自然會變。用 PowerShell 的 Length 欄核對，不要只靠可見字元計算。
+命令列的 missing 參數只切換到預先設計的不存在資料夾，檢查診斷和結束碼。程式會將這類問題和「走訪成功但沒有符合資料」分開。實際系統若資料夾會同時改變，一次列舉與隨後查大小未必構成同一個時間點的快照。
+= 首先列出 a/note.txt 3 與 b/note.txt 4，最後為 TOTAL 2 7。不存在的測試目錄顯示 OPEN 並返回 2，原本的樣本不會被修改。
+--- 命令
+g++ -std=c++20 -Wall -Wextra index.cpp -o index.exe
+.\index.exe
+Get-ChildItem -LiteralPath .\samples -Recurse -File | Select-Object FullName,Length
+.\index.exe missing
+$LASTEXITCODE
+--- index.cpp
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+namespace fs = std::filesystem;
+int main(int argc, char** argv) {
+    const fs::path root = argc == 2 && std::string(argv[1]) == "missing"
+                        ? "missing-sample-directory" : "samples";
+    std::error_code ec;
+    fs::recursive_directory_iterator it(root,ec), end;
+    if (ec) { std::cerr << "OPEN\n"; return 2; }
+    std::vector<std::pair<std::string,std::uintmax_t>> rows;
+    std::uintmax_t total = 0;
+    while (it != end) {
+        const auto file = it->path();
+        const auto type = it->symlink_status(ec);
+        if (ec) { std::cerr << "STATUS " << file << '\n'; return 3; }
+        if (fs::is_regular_file(type) && file.extension() == ".txt") {
+            auto size = fs::file_size(file,ec);
+            if (ec || size > std::numeric_limits<std::uintmax_t>::max()-total) {
+                std::cerr << "SIZE " << file << '\n';
+                return 4;
+            }
+            total += size;
+            rows.emplace_back(file.lexically_relative(root).generic_string(),size);
+        }
+        it.increment(ec);
+        if (ec) { std::cerr << "WALK\n"; return 5; }
+    }
+    std::sort(rows.begin(),rows.end());
+    for (const auto& [path,bytes] : rows) std::cout << path << ' ' << bytes << '\n';
+    std::cout << "TOTAL " << rows.size() << ' ' << total << '\n';
+}
+--- samples/a/note.txt
+AB
+--- samples/b/note.txt
+XYZ
+--- samples/extra.md
+This entry is ignored by the text index.

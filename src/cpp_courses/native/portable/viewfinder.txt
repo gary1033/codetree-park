@@ -1,0 +1,56 @@
+CE41D|把不同深度的地標畫進十六乘十的取景器
+相機在水平方向移動，畫面中心採 (8,5)，每個地標的深度各自為正。世界橫座標先減相機位置，乘四後除以深度。垂直方向因畫面往下增加，改從五減去高度差的投影。整數除法沿用課內向零截斷的規則。
+每個畫素除了字元，還有一個目前最近的深度。先拒絕背後與範圍外的點，再用投影索引查這一格。只有比較近才覆寫。同深度則保留先登記者。
+以左上為原點，欄與列從零起算。當相機位置為零，遠點 F 和近點 N 都投影到欄 12、列 5。相機移到一後，近點移動兩個畫素，遠點只移動一個。這就是移動相機時不同深度的相對位移。
+核對左、右、上、下四個邊界，另放一個零深度點。再把 F 和 N 的輸入次序對調，兩張圖應該都保持不變。相同深度的規則則需要另訂編號才會與順序無關。
+= 第一張圖的中央列只有 L 和 N，右端 R 和下方 B 必須被裁掉。相機右移一步，L 離開左界，R 進到欄 15，N 與 F 分別落在欄 10 和 11。兩次交換遠近點的輸入次序都不改變結果。
+! ["main.cpp","if (p.z<depth[id])","if (p.z>0)","讓所有正深度點直接覆寫後，畫最後一筆的結果會受輸入順序支配。原順序可能看起來正常，反轉才會看到遠點蓋掉近點。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+struct Point {int x,y,z;char name;};
+using Picture=std::array<std::string,10>;
+Picture draw(const std::vector<Point>& points,int camera){
+    Picture rows;
+    rows.fill(std::string(16,'.'));
+    std::array<int,160> depth;
+    depth.fill(std::numeric_limits<int>::max());
+    for (auto p:points){
+        if (p.z<=0) continue;
+        int u=8+4*(p.x-camera)/p.z;
+        int v=5-4*(p.y-5)/p.z;
+        if (u<0 || u>=16 || v<0 || v>=10) continue;
+        int id=v*16+u;
+        if (p.z<depth[id]){
+            rows[v][u]=p.name;
+            depth[id]=p.z;
+        }
+    }
+    return rows;
+}
+int main(){
+    std::vector<Point> points{{4,5,4,'F'},{2,5,2,'N'},{-8,5,4,'L'},
+                              {8,5,4,'R'},{0,10,4,'T'},{0,0,4,'B'},{0,5,0,'Z'}};
+    auto a=draw(points,0),b=draw(points,1);
+    for (const auto& image:{a,b}){
+        for (auto& row:image) std::cout << row << '\n';
+        std::cout << '\n';
+    }
+    std::swap(points[0],points[1]);
+    Picture first,second;
+    first.fill("................");
+    second.fill("................");
+    first[0]="........T.......";
+    first[5]="L...........N...";
+    second[0]=".......T........";
+    second[5]="..........NF...R";
+    if (a!=first || b!=second ||
+        draw(points,0)!=a || draw(points,1)!=b){
+        std::cerr << "FAIL projection or occlusion\n";
+        return 1;
+    }
+}

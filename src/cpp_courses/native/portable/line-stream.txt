@@ -1,0 +1,72 @@
+C24D|讓同一條視窗核心讀取多行檔案，拆開檔案與計算時間
+打開 events.txt。每行是一個非空批次，分行不代表清空。只有 R 才能重置。寬度為二時，第一行的二要和下一行的三構成一窗。每個檔案開頭都使用新的核心，不能讓前一次量測的歷史混入。
+先驗輸出。空行、無效字元與讀取失敗都不回傳已完成的部分清單。以三份內建字串分別測試空行、非法尾端和重置，另核對檔案的四個正確視窗。
+分兩種環境量五輪。每輪各將同一份檔案重播一百次，第一種重新開檔並解析，第二種用已在記憶體裡的內容建立串流。兩者都包含容器配置與驗收，不是純粹的算術核心耗時。輸出每輪奈秒數。
+保留編譯命令與每輪數值，再試 -O2。兩條路徑的差包含開檔與串流實作差異，作業系統也會快取資料。請另用較大的資料做相同對照，不要把相減的時間直接當成硬碟延遲。
+= 檔案的完整結果是 3、5、7、5，R 後用五與零形成最後一窗。兩個無效批次都要被拒絕。計時表共五行，每種來源各通過五百次驗收。
+! ["main.cpp","seen=true;","seen=true; head=count=sum=0;","每讀一行就清空會讓第一批末尾的二無法接到第二批開頭的三。即使每一行單獨讀起來正常，整份輸出仍會少掉跨行窗口。"]
+--- events.txt
+12
+34R5
+0
+--- main.cpp
+#include <array>
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using Values=std::vector<int>;
+std::optional<Values> process(std::istream& input){
+    std::array<int,2> ring{};
+    int head=0,count=0,sum=0;
+    Values result;
+    bool seen=false;
+    for (std::string line;std::getline(input,line);){
+        if (!line.empty() && line.back()=='\r') line.pop_back();
+        if (line.empty()) return {};
+        seen=true;
+        for (char c:line){
+            if (c=='R'){head=count=sum=0;continue;}
+            if (c<'0' || c>'9') return {};
+            if (count==2) sum-=ring[head];
+            else ++count;
+            ring[head]=c-'0';
+            sum+=ring[head];
+            head=(head+1)%2;
+            if (count==2) result.push_back(sum);
+        }
+    }
+    if (!seen || input.bad() || !input.eof()) return {};
+    return result;
+}
+int main(){
+    std::ifstream file("events.txt");
+    if (!file){std::cerr << "FAIL missing events.txt\n";return 1;}
+    std::string text{std::istreambuf_iterator<char>(file),{}};
+    std::istringstream blank("12\n\n3"),bad("12\n3x"),reset("1R\n23");
+    if (process(blank) || process(bad) || process(reset)!=Values{5}){
+        std::cerr << "FAIL input or reset\n";
+        return 1;
+    }
+    const Values expected{3,5,7,5};
+    using Clock=std::chrono::steady_clock;
+    for (int round=1;round<=5;++round){
+        auto measure=[&](auto open){
+            auto begin=Clock::now();
+            for (int i=0;i<100;++i){
+                auto source=open();
+                if (process(source)!=expected) return -1LL;
+            }
+            return static_cast<long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count());
+        };
+        auto disk=measure([]{return std::ifstream("events.txt");});
+        auto ram=measure([&]{return std::istringstream(text);});
+        if (disk<0 || ram<0){std::cerr << "FAIL stream output\n";return 1;}
+        std::cout << round << " file ns " << disk << " memory ns " << ram << '\n';
+    }
+}

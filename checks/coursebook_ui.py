@@ -195,7 +195,7 @@ def plan_and_walks(p, errors, local):
     bad = p.evaluate("""()=>{
       const problems=[],u=DATA.coursebook;
       for(const id of [...Object.keys(u),...Trails.lands.map(e=>e.key),'all']){
-        const path=PythonPlan.route(id), required=new Set();
+        const path=CoursePlan.route(id), required=new Set();
         if (Object.hasOwn(u,id))required.add(id);
         else for(const k in u)if(id==='all'||u[k].area===id)required.add(k);
         for(const k of required)for(const prior of u[k].prior)required.add(prior);
@@ -266,7 +266,7 @@ def plan_and_walks(p, errors, local):
     L(".unit-continue").wait_for()
     assert L(".unit-continue").get_attribute("href")=="#learn/PR06"
     assert "1 / 19" in L("[data-land='0'] .land-sub").inner_text()
-    p.evaluate("state.courses=Object.fromEntries(PythonPlan.route('basics').map(id=>[id,3]));save()")
+    p.evaluate("state.courses=Object.fromEntries(CoursePlan.route('basics').map(id=>[id,3]));save()")
     p.reload()
     L(".clear-land[data-land='0']").wait_for()
     assert not errors, errors
@@ -303,19 +303,45 @@ def walk_cases(p, key):
     assert not result,result
 
 
-def execute_all(p, errors, local, only):
+def exercise_project(p, key, original):
+    L = p.locator
+    assert '7 / 7' in L('.run-status').inner_text()
+    assert L('[data-result-case][data-same=true]').count() == 7
+    assert L('#program-stdin').input_value() == original
+    assert p.evaluate("""key=>{
+        const u=DATA.coursebook[key], els=[...document.querySelectorAll('[data-result-case]')];
+        const samples=u.inputs.map((stdin,i)=>({title:'課堂測資 '+(i+1),stdin,stdout:u.answers[i],why:u.why}));
+        return [...samples,{title:'加測',...u.extra},...u.scenarios].every((row,i)=>{
+            els[i].click();
+            const why=document.querySelector('.unit-extra-why');
+            return els[i].getAttribute('aria-pressed')==='true'
+              && document.querySelector('.suite-input pre').textContent===row.stdin
+              && document.querySelector('.suite-input b').textContent.includes(row.title)
+              && document.querySelector('.reference-out pre').textContent===row.stdout
+              && document.querySelector('#program-stdout').textContent.trimEnd()===row.stdout
+              && !why.hidden && why.textContent===row.why.split(String.fromCharCode(96)).join('');
+        });
+    }""", key), key
+
+
+def execute_all(p, errors, local, only, *, cpp=False, keys=None):
     L = p.locator
     L('.cm-content').wait_for()
-    by_region = p.evaluate("""Trails.lands.map((d,i)=>[...d.codes.flatMap(c=>['A','B','C'].map(s=>c+s)),
-      'PR'+two(i+1)].filter(id=>Object.hasOwn(DATA.coursebook,id)))""")
+    by_region = p.evaluate("""Trails.lands.map((d,i)=>[...d.codes.flatMap(c=>[...(bluePark?'ABCD':'ABC')].map(s=>c+s)),
+      (bluePark?'CR':'PR')+two(i+1)].filter(id=>Object.hasOwn(DATA.coursebook,id)))""")
     if not local:
-        assert len(set(sum(by_region, []))) == 270
+        assert len(set(sum(by_region, []))) == (354 if cpp else 270)
+    if keys:
+        assert set(keys) <= set(sum(by_region, []))
+        by_region = [[k for k in group if k in keys] for group in by_region]
     completed = 0
     problems = []
     for number, ids in enumerate(by_region, 1):
         if (only and number not in only) or not ids:
             continue
         for key in ids:
+            if cpp:
+                print('C++',key,flush=True)
             p.evaluate("key=>location.hash=('#learn/'+key+'/run')", key)
             p.wait_for_selector(f'[data-current-unit="{key}"] .cm-content')
             assert L('[data-current-unit] .unit-step').count() >= 2, key
@@ -326,7 +352,7 @@ def execute_all(p, errors, local, only):
                 if is_task:
                     L('[data-mode-unit=task]').click()
                     p.wait_for_selector('.unit-answer')
-                    assert '# TODO' in p.evaluate("id=>DATA.coursebook[id].stub", key)
+                    assert ('// TODO' if cpp else '# TODO') in p.evaluate("id=>DATA.coursebook[id].stub", key)
                     solution = p.evaluate("id=>DATA.coursebook[id].solution", key)
                     L('.cm-content').focus()
                     p.keyboard.press('Control+a')
@@ -361,6 +387,18 @@ def execute_all(p, errors, local, only):
                         &&document.querySelector('.unit-extra-why').textContent===entry.why.split(String.fromCharCode(96)).join('')
                     }""",key), key
                     completed += 1
+                    project = cpp and (key.endswith('D') or key.startswith('CR'))
+                    assert L('[data-lab=suite]').count() == int(project)
+                    if project:
+                        result = start(p, 'suite')
+                        if result != 'ok':
+                            item = (key,'suite',L('.run-status').inner_text(),L('.result-area').inner_text()[:480])
+                            print(item, flush=True)
+                            problems.append(item)
+                            continue
+                        exercise_project(p, key, custom)
+                        assert p.evaluate("key=>state.courses[key]===2&&!state.builds?.[key]",key)
+                        completed += 7
             correct = p.evaluate("key=>DATA.coursebook[key].quiz.correct", key)
             L(f'[data-choice-unit="{correct}"]').click()
             if not any(item[0] == key for item in problems):
@@ -368,9 +406,10 @@ def execute_all(p, errors, local, only):
         print(f"Area {number:02}: {len(ids)} units, {completed} cumulative matches, {len(problems)} bad batches",flush=True)
     assert not errors and not problems, (errors,problems)
     assert p.evaluate("!state.masks.some(Boolean) && !Object.keys(state.study).length")
-    if not only and not local:
-        assert completed == 1890
-        assert p.evaluate("Object.values(state.courses).filter(v=>v===3).length") == 270
+    if not keys and not only and not local:
+        count = 354 if cpp else 270
+        assert completed == 7 * (count + (102 if cpp else 0))
+        assert p.evaluate("Object.values(state.courses).filter(v=>v===3).length") == count
     p.context.close()
 
 

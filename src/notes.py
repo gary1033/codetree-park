@@ -291,8 +291,7 @@ def portal(data):
 def artifacts(tracks):
     from discovery_notes import write_atlas
     from trail_notes import addenda
-    from coursebook import INDEX
-    from course_notes import course_files
+    from course_notes import BOOKS, course_files
     from classroom import attach_lessons
     for track in tracks.values():
         if 'lessons' not in track:
@@ -303,27 +302,46 @@ def artifacts(tracks):
         files[d['names']['canvas']]=json.dumps(graph(d),ensure_ascii=False,indent=2)+'\n'
         files.update(write_atlas(d))
     files.update(addenda(tracks))
-    py=tracks['python']
-    files.update(course_files(py))
-    graded=wiki(INDEX,'Python 分級課表')+'　·　'+web(py,'網頁分級課程','courses')
-    for name in (PORTAL,py['names']['home']):
-        path=name+'.md'
-        files[path]=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+graded+'　·　252 堂課與 18 個專題',files[path],count=1)
+    for key in ('cpp', 'python'):
+        track=tracks[key]
+        files.update(course_files(track))
+        graded=wiki(BOOKS[key].INDEX,track['lang']+' 分級課表')+'　·　'+web(track,'網頁分級課程','courses')
+        projects=sum(bool(u['milestones']) for u in track['coursebook'].values())
+        graded+=f'　·　252 堂課與 {projects} 個專題'
+        for name in (PORTAL,track['names']['home']):
+            path=name+'.md'
+            files[path]=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+graded,files[path],count=1)
     verify(files,tracks)
     return files
 
 def verify(files,tracks):
     from trail_notes import DIRECTORY
-    from coursebook import FOLDER, INDEX, note_name
-    assert len(files)==521 and sum(name.endswith('.md') for name in files)==513
-    assert len([k for k in files if k.startswith(FOLDER+'/')])==289 and INDEX+'.md' in files
-    for uid, u in tracks['python']['coursebook'].items():
-        text=files[note_name(u)+'.md']
-        assert all(v in text for v in (u['title'],u['task'],u['lead'],u['code'].rstrip(),'#learn/'+uid+'/task)')),uid
-        assert all(s in text for s in [u['worked']['question'], *u['worked']['steps'], '#learn/'+uid+'/predict)']),uid
-        assert u['term']['text'] in text and u['extra']['why'] in text,uid
-        assert all(url in text for _,url in u['term']['readings']),uid
-        assert all(wiki(note_name(tracks['python']['coursebook'][k])).split('|')[0]+'|' in text for k in u['prior']),uid
+    from course_notes import BOOKS
+    assert len(files)==895 and sum(name.endswith('.md') for name in files)==887
+    for key, count in (('python',289),('cpp',374)):
+        book = tracks[key]['coursebook']
+        syllabus = BOOKS[key]
+        assert sum(k.startswith(syllabus.FOLDER+'/') for k in files)==count and syllabus.INDEX+'.md' in files
+        for uid, u in book.items():
+            text=files[syllabus.note_name(u)+'.md']
+            assert all(v in text for v in (u['title'],u['task'],u['lead'],u['code'].rstrip(),'#learn/'+uid+'/task)')),uid
+            assert all(s in text for s in [u['worked']['question'], *u['worked']['steps'], '#learn/'+uid+'/predict)']),uid
+            assert u['term']['text'] in text and u['extra']['why'] in text,uid
+            assert all(url.replace('(', '%28').replace(')', '%29') in text for _,url in u['term']['readings']),uid
+            assert all(wiki(syllabus.note_name(book[k])).split('|')[0]+'|' in text for k in u['prior']),uid
+            assert all('- [ ] '+line in text for line in u['milestones']),uid
+            if key == 'cpp':
+                assert '查這堂用到的 C++ 語法' in text
+                assert ('解法新增的語法' in text) == bool(u['answerSyntax'])
+                for n, word in u['syntax']+u['answerSyntax']:
+                    hint = tracks[key]['cppSyntax'][word]
+                    assert '第 '+str(n)+' 行　`'+hint['label']+'`' in text, (uid,n,word)
+                    assert hint['text'] in files[syllabus.SYNTAX+'.md']
+            if 'workshop' in u:
+                w=tracks[key]['workshops'][u['workshop']]
+                assert w['title'] in text and '#learn/'+uid+'/native)' in text
+                if uid==w['entry']:
+                    assert w['expected'] in text and all(s in text for s in w['steps']),uid
     for D in tracks.values():
       assert all(r['url'] in files[D['names']['resNote']+'.md'] for r in D['res'].values())
       for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas'],D['names']['regionCanvas']]:
@@ -362,7 +380,7 @@ def verify(files,tracks):
     for name,raw in files.items():
         path=(DEST/name).resolve()
         assert path.is_relative_to(DEST.resolve())
-        doc=re.sub(r'(?ms)^(?:> )?~~~(?:python|text)\n.*?^(?:> )?~~~$', '',raw)
+        doc=re.sub(r'(?ms)^(?:> )?~~~(?:python|cpp|text|powershell)\n.*?^(?:> )?~~~$', '',raw)
         doc=re.sub(r'`[^`]*`','',doc)
         for value in re.findall(r'\[\[([^\]]+)\]\]',doc):
             key,_,heading=value.partition('|')[0].partition('#')

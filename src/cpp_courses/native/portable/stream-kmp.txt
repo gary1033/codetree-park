@@ -1,0 +1,64 @@
+CE20D|把文字切成任何數量的片段，核對所有重疊命中
+先找 aaaa 中的 aa。三個起點為 0、1、2。命中後若把已匹配長度歸零，剛才的第二個 a 就不能再作為下一次匹配的第一個字母。
+建構物件時計算前綴表，要求關鍵字非空。每次 feed 只收一段字串檢視，物件自己持有關鍵字與狀態。空段不會重設進度，找不到時沿前綴表回退，不需要把已經讀過的輸入再送一次。
+長度 n 的非空輸入有 n 減一個切割位置。用位元遮罩決定每處切或不切，在相鄰段之間再餵空字串。用完整字串的 find 逐次從上次起點加一的位置尋找，保留重疊答案。
+加一組字串只有關鍵字一半長的測試。再想想要從持續寫入的文字檔只回報新命中時，如何避免 answers 一直增加。
+= aaaa 搜 aa 共跑八種切法，abababa 搜 aba 共六十四種，abcde 搜 xyz 共十六種。每種切法的整份索引清單都和直接搜尋一致。
+! ["main.cpp","matched=prefix.back();","matched=0;","第一次命中後清空所有狀態，aaaa 只能找到 0 和 2。即使一次把資料全部送入，仍然會漏掉中間的 1。"]
+--- main.cpp
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+using Indices=std::vector<std::size_t>;
+struct Matcher {
+    std::string word;
+    Indices prefix,answers;
+    std::size_t matched=0,seen=0;
+    explicit Matcher(std::string text):word(std::move(text)),prefix(word.size()){
+        if (word.empty()) throw std::invalid_argument("empty pattern");
+        for (std::size_t i=1,j=0;i<word.size();++i){
+            while (j && word[i]!=word[j]) j=prefix[j-1];
+            if (word[i]==word[j]) ++j;
+            prefix[i]=j;
+        }
+    }
+    void feed(std::string_view part){
+        for (char c:part){
+            while (matched && c!=word[matched]) matched=prefix[matched-1];
+            if (c==word[matched]) ++matched;
+            ++seen;
+            if (matched==word.size()){
+                answers.push_back(seen-matched);
+                matched=prefix.back();
+            }
+        }
+    }
+};
+bool test(std::string_view text,const std::string& word){
+    Indices wanted;
+    for (auto p=text.find(word);p!=text.npos;p=text.find(word,p+1)) wanted.push_back(p);
+    unsigned cases=1u<<(text.size()-1); // 本題固定測試長度 4 到 7
+    for (unsigned mask=0;mask<cases;++mask){
+        Matcher scanner(word);
+        std::size_t first=0;
+        scanner.feed("");
+        for (std::size_t i=1;i<text.size();++i) if (mask&(1u<<(i-1))){
+            scanner.feed(text.substr(first,i-first));
+            scanner.feed("");
+            first=i;
+        }
+        scanner.feed(text.substr(first));
+        if (scanner.answers!=wanted){
+            std::cerr << "FAIL text " << text << " mask " << mask << '\n';
+            return false;
+        }
+    }
+    std::cout << text << ' ' << cases << " splits\n";
+    return true;
+}
+int main(){
+    return test("aaaa","aa") && test("abababa","aba") && test("abcde","xyz") ? 0 : 1;
+}

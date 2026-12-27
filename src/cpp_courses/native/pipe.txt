@@ -1,0 +1,79 @@
+CE23A CE23B CE23C CE23D|用兩個本機行程串起逐行篩選與加總
+在 native/pipe 使用 PowerShell 7 與 g++。先分別編譯兩份 C++ 程式。select-positive 只將正整數寫進標準輸出，total 讀到標準輸入結束才印出統計。第一條管線把兩個實際的原生程式串起來。
+再執行 check.ps1，以固定的隨附程式當子行程，分別重新導向三個標準串流。一啟動就同時非同步讀取正常輸出與錯誤訊息，再由父行程寫資料並關閉輸入。這讓子行程能看到 EOF，也避免父行程只等結束，子行程卻因輸出沒有被讀走而卡住。
+故意提供一個不是整數的字串。已產生的輸出可能還在，但結束碼與診斷另有原因。若只看最後一段程式的結束碼，可能漏掉上游失敗。實際交付要同時取得各段的狀態，明確定義能否接受部分輸出。
+本例規定每行一個介於負一千與一千的十進位整數，每行使用 ASCII，total 最多接受一萬筆正數。先試一次將最後一個換行拿掉，觀察關閉輸入後 getline 如何處理最後一行。
+= 正常管線印出 2 11，代表兩筆總和十一。腳本另核對成功輸出、上游錯誤碼 2、錯誤行號和先前已產生的部分資料，成功時顯示 2 child cases passed。
+--- 命令
+g++ -std=c++20 -Wall -Wextra select.cpp -o select-positive.exe
+g++ -std=c++20 -Wall -Wextra total.cpp -o total.exe
+"3","-1","8","0" | .\select-positive.exe | .\total.exe
+.\check.ps1
+--- select.cpp
+#include <charconv>
+#include <iostream>
+#include <string>
+#include <system_error>
+int main() {
+    std::string line;
+    std::size_t pos = 0;
+    while (std::getline(std::cin,line)) {
+        ++pos;
+        int value{};
+        auto last = line.data() + line.size();
+        auto [p,ec] = std::from_chars(line.data(),last,value);
+        if (ec != std::errc{} || p != last || value < -1000 || value > 1000) {
+            std::cerr << "invalid line " << pos << '\n';
+            return 2;
+        }
+        if (value > 0) std::cout << value << '\n';
+    }
+    if (!std::cin.eof() || !std::cout) return 3;
+}
+--- total.cpp
+#include <charconv>
+#include <iostream>
+#include <string>
+#include <system_error>
+int main() {
+    int n = 0, sum = 0;
+    std::string line;
+    while (std::getline(std::cin,line)) {
+        int x{};
+        auto end = line.data()+line.size();
+        auto [p,ec] = std::from_chars(line.data(),end,x);
+        if (ec != std::errc{} || p != end || x < 1 || x > 1000 || n >= 10000) return 2;
+        ++n;
+        sum += x;
+    }
+    if (!std::cin.eof()) return 3;
+    std::cout << n << ' ' << sum << '\n';
+}
+--- check.ps1
+$ErrorActionPreference = 'Stop'
+function Test-PositiveFilterResult {
+    param([string]$Rows, [int]$Code, [string]$Out, [string]$Diagnostic)
+    $options = [System.Diagnostics.ProcessStartInfo]::new()
+    $options.FileName = Join-Path $PSScriptRoot 'select-positive.exe'
+    $options.UseShellExecute = $false
+    $options.CreateNoWindow = $true
+    $options.RedirectStandardInput = $true
+    $options.RedirectStandardOutput = $true
+    $options.RedirectStandardError = $true
+    $child = [System.Diagnostics.Process]::Start($options)
+    try {
+        $data = $child.StandardOutput.ReadToEndAsync()
+        $errors = $child.StandardError.ReadToEndAsync()
+        $child.StandardInput.Write($Rows)
+        $child.StandardInput.Close()
+        $child.WaitForExit()
+        if ($child.ExitCode -ne $Code -or $data.Result.Trim() -cne $Out -or
+            $errors.Result.Trim() -cne $Diagnostic) { throw 'child result mismatch' }
+    } finally {
+        $child.Dispose()
+    }
+}
+$nl = [Environment]::NewLine
+Test-PositiveFilterResult "3$($nl)-1$($nl)8" 0 "3$($nl)8" ''
+Test-PositiveFilterResult "9$($nl)bad$($nl)1" 2 '9' 'invalid line 2'
+Write-Output '2 child cases passed'

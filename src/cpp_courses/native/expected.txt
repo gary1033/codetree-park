@@ -1,0 +1,48 @@
+CE08B CE08D|用 C++23 expected 封裝點數匯入
+開啟 native/expected，使用支援 <expected> 的 C++23 編譯器與標準函式庫。本機練習以 GCC 13 為例。網頁維持 C++20，故使用 variant 或分離狀態的替代方案。
+trial 接受原點數的副本，成功時傳回完整計算結果，失敗以 std::unexpected 包住錯誤位置和原因。主程式只在 result 含值時才更新 balance，否則顯示原始值和詳細錯誤。
+請把「不足」改成允許最低到負三的試用規則。先手推 0 --、0 --- 和 2 -X，再修改 trial 的扣點判斷，確認出錯的批次仍然不留下部分結果。
+= 未改動的程式應依序印出 LOW 4 1、OK 0 8 與 BAD 2 2。三列分別覆蓋中途透支、完整成功和無效命令。
+--- 命令
+g++ -std=c++23 -Wall -Wextra -pedantic batch.cpp -o batch.exe
+"1 +---X" | .\batch.exe
+"4 +-+" | .\batch.exe
+"2 +X-" | .\batch.exe
+--- batch.cpp
+#include <cstddef>
+#include <expected>
+#include <iostream>
+#include <string>
+#include <string_view>
+
+struct Failure {
+    std::string_view reason;
+    std::size_t position;
+};
+
+std::expected<int, Failure> trial(int n, std::string_view actions) {
+    std::size_t pos = 0;
+    for (char c : actions) {
+        ++pos;
+        if (c == '+') n += 3;
+        else if (c != '-') return std::unexpected(Failure{"BAD", pos});
+        else if (n < 2) return std::unexpected(Failure{"LOW", pos});
+        else n -= 2;
+    }
+    return n;
+}
+
+int main() {
+    int balance{};
+    std::string ops;
+    if (!(std::cin >> balance >> ops) || balance < 0 || balance > 100 || ops.size() > 256) return 1;
+    auto result = trial(balance, ops);
+    if (result) {
+        balance = *result;
+        std::cout << "OK 0 ";
+    } else {
+        const auto& failure = result.error();
+        std::cout << failure.reason << ' ' << failure.position << ' ';
+    }
+    std::cout << balance << '\n';
+}

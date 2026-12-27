@@ -1,0 +1,44 @@
+CE54D|同一個目標，為何積分沒再增加仍會振盪
+這是一個可重播的整數游標模型。從零出發，連續十二步追蹤目標五，每次最多走三格。用比例、積分與位移差三個係數產生未限幅指令，最後再夾到正負三。它是軟體實驗，參數不套用至實體致動器。
+若指令已超過三且誤差又要往正向推，就不保存新的積分。負向同理。若指令剛好等於上限，則可以累加。觀察第二步的試算訊號和實際命令，先用手算決定積分是否改變。
+統一採移動後的位置計算絕對誤差總和、超越目標的最大格數，以及最後四步最高與最低位置的差。第一組只開比例項。第二組再加入積分與位移差，檢查最後四步是否仍在移動。
+增加新的組合時，一次只換一個係數。若你看到積分沒有成長，先看位置和誤差是否也已經穩定。兩份紀錄要分開報告，避免把防止飽和累積當成保證收斂。
+= 純比例方案前兩步到 3 和 5，最後四步範圍為零。另一組在 3 與 6 來回，最後四步範圍為三，最大超越一，儲存積分停在二。
+! ["main.cpp","(raw>3 && error>0)","(raw>=3 && error>0)","第二組第二步恰好要求三格，應該儲存誤差二。把邊界也判成飽和，積分狀態就會和手算值不同。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <iostream>
+
+struct Gains {int p,i,d;};
+struct Report {int error,over,swing,integral;};
+Report measure(Gains g){
+    int x=0,previous=0,stored=0;
+    int error_sum=0,overshoot=0;
+    std::array<int,12> path{};
+    for (int t=0;t<12;++t){
+        int error=5-x,trial=stored+error;
+        int raw=g.p*error+g.i*trial-g.d*(x-previous);
+        int command=std::clamp(raw,-3,3);
+        bool freeze=(raw>3 && error>0) || (raw< -3 && error<0);
+        if (!freeze) stored=trial;
+        previous=x;
+        x+=command;
+        path[t]=x;
+        error_sum+=std::abs(5-x);
+        overshoot=std::max(overshoot,x-5);
+        std::cout << t+1 << ' ' << error << ' ' << raw << ' ' << command
+                  << ' ' << stored << ' ' << x << '\n';
+    }
+    auto [lo,hi]=std::minmax_element(path.end()-4,path.end());
+    std::cout << "error " << error_sum << " over " << overshoot << " swing " << *hi-*lo << '\n';
+    return {error_sum,overshoot,*hi-*lo,stored};
+}
+int main(){
+    auto a=measure({1,0,0}), b=measure({2,1,1});
+    if (a.error!=2 || a.over!=0 || a.swing!=0 || b.error!=18 ||
+        b.over!=1 || b.swing!=3 || b.integral!=2){
+        std::cerr << "FAIL control trace\n";return 1;
+    }
+}

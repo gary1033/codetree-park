@@ -2,11 +2,81 @@
 
 **[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)**
 
-先在 [Python 全景](https://gary1033.github.io/codetree-park/python.html#map/panorama) 或 [C++ 全景](https://gary1033.github.io/codetree-park/cpp.html#map/panorama) 選一個方向，點進區內看支線、先修和課程。每門都有 **18 個大區、36 條區內支線**，各自保留 24 章主線和 60 章選修。Python 另有 **252 堂分級課和 18 份整合專題**。兩門進度分開保存。
+先在 [Python 全景](https://gary1033.github.io/codetree-park/python.html#map/panorama) 或 [C++ 全景](https://gary1033.github.io/codetree-park/cpp.html#map/panorama) 選一個方向，點進區內看支線、先修和課程。每門都有 **18 個大區、36 條區內支線**，各自保留 24 章主線和 60 章選修。兩門各有 **252 堂分級課和 18 份整合專題**，C++ 另有 84 份方向專題。可直接開啟 [C++ 課表](https://gary1033.github.io/codetree-park/cpp.html#courses)或 [Python 課表](https://gary1033.github.io/codetree-park/python.html#courses)，兩門進度分開保存。
 
 [![Python 學習地圖全景，從左側的語言基礎到右側的專題實作](preview/CodeTree-Panorama.png)](https://gary1033.github.io/codetree-park/python.html#map/panorama)
 
 [看操作示範](preview/CodeTree-Classroom.mp4)　·　[看 C++ 全景](preview/CodeTree-Cpp-Panorama.png)　·　[看區內支線](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
+
+## C++ 分級課程
+
+**[打開 18 區課表](https://gary1033.github.io/codetree-park/cpp.html#courses)　·　[第一堂課](https://gary1033.github.io/codetree-park/cpp.html#learn/C01A)　·　[選一份專題](https://gary1033.github.io/codetree-park/cpp.html#courses/projects)　·　[查 354 個名詞](https://gary1033.github.io/codetree-park/cpp.html#terms)　·　[查 180 則語法](https://gary1033.github.io/codetree-park/cpp.html#terms/syntax)　·　[每週 10 小時計畫](https://gary1033.github.io/codetree-park/cpp.html#path/all)　·　[下載分級練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-cpp-coursebook.zip)**
+
+小火車每張票 35 元，四位乘客付 140 元。現在每張加收 3 元，總額是 143 還是 152？在[第一堂的改寫任務](https://gary1033.github.io/codetree-park/cpp.html#learn/C01A/task)試兩個寫法，再輸入 0 和 1。想一想，為什麼只測一位乘客會漏掉錯誤？
+
+| 值與參考 | 你會做什麼 | 自己怎麼驗證 |
+| --- | --- | --- |
+| [C01A 入門](https://gary1033.github.io/codetree-park/cpp.html#learn/C01A) | 用 `std::cin` 讀人數，計算車資，輸出金額 | 比較 `4`、`0` 和 `four` 的輸出、錯誤訊息與結束碼 |
+| [C01B 實作](https://gary1033.github.io/codetree-park/cpp.html#learn/C01B) | 用 `if` 和 `else if` 寫出兩階段團體折扣 | 分別測試 4、5、9、10 人，看哪一位開始用新單價 |
+| [C01C 進階](https://gary1033.github.io/codetree-park/cpp.html#learn/C01C) | 把扣點函式從傳值改成傳參考 | [回放 12 點的交易](https://gary1033.github.io/codetree-park/cpp.html#learn/C01C/replay)，看看收據和外面的餘額為什麼會不同 |
+| [C01D 方向專題](https://gary1033.github.io/codetree-park/cpp.html#learn/C01D) | 在兩個櫃檯間轉移點數，拒絕交易時必須保留雙方餘額 | 先用 50 和 51 測試上限，再[下載交易簿](https://gary1033.github.io/codetree-park/cpp.html#learn/C01D/native)接連處理多筆交易 |
+| [CR01 整合專題](https://gary1033.github.io/codetree-park/cpp.html#learn/CR01) | 結合輸入解析、容量檢查和租借紀錄 | [排出必要先修](https://gary1033.github.io/codetree-park/cpp.html#path/CR01)，再對照每一筆收據和剩餘空櫃數 |
+
+[![C++ 多執行緒課表，從工作執行緒、鎖與原子操作走到各自的專題](preview/CodeTree-Cpp-Courses.png)](https://gary1033.github.io/codetree-park/cpp.html#courses/threads)
+
+### 在網站完成一個方向
+
+1. **找起點。** 在大區選一個方向。每個方向依序有 A 入門、B 實作、C 進階和 D 方向專題。若已有目標，打開[專題清單](https://gary1033.github.io/codetree-park/cpp.html#courses/projects)，按「排先修與專題」即可看到跨區先修和每週安排。已懂的內容可以直接跳過。
+2. **逐段讀程式。** 先看名詞、兩段原理與常見錯誤，再預測輸出、對照推導。遇到不熟悉的寫法可點藍色行號。例如[建立工作執行緒的第 12 行](https://gary1033.github.io/codetree-park/cpp.html#learn/C15A/syntax/std::thread)，可切換 `std::thread` 和 lambda 的說明。三組回放顯示原始範例在指定敘述執行後的變數值。想看自己改過的結果，請用編輯器重新執行。
+3. **改寫與驗證。** 修改含 `TODO` 的程式，輸入自訂測資，查看輸出或編譯診斷。答對觀念題，並讓「跑 3 組」全數通過，就會記為完成。可以用「加測一組」檢查另一種情況。試過自己的做法再展開參考解法，逐行對照刪除與新增的程式，對照以課堂原始範例為準。
+4. **做出專題。** 每份專題另有 3 組情境和推導。用「專題測試」一次跑原本 3 組、加測 1 組與情境 3 組。再按題意交付作品、保存失敗紀錄，逐項確認 3 個驗收條件。這三個勾選與課堂完成度分開保存。通過 7 組只表示這些輸入的結果符合預期。
+5. **在自己的環境重現。** 到[本機專案](https://gary1033.github.io/codetree-park/cpp.html#courses/native)按大區、工具或課號篩選。102 份專題各有一份對應的實作，能單獨下載。62 份附除錯挑戰，先跑原版，再按提示改動一處，找出是哪個測試擋下錯誤。其餘專案另列工具、相依套件、操作步驟和驗收結果。
+
+例如 [GPU 運算專題](https://gary1033.github.io/codetree-park/cpp.html#learn/CE38D)在網頁先檢查切塊與合併。要量測實際核心，請依[本機 CUDA 步驟](https://gary1033.github.io/codetree-park/cpp.html#learn/CE38D/native)逐塊比對 CPU 與 GPU。圖形、音訊、網路、行動裝置與嵌入式課程也逐一標明何時需要外部工具、裝置或模擬器。
+
+[看第一堂課畫面](preview/CodeTree-Cpp-Lesson.png)　·　[看專題清單](preview/CodeTree-Cpp-Projects.png)　·　[看本機專案目錄](preview/CodeTree-Cpp-Native.png)
+
+### C++ 18 區課表與專題
+
+全修共 354 個單元，預排 381 小時。入門、實作、進階、方向專題和整合專題各排 30、45、75、90 和 150 分鐘。每週 10 小時，保持單元完整時排成 40 週，也能選 3、5、6 小時。環境安裝、自訂實驗、額外除錯和延伸作品另計。原有 84 章仍可當作延伸案例，進度獨立。
+
+中欄列出本區三種程度的課和每個方向的專題數。每區最後再加一份整合專題。右欄按先修關係排到指定作品，包含作品本身，各列會共用部分課程。
+
+| 大區課表 | 從這些方向選課 | 分級課 + 方向專題 | 區末整合專題 | 只排整合專題與先修 |
+| --- | --- | ---: | --- | --- |
+| [01 語言基礎](https://gary1033.github.io/codetree-park/cpp.html#courses/basics) | 值與參考、生命週期、容器與迭代器、RAII 與移動、字串與除錯、測試與契約 | 18 堂 + 6 份 | [寄物櫃租借批次，結算成功與拒絕的紀錄](https://gary1033.github.io/codetree-park/cpp.html#learn/CR01) | [19 單元 · 19 小時 45 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR01) |
+| [02 建置與工程](https://gary1033.github.io/codetree-park/cpp.html#courses/tools) | 標頭與連結、模板與排序、CMake 建置、命令列工具 | 12 堂 + 4 份 | [交付一個可測試的排行榜命令列工具](https://gary1033.github.io/codetree-park/cpp.html#learn/CR02) | [29 單元 · 28 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR02) |
+| [03 STL 解題](https://gary1033.github.io/codetree-park/cpp.html#courses/algorithms) | 雜湊表、優先佇列、最短路徑、STL 解題集 | 12 堂 + 4 份 | [園區導航，最低票價與同價路線條數](https://gary1033.github.io/codetree-park/cpp.html#learn/CR03) | [29 單元 · 28 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR03) |
+| [04 現代 C++](https://gary1033.github.io/codetree-park/cpp.html#courses/modern) | 概念與約束、完美轉送、Ranges 檢視、編譯期計算、具名模組 | 15 堂 + 5 份 | [用概念和檢視組成團體票報價器](https://gary1033.github.io/codetree-park/cpp.html#learn/CR04) | [46 單元 · 43 小時 45 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR04) |
+| [05 物件與資源](https://gary1033.github.io/codetree-park/cpp.html#courses/objects) | 資源所有權、零複製借用、失敗契約、多型與策略、記憶體配置 | 15 堂 + 5 份 | [組合有容量限制的訂單試算服務](https://gary1033.github.io/codetree-park/cpp.html#learn/CR05) | [39 單元 · 38 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR05) |
+| [06 測試與交付](https://gary1033.github.io/codetree-park/cpp.html#courses/quality) | 測試替身、記憶體診斷、套件管理、持續整合、動態連結 | 15 堂 + 5 份 | [把套件、DLL 契約和測試報告接成驗收流程](https://gary1033.github.io/codetree-park/cpp.html#learn/CR06) | [65 單元 · 62 小時 30 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR06) |
+| [07 演算法競賽](https://gary1033.github.io/codetree-park/cpp.html#courses/contest) | 並查集、網路流、背包問題、線段樹、字串比對 | 15 堂 + 5 份 | [聯隊出賽，整組報名的名額最佳化](https://gary1033.github.io/codetree-park/cpp.html#learn/CR07) | [48 單元 · 46 小時 15 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR07) |
+| [08 多執行緒](https://gary1033.github.io/codetree-park/cpp.html#courses/threads) | 工作執行緒、鎖與原子操作、條件變數、執行緒池 | 12 堂 + 4 份 | [平行處理影像列，依原始順序交回縮圖](https://gary1033.github.io/codetree-park/cpp.html#learn/CR08) | [56 單元 · 53 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR08) |
+| [09 作業系統](https://gary1033.github.io/codetree-park/cpp.html#courses/systems) | 檔案系統、檔案映射、行程與管道、分頁策略、假共享 | 15 堂 + 5 份 | [製作檔案讀取軌跡與缺頁報表](https://gary1033.github.io/codetree-park/cpp.html#learn/CR09) | [67 單元 · 61 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR09) |
+| [10 並行與同步](https://gary1033.github.io/codetree-park/cpp.html#courses/parallel) | 記憶體模型、協作取消、協程與排程、有界佇列、並行測試 | 15 堂 + 5 份 | [串接可取消的雙格串流處理器](https://gary1033.github.io/codetree-park/cpp.html#learn/CR10) | [62 單元 · 58 小時 45 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR10) |
+| [11 網路與儲存](https://gary1033.github.io/codetree-park/cpp.html#courses/network) | TCP 串流、服務契約、查詢計畫、儲存引擎、一致性模擬 | 15 堂 + 5 份 | [重播可確認的訂位前綴並查收據](https://gary1033.github.io/codetree-park/cpp.html#learn/CR11) | [64 單元 · 59 小時 15 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR11) |
+| [12 數值與效能](https://gary1033.github.io/codetree-park/cpp.html#courses/performance) | 資料與快取、浮點誤差、向量搜尋、效能報告 | 12 堂 + 4 份 | [驗收近鄰搜尋是否值得切換索引](https://gary1033.github.io/codetree-park/cpp.html#learn/CR12) | [47 單元 · 41 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR12) |
+| [13 編譯器工具](https://gary1033.github.io/codetree-park/cpp.html#courses/compiler) | 詞法分析、語法分析、中介表示、靜態分析、腳本介面 | 15 堂 + 5 份 | [完成支援變數和負號的迷你計分語言](https://gary1033.github.io/codetree-park/cpp.html#learn/CR13) | [50 單元 · 48 小時 45 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR13) |
+| [14 高效能運算](https://gary1033.github.io/codetree-park/cpp.html#courses/compute) | 矩陣與 Eigen、平行迴圈、SIMD 指令、GPU 運算、模型推論 | 15 堂 + 5 份 | [交付支援不滿整批的雙工作者推論管線](https://gary1033.github.io/codetree-park/cpp.html#learn/CR14) | [69 單元 · 63 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR14) |
+| [15 圖學與遊戲](https://gary1033.github.io/codetree-park/cpp.html#courses/graphics) | 座標與相機、光線追蹤、著色器、物理模擬、Godot 擴充 | 15 堂 + 5 份 | [做出有時間、遮擋與到站事件的月台小景](https://gary1033.github.io/codetree-park/cpp.html#learn/CR15) | [35 單元 · 32 小時 45 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR15) |
+| [16 跨平台開發](https://gary1033.github.io/codetree-park/cpp.html#courses/apps) | Qt 桌面、即時音訊、原生影像、網頁原生碼、行動裝置 | 15 堂 + 5 份 | [做一個按音量排序的跨平台媒體預覽器](https://gary1033.github.io/codetree-park/cpp.html#learn/CR16) | [42 單元 · 37 小時](https://gary1033.github.io/codetree-park/cpp.html#path/CR16) |
+| [17 嵌入式控制](https://gary1033.github.io/codetree-park/cpp.html#courses/devices) | 按鍵去彈跳、序列通訊、即時排程、回授控制、ROS 2 節點 | 15 堂 + 5 份 | [交付有按鍵、訊框與週期回授的虛擬面板](https://gary1033.github.io/codetree-park/cpp.html#learn/CR17) | [65 單元 · 59 小時 15 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR17) |
+| [18 專題實作](https://gary1033.github.io/codetree-park/cpp.html#courses/project) | 可重用函式庫、系統專題 | 6 堂 + 2 份 | [發布第一版視窗統計器與可重現的驗收報告](https://gary1033.github.io/codetree-park/cpp.html#learn/CR18) | [18 單元 · 18 小時 15 分](https://gary1033.github.io/codetree-park/cpp.html#path/CR18) |
+
+### 在自己的電腦練習 C++
+
+解壓縮 [C++ 分級練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-cpp-coursebook.zip)，在有 `check.py` 的資料夾開啟 PowerShell。每堂都有 `lesson.md`、`example.cpp`、`task.cpp`、`answer.cpp`。自動比對使用 Python 3.10 以上和 C++20 編譯器，預設為 g++。使用 Visual Studio 時，在 x64 開發人員 PowerShell 的命令末尾加上 `--compiler cl`。
+
+```powershell
+python check.py --list
+python check.py C01A --example --input "4"
+python check.py C01A
+python check.py C01A --extra
+python check.py C01D --project
+python check.py C01D --answer --project
+```
+
+先修改 `01-basics/C01A/task.cpp` 再跑第三、四行。第五行檢查 `01-basics/C01D/task.cpp`，第六行檢查參考解法。原始待改檔會在部分測資失敗。也可以直接編譯單檔。練習包的 `native/README.md` 列有實作環境與所有本機專案的相對連結。
 
 ## Python 分級課程
 
@@ -257,18 +327,18 @@ python check.py P01 --answer
 
 - 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把三份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
 - 網頁的任務、程式推演、自測、收藏、偏好都按課程存在本機瀏覽器中。更換瀏覽器、移動頁面或清除資料前，請在各門課的「學習進度」分別匯出 JSON。私密瀏覽或瀏覽器儲存限制可能影響保存。
-- 匯入同一門課的備份會合併主線與選修的勾選、答對的輸入組合、自評熟悉標記、已排入方向、收藏及未填的答案，保留現有答案和設定。Python 分級課會逐堂合併觀念題與改寫結果。舊版 v2 備份即使沒有分級課欄位也能匯入。程式草稿不含在進度 JSON 內，請用編輯器的下載功能另存。跨課程的備份會被拒絕。網頁也可匯出 Markdown，留作進度快照。
+- 匯入同一門課的備份會合併主線與選修的勾選、答對的輸入組合、自評熟悉標記、已排入方向、收藏及未填的答案，保留現有答案和設定。兩門分級課都會逐堂合併觀念題與改寫結果，C++ 也會合併已勾選的專題驗收項目。舊版 v2 備份即使沒有分級課欄位也能匯入。程式草稿不含在進度 JSON 內，請用編輯器的下載功能另存。跨課程的備份會被拒絕。網頁也可匯出 Markdown，留作進度快照。
 
 ### 使用 Obsidian 筆記包
 
 1. 下載 [CodeTree-Obsidian.zip](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)，解壓縮到新位置，在 Obsidian 中將 `CodeTree` 資料夾開成筆記庫。
-2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。Python 分級課可從 `Python/09 分級課程/00 Python 分級課程索引` 開始。整包共 513 份 Markdown 筆記與 8 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
+2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。分級課可從 `Python/09 分級課程/00 Python 分級課程索引` 或 `C++/09 分級課程/00 C++ 分級課程索引` 開始。另有 `C++/09 分級課程/01 C++ 語法速查`，可以從課堂的行號索引點進語法說明。整包共 887 份 Markdown 筆記與 8 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
 3. 在網頁點「Obsidian」，確認目前選擇後按「在 Obsidian 開啟這份筆記」。已經有這套筆記時，展開「連到自己的筆記庫」，填入筆記庫名稱和課程資料夾相對位置。若使用完整筆記包，請保留資料夾結構以維持筆記內連結。
 4. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出兩門課的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
 
 ## 維護與驗證
 
-[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建三份網頁、離線網站壓縮檔和六個練習包。
+[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建三份網頁、離線網站壓縮檔和七個練習包。
 
 ```powershell
 python -X utf8 -B build.py
@@ -278,7 +348,7 @@ python -X utf8 -B build.py
 
 本機建置只寫入專案根目錄的網頁、網站壓縮檔和 `practice/` 練習包。以瀏覽器開啟 `index.html` 即可。首次產生本機筆記時可使用 `python -X utf8 -B build.py --notes`，預設輸出到 `.local/CodeTree`，遇到同名筆記就會停止。個人設定 `.codetree.local.json` 與本機產物由 Git 忽略。
 
-已安裝兩門地圖時，執行 `python -X utf8 -B build.py --add-courses` 即可加入 Python 分級課程索引、18 份區域課表和 270 份課堂筆記。此模式只建立缺少的檔案，原有筆記與進度都會保留。若要閱讀新版本講義，可把最新的 Obsidian 筆記包解壓到另一個位置。
+已安裝兩門地圖時，執行 `python -X utf8 -B build.py --add-courses` 即可加入 Python 分級課程索引、18 份區域課表和 270 份課堂筆記。執行 `python -X utf8 -B build.py --add-cpp-courses` 可加入 C++ 索引、語法速查、18 份區域課表與 354 份課堂筆記。這兩種模式只建立缺少的檔案，原有筆記與進度都會保留。若要閱讀新版本講義，可把最新的 Obsidian 筆記包解壓到另一個位置。
 
 已安裝逐站地圖時，可用 `python -X utf8 -B build.py --add-regions` 新增每門的總覽 Canvas 和大區索引。若原有的「01 橫向學習地圖」仍是原始版本，會在檔案末尾附上入口。已編輯的入口會保持原樣。
 
@@ -301,6 +371,26 @@ python -X utf8 -B checks/classroom_media.py
 ```
 
 課堂測試用隔離的瀏覽器逐章核對程式碼、講義、互動題、進度、窄螢幕和分層地圖。播放器請求由本機測試替身攔截，影片目錄則另用 YouTube oEmbed 查公開中繼資料。來源核對不保證每個地區都能播放。執行 `checks/classroom_preview.py` 會截取公開版預覽圖，使用 `--film` 可錄製無聲操作影片，後者另需 imageio-ffmpeg。
+
+### 維護 C++ 分級課與專題
+
+[分區原稿](src/cpp_courses/01-basics.txt)每堂以 `@@` 起頭。第一列包含課號、標題、輸入限制、欄位意義、[閱讀代號](src/cpp_courses/readings.psv)和可選的先修。B、C、D 自動接前一堂。`>>>` 和 `===` 之間放範例要改的部分，`===` 和 `<<<` 之間放參考解法。`#>` 對應分段解說，`@` 之後列出執行完這行要觀察的值，請只填沒有副作用的運算式。[解析器](src/cpp_coursebook.py)會檢查題目、先修、範例和回放是否一致。
+
+[語法速查](src/cpp_courses/syntax.txt)依[原始範例與參考解法](src/cpp_syntax.py)標示每種寫法在該課首度出現的位置。改動程式後用 `checks/cpp_syntax_ui.py` 逐堂核對行號和解法對照。它會逐項點開說明，再把網頁列出的改動套用回原始範例，檢查能否得到完整參考解答。
+
+[專題測資](src/cpp_courses/projects.psv)每份作品另列三組輸入、預期輸出和推導。[本機專案](src/cpp_workshops.py)使用獨立原始碼，例如 [CUDA](src/cpp_courses/native/cuda-sum.txt) 和 [C++20 交易簿](src/cpp_courses/native/portable/ledger.txt)。後者的 `!` 行記錄除錯用的檔名、修改前後片段和原因。修改範例、輸入或觀察欄位後，先檢查原始碼，再用 `python -X utf8 -B checks/cpp_course_check.py --only C01A --record` 只更新指定課號的回放。
+
+```powershell
+python -X utf8 -B checks/cpp_course_check.py --assertions --fresh
+python -X utf8 -B checks/cpp_workshop_check.py
+python -X utf8 -B build.py --pages
+python -X utf8 -B checks/cpp_course_pack_check.py --pages --all
+python -X utf8 -B checks/cpp_course_ui.py --all
+python -X utf8 -B checks/cpp_syntax_ui.py
+python -X utf8 -B checks/course_readings.py --cpp --pages
+```
+
+第一行驗證 1,062 組範例、1,062 組改寫解答、354 組加測、306 組專題情境與 1,062 次範例回放。第二行在暫存目錄編譯 62 份專案的原版和刻意修改版，分別預期成功與測試失敗。其他 40 份專案按各自的說明另行驗證。這兩項和練習包檢查都可加 `--compiler cl` 改用 MSVC。瀏覽器測試可用 `--area 8` 指定多執行緒區，或用 `--live --all` 檢查公開版。專題測試會重跑前三組與加測，整套共比對 3,192 次輸出，其中 408 次屬於重複檢查。
 
 ### 維護 Python 分級課與專題
 

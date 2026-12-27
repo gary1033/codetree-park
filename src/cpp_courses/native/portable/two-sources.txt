@@ -1,0 +1,55 @@
+CE55D|替兩個發布來源分別統計跳號與遲到
+一台接收端收到 A1、B1、A3。A 和 B 都從一編號，不能只維護一個全域 last。以來源為鍵，為每個來源保存最近採用值、收到數、採用數、重複、遲到與跳過數。
+同一來源的新序號大於 last 才採用。等於 last 是重複，小於 last 是遲到。跳過數是每次前進時留下的缺口總數，遲到資料不會回頭扣掉已記過的缺口，所以它不是永久遺失的證據。
+逐筆列出回呼前後的 last 與處置。分別檢查每個來源的收到數等於三類處置加總。將兩個來源交錯方式改變，但保留各自內部順序，兩份報表應維持相同。
+本機先重播固定訊息，不計入通訊層的探索與遺失。接到本區 ROS 2 附件時，另記何時找到兩名發布端、各自發送數和回呼實收數。若來源重新啟動並把序號歸零，需要再引入工作階段編號。
+= A 收五筆，採用三筆，重複一筆、遲到一筆、跳過一號。B 收四筆，採用三筆，重複一筆、遲到零筆、跳過一號。兩種交錯必須產生相同報表。
+! ["main.cpp","auto& s=sources[origin];","auto& s=sources['A'];","共用同一份狀態會把 B 的第一個一當成 A 的重送。即使總回呼次數仍然是九，按來源驗收也會失敗。"]
+--- main.cpp
+#include <iostream>
+#include <map>
+#include <utility>
+#include <vector>
+
+struct Stats {
+    int last=0,seen=0,accepted=0,duplicate=0,late=0,gaps=0;
+    bool operator==(const Stats&) const=default;
+};
+using Log=std::vector<std::pair<char,int>>;
+using Table=std::map<char,Stats>;
+Table replay(const Log& data){
+    Table sources;
+    for (auto [origin,seq]:data){
+        auto& s=sources[origin];
+        ++s.seen;
+        int before=s.last;
+        const char* action="take";
+        if (seq>s.last){
+            s.gaps+=seq-s.last-1;
+            s.last=seq;
+            ++s.accepted;
+        } else if (seq==s.last){
+            ++s.duplicate;
+            action="duplicate";
+        } else {
+            ++s.late;
+            action="late";
+        }
+        std::cout << origin << seq << " last " << before << " -> " << s.last << ' ' << action << '\n';
+    }
+    return sources;
+}
+int main(){
+    auto mixed=replay({{'A',1},{'B',1},{'A',3},{'B',2},{'A',3},{'A',2},{'B',4},{'B',4},{'A',4}});
+    auto grouped=replay({{'A',1},{'A',3},{'A',3},{'A',2},{'A',4},{'B',1},{'B',2},{'B',4},{'B',4}});
+    Table expected{{'A',{4,5,3,1,1,1}},{'B',{4,4,3,1,0,1}}};
+    if (mixed!=expected || grouped!=mixed){
+        std::cerr << "FAIL per-publisher state\n";return 1;
+    }
+    for (const auto& [source,s]:mixed){
+        if (s.seen!=s.accepted+s.duplicate+s.late){
+            std::cerr << "FAIL accounting\n";return 1;
+        }
+        std::cout << source << " accepted " << s.accepted << '/' << s.seen << '\n';
+    }
+}

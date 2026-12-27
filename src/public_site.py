@@ -24,10 +24,12 @@ def make_public(tracks, output, load, logo):
     svg=logo[logo.index('<svg'):logo.index('</svg>')+6].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ',1)
     icon='data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()
     tools=load('public_tools.html').replace('@@REPO@@',REPO).replace('@@SITE@@',SITE).replace('@@COURSE@@',COURSE)
+    tools=tools.replace('@@NOTE_COUNT@@',str(sum(path.endswith('.md') for path in notes)))
+    tools=tools.replace('@@CANVAS_COUNT@@',str(sum(path.endswith('.canvas') for path in notes)))
     for page,subtitle,desc in [
-        ('index.html','程式冒險樂園','Python 有 252 堂分級課、18 個整合專題和 84 個延伸案例。C++ 另有 84 章。選一座島，沿先修路徑學習，在瀏覽器編輯程式、跑測資和檢查結果。'),
+        ('index.html','程式冒險樂園','Python 與 C++ 各有 252 堂分級課、18 個整合專題和 84 個延伸案例。C++ 另有 84 個方向專題。選一座島，沿先修路徑學習，在瀏覽器編輯程式、跑測資和檢查結果。'),
         ('python.html','Python 森林島','Python 18 個大區，252 堂繁中分級課、18 個整合專題與 84 個延伸案例。從變數和函式走到後端、並行、機器學習與生成式 AI。依先修排週計畫，逐行推演、執行程式與挑戰改寫。'),
-        ('cpp.html','C++ 機械島','用 84 章繁中講解和可直接編譯執行的 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
+        ('cpp.html','C++ 機械島','18 個大區，252 堂分級課、84 個方向專題、18 個整合專題與 102 份本機實作。用可直接執行的 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
     ]:
         title='CodeTree · '+subtitle
         url=SITE+('' if page=='index.html' else page)

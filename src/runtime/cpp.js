@@ -27,7 +27,18 @@ extern "C" {
 }`;
 async function prepare(files) {
   phase('prepare');
-  const load = async name => WebAssembly.compile(await unpack(files[name + '.wasm.gz']));
+  const load = async name => {
+    // These are the integrity-checked Clang and lld assets, never learner code.
+    // A transient asynchronous compiler failure must not replay main or stdin.
+    const archive = files[name + '.wasm.gz'];
+    try {
+      return await WebAssembly.compile(await unpack(archive));
+    } catch (error) {
+      if (!(error instanceof WebAssembly.CompileError)) throw error;
+      // Retry once with a fresh buffer on this dedicated compiler worker.
+      return new WebAssembly.Module(await unpack(archive));
+    }
+  };
   let tar;
   [compiler, linker, tar] = await Promise.all([
     load('clang'), load('wasm-ld'), unpack(files['sysroot.tar.gz'])

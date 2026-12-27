@@ -1,0 +1,241 @@
+C23A C23B C23C C23D C24A C24B C24C C24D CR18|從空目錄建立視窗總量函式庫、命令列、差分測試與效能報告
+在 native/window 開啟 PowerShell，準備 CMake 3.22 以上、Ninja 及支援 C++20 的編譯器。Windows 可使用 x64 開發人員 PowerShell 或有 g++ 的終端機。CMake 分別建置 recent 靜態函式庫與 report、compare、measure 三個可執行檔，換編譯器請換新的建置目錄。全套無外部函式庫。若 Ninja 第二次建置在中文路徑回報 FindFirstFileExA，將練習包解壓到新的英文路徑，再重新設定與建置。
+從 include/recent.hpp 讀介面。Window 建構時接受寬度一至三十二，push 只收單一數字，資料不足回傳空值。reset 保留配置並重置邏輯狀態。src/recent.cpp 在更新前先檢查傳入值，環形陣列由物件持有。每個物件各自維護寬度、最早位置、筆數與總和。試用兩個 Window 物件交錯推入，確認狀態獨立。
+report 接收三個參數，依序為寬度、警示門檻與資料串。R 會重置視窗，斜線只分隔非空批次，不能重置。成功印窗口數、峰值、首次達峰的窗口序號和包含相等的警示次數。沒有完整窗口印 WAIT，結束碼仍為零。參數或資料有誤，結束碼二，標準錯誤印一個錯誤代號，標準輸出必須留空。
+先跑 CTest。verify.cmake 會比對整個程序的結束碼、標準輸出及標準錯誤。compare 會用固定種子產生多個事件串，將每次推入結果與另一個逐筆重算的版本比較，並交錯重置。把 report.cpp 的門檻 >= 改成 >，看哪些測試失敗。還原再把 recent.cpp 的環形位置更新改成固定零，找出差分測試的第一個反例。
+正確性通過後才跑 measure。它使用同一筆固定資料，先逐筆比對兩份輸出，再交錯量測兩種方法，讓先後順序輪換。輸入建立、印字與比對在計時外，輸出向量已配置。核心的逐筆計算、讀寫和分支在計時內。保留 CSV 裡每一輪原始微秒與相同資料的驗收總和，勿用單次結果當普遍加速倍數。
+對照失敗紀錄。把 >= 改成 > 後，threshold、zero、tie 三項會失敗。還原後再把 head 更新改成固定零，差分應在寬度二、試驗零、步驟三印出 got=11 expected=3。這些位置由零起算，數字取自固定序列。修正後請再跑過全部十項測試。
+完成交接時附上 CMake、編譯器版本、硬體、Release 設定、測試摘要與 CSV。可將資料來源替換成另一個大區的清單或序列紀錄，保留函式庫測試，再為新的轉接層補一份輸入文法和錯誤回應。這裡的數字限制是示範合約，要擴大輸入範圍需先重新檢查總和上界。
+= CTest 共十項，全部應通過。第一個命令印 4 7 3 3，第二個印 WAIT。compare 印 PASS 2048 streams。效能輸出為標題列和三種寬度各八輪，共二十四列資料。每列有寬度、輪次、先跑的版本、重算微秒、增量微秒及驗收總和。小寬度下增量法未必有優勢。
+--- 命令
+cmake --version
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+ctest --test-dir build --output-on-failure --no-tests=error
+if ($LASTEXITCODE -ne 0) { throw 'correctness check failed' }
+.\build\report.exe 2 5 12/34R50
+.\build\report.exe 3 8 12R9
+.\build\compare.exe
+.\build\measure.exe | Tee-Object -FilePath measurements.csv
+if ($LASTEXITCODE -ne 0) { throw 'measurement failed' }
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.22)
+project(Recent VERSION 1.0.0 LANGUAGES CXX)
+add_library(recent STATIC src/recent.cpp)
+target_include_directories(recent PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(recent PUBLIC cxx_std_20)
+foreach(app IN ITEMS report compare measure)
+    add_executable(${app} ${app}.cpp)
+    target_link_libraries(${app} PRIVATE recent)
+endforeach()
+enable_testing()
+add_test(NAME reference COMMAND compare)
+function(check_cli name width threshold records code out err)
+    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND}
+        "-DAPP=$<TARGET_FILE:report>" "-DW=${width}" "-DT=${threshold}"
+        "-DROWS=${records}" "-DCODE=${code}" "-DOUT=${out}" "-DERR=${err}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify.cmake")
+endfunction()
+check_cli(threshold 2 5 12/34R50 0 "4 7 3 3" "")
+check_cli(zero 3 0 000 0 "1 0 1 1" "")
+check_cli(tie 3 6 123R321/0 0 "3 6 1 2" "")
+check_cli(wait 3 8 12R9 0 WAIT "")
+check_cli(width 3x 4 123 2 "" WIDTH)
+check_cli(limit 1 289 9 2 "" LIMIT)
+check_cli(batch 2 0 12//3 2 "" DATA)
+check_cli(bad_tail 2 0 12/3x 2 "" DATA)
+check_cli(reset 2 1 12RR34 0 "2 7 2 2" "")
+--- verify.cmake
+execute_process(COMMAND "${APP}" "${W}" "${T}" "${ROWS}" TIMEOUT 8
+    RESULT_VARIABLE code OUTPUT_VARIABLE text ERROR_VARIABLE error)
+string(REPLACE "\r\n" "\n" text "${text}")
+string(REPLACE "\r\n" "\n" error "${error}")
+if(NOT "${OUT}" STREQUAL "")
+    string(APPEND OUT "\n")
+endif()
+if(NOT "${ERR}" STREQUAL "")
+    string(APPEND ERR "\n")
+endif()
+if(NOT "${code}" STREQUAL "${CODE}" OR NOT "${text}" STREQUAL "${OUT}" OR NOT "${error}" STREQUAL "${ERR}")
+    message(FATAL_ERROR "got [${code} ${text} ${error}] expected [${CODE} ${OUT} ${ERR}]")
+endif()
+--- include/recent.hpp
+#pragma once
+#include <array>
+#include <optional>
+
+namespace recent {
+class Window {
+    std::array<int,32> data{};
+    int width, used=0, head=0, sum=0;
+public:
+    explicit Window(int width);
+    std::optional<int> push(int digit);
+    void reset() noexcept;
+};
+}
+--- src/recent.cpp
+#include "recent.hpp"
+#include <stdexcept>
+
+namespace recent {
+Window::Window(int w):width(w) {
+    if (w<1 || w>32) throw std::invalid_argument("WIDTH");
+}
+void Window::reset() noexcept { used=head=sum=0; }
+std::optional<int> Window::push(int digit) {
+    if (digit<0 || digit>9) throw std::invalid_argument("DIGIT");
+    if (used<width) {
+        data[used++]=digit;
+        sum+=digit;
+    } else {
+        sum+=digit-data[head];
+        data[head]=digit;
+        head=(head+1)%width;
+    }
+    if (used<width) return std::nullopt;
+    return sum;
+}
+}
+--- report.cpp
+#include "recent.hpp"
+#include <charconv>
+#include <iostream>
+#include <string_view>
+#include <system_error>
+
+bool number(std::string_view raw,int hi,int& out) {
+    auto end=raw.data()+raw.size();
+    auto result=std::from_chars(raw.data(),end,out);
+    return result.ec==std::errc{} && result.ptr==end && out>=0 && out<=hi &&
+           raw.find_first_not_of("0123456789")==std::string_view::npos;
+}
+int fail(const char* message) { std::cerr << message << '\n'; return 2; }
+
+int main(int argc,char** argv) {
+    if (argc!=4) return fail("ARGS");
+    int width=0,limit=0;
+    if (!number(argv[1],32,width) || width==0) return fail("WIDTH");
+    if (!number(argv[2],288,limit)) return fail("LIMIT");
+    std::string_view records(argv[3]);
+    if (records.empty() || records.front()=='/' || records.back()=='/' ||
+        records.find("//")!=records.npos ||
+        records.find_first_not_of("0123456789R/")!=records.npos) return fail("DATA");
+
+    recent::Window w(width);
+    int peak=-1;
+    std::size_t total=0,first=0,alerts=0;
+    for(char c:records) {
+        if (c=='/') continue;
+        if (c=='R') { w.reset(); continue; }
+        if (auto value=w.push(c-'0')) {
+            ++total;
+            if (*value>peak) { peak=*value; first=total; }
+            if (*value>=limit) ++alerts;
+        }
+    }
+    if (!total) std::cout << "WAIT\n";
+    else std::cout << total << ' ' << peak << ' ' << first << ' ' << alerts << '\n';
+}
+
+--- compare.cpp
+#include "recent.hpp"
+#include <iostream>
+#include <numeric>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+template<class Fn> bool rejects(Fn fn) {
+    try { fn(); }
+    catch (const std::invalid_argument&) { return true; }
+    return false;
+}
+
+int main() {
+    using recent::Window;
+    Window a(2), b(1);
+    if (!rejects([]{ Window w(0); }) || !rejects([]{ Window w(33); }) ||
+        a.push(0) || b.push(9)!=9 || !rejects([&]{ a.push(-1); }) ||
+        !rejects([&]{ a.push(10); }) || a.push(0)!=0 || b.push(1)!=1) {
+        std::cerr << "invalid argument, zero or independence check failed\n";
+        return 1;
+    }
+    std::minstd_rand generator(2026);
+    for (int width=1; width<=32; ++width) {
+        for (int trial=0; trial<64; ++trial) {
+            Window w(width);
+            std::vector<int> digits;
+            for (int step=0; step<128; ++step) {
+                if (generator()%47==0) {
+                    w.reset();
+                    digits.clear();
+                }
+                int d=static_cast<int>(generator()%10);
+                digits.push_back(d);
+                std::optional<int> expected;
+                if (static_cast<int>(digits.size())>=width)
+                    expected=std::accumulate(digits.end()-width,digits.end(),0);
+                auto actual=w.push(d);
+                if (actual!=expected) {
+                    std::cerr << "width=" << width << " trial=" << trial
+                              << " step=" << step << " got=" << actual.value_or(-1)
+                              << " expected=" << expected.value_or(-1) << '\n';
+                    return 1;
+                }
+            }
+        }
+    }
+    std::cout << "PASS 2048 streams\n";
+}
+--- measure.cpp
+#include "recent.hpp"
+#include <chrono>
+#include <iostream>
+#include <numeric>
+#include <random>
+#include <vector>
+
+using Samples=std::vector<int>;
+void recalc(const Samples& data, int width, Samples& out) {
+    for (int i=0; i<static_cast<int>(data.size()); ++i) {
+        int left=i-width+1;
+        out[i]=left<0 ? -1 : std::accumulate(data.begin()+left,data.begin()+i+1,0);
+    }
+}
+void running(const Samples& data, int width, Samples& out) {
+    recent::Window w(width);
+    for (std::size_t i=0; i<data.size(); ++i)
+        out[i]=w.push(data[i]).value_or(-1);
+}
+template<class Run> auto micros(Run task) {
+    using namespace std::chrono;
+    auto start=steady_clock::now();
+    task();
+    return duration_cast<microseconds>(steady_clock::now()-start).count();
+}
+int main() {
+    std::minstd_rand generator(71);
+    Samples data(200000), slow(data.size()), fast(data.size());
+    for (int& item:data) item=static_cast<int>(generator()%10);
+    std::cout << "width,round,first,slow_us,fast_us,checksum\n";
+    for (int width:{1,8,32}) {
+        auto left=[&]{ recalc(data,width,slow); };
+        auto right=[&]{ running(data,width,fast); };
+        left();
+        right();
+        if (slow!=fast) { std::cerr << "warmup mismatch\n"; return 1; }
+        for (int round=1; round<=8; ++round) {
+            bool slow_first=(round%2!=0);
+            auto first=slow_first ? micros(left) : micros(right);
+            auto second=slow_first ? micros(right) : micros(left);
+            if (slow!=fast) { std::cerr << "timed result mismatch\n"; return 1; }
+            std::cout << width << ',' << round << ',' << (slow_first ? "slow" : "fast")
+                      << ',' << (slow_first ? first : second)
+                      << ',' << (slow_first ? second : first)
+                      << ',' << std::accumulate(fast.begin(),fast.end(),0LL) << '\n';
+        }
+    }
+}

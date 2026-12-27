@@ -1,0 +1,134 @@
+CE34B CE34C CE34D CR11|用 SQLite 交易保存庫存與重送紀錄
+在 native/sql-txn 使用 Windows x64 開發人員 PowerShell 與 Windows SDK 編譯。測試命令會在練習目錄建立一個新的隨機名稱資料夾，每次開啟程式都使用該資料夾裡的 theater.db，初始庫存四張。這是可保留的學習檔案。不要在放有既有同名資料庫的位置直接執行。
+先讀 schema。stock 限制只有一列且票數非負，receipt 以整數訂單編號為主鍵。查詢使用帶參數的陳述式，交易以 BEGIN IMMEDIATE 開始。一次查重、扣票與寫回收據在同一交易內，避免中途只有半份新狀態對外可見。
+第一筆參數為訂單編號、張數、是否在成功扣票後故意回滾。先送 7 2 1，在更新庫存後用 ROLLBACK 放棄整筆，再以另一個行程送 7 2 0。新行程應看到原本四張而能正常成交。接著重送和改數量，確認收據一直只有一筆。最後讓新訂單因數量不足失敗，也把失敗結果保存。
+程式要求 journal_mode=WAL 並讀回實際模式，使用完成的交易作為對外承諾。這個實驗能驗證顯式回滾、正常關閉後重新開啟與冪等重送。它沒有模擬斷電、儲存裝置故障或多台資料庫之間的共識。若所在磁碟不支援 WAL，請在本機可寫入的普通目錄操作。
+= 從全新的目錄開始，六次執行分別印出 ROLLBACK 4 0、Y 2 1、Y 2 1、C 2 1、N 2 2、N 2 2。每列第二欄是庫存，第三欄是收據數。回滾後兩者都不可改變。最後留在目錄的資料庫可繼續用下一筆編號練習。
+--- 命令
+cl.exe /std:c++20 /EHsc /W4 /utf-8 main.cpp /link winsqlite3.lib
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+$app = (Resolve-Path .\main.exe).Path
+$folder = New-Item -ItemType Directory -Path ([guid]::NewGuid().ToString('N'))
+Push-Location $folder.FullName
+try {
+  foreach ($line in '7 2 1','7 2 0','7 2 0','7 1 0','8 4 0','8 4 0') {
+    $line | & $app
+    if ($LASTEXITCODE -ne 0) { throw 'database failed' }
+  }
+} finally { Pop-Location }
+$folder.FullName
+--- db.hpp
+#pragma once
+#define NOMINMAX
+#include <windows.h>
+#include <winsqlite/winsqlite3.h>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <iostream>
+
+using DB = std::unique_ptr<sqlite3,decltype(&sqlite3_close)>;
+using Stmt = std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)>;
+
+inline void check(sqlite3* db,int rc) {
+    if (rc != SQLITE_OK) throw std::runtime_error(db ? sqlite3_errmsg(db) : "open failed");
+}
+inline DB open_db(const char* path) {
+    sqlite3* raw = nullptr;
+    int rc = sqlite3_open(path,&raw);
+    DB db(raw,sqlite3_close);
+    check(db.get(),rc);
+    return db;
+}
+inline void exec(sqlite3* db,const char* sql) {
+    check(db,sqlite3_exec(db,sql,nullptr,nullptr,nullptr));
+}
+inline Stmt prepare(sqlite3* db,const std::string& sql) {
+    sqlite3_stmt* p = nullptr;
+    check(db,sqlite3_prepare_v2(db,sql.c_str(),-1,&p,nullptr));
+    return Stmt(p,sqlite3_finalize);
+}
+inline bool next(sqlite3* db,sqlite3_stmt* p) {
+    int rc = sqlite3_step(p);
+    if (rc == SQLITE_ROW) return true;
+    if (rc == SQLITE_DONE) return false;
+    throw std::runtime_error(sqlite3_errmsg(db));
+}
+inline int scalar(sqlite3* db,const std::string& sql) {
+    auto p = prepare(db,sql);
+    if (!next(db,p.get())) throw std::runtime_error("missing row");
+    return sqlite3_column_int(p.get(),0);
+}
+--- main.cpp
+#include "db.hpp"
+
+void setup(sqlite3* db) {
+    check(db,sqlite3_busy_timeout(db,2000));
+    {
+        auto mode = prepare(db,"PRAGMA journal_mode=WAL");
+        if (!next(db,mode.get())) throw std::runtime_error("mode unknown");
+        auto p = sqlite3_column_text(mode.get(),0);
+        if (!p || std::string(reinterpret_cast<const char*>(p)) != "wal")
+            throw std::runtime_error("WAL unavailable");
+    }
+    exec(db,"PRAGMA synchronous=FULL;"
+            "CREATE TABLE IF NOT EXISTS stock(id INTEGER PRIMARY KEY CHECK(id=1),"
+            "qty INTEGER NOT NULL CHECK(qty>=0));"
+            "INSERT OR IGNORE INTO stock VALUES (1,4);"
+            "CREATE TABLE IF NOT EXISTS receipt(id INTEGER PRIMARY KEY,"
+            "n INTEGER NOT NULL,ok INTEGER NOT NULL)");
+}
+
+std::string reserve(sqlite3* db,int id,int n,bool interrupt) {
+    exec(db,"BEGIN IMMEDIATE");
+    try {
+        std::string result;
+        {
+            auto q = prepare(db,"SELECT n,ok FROM receipt WHERE id=?1");
+            check(db,sqlite3_bind_int(q.get(),1,id));
+            if (next(db,q.get())) {
+                if (sqlite3_column_int(q.get(),0) != n) result = "C";
+                else result = sqlite3_column_int(q.get(),1) ? "Y" : "N";
+            }
+        }
+        if (result.empty()) {
+            bool ok = false;
+            {
+                auto q = prepare(db,"UPDATE stock SET qty=qty-?1 WHERE id=1 AND qty>=?1");
+                check(db,sqlite3_bind_int(q.get(),1,n));
+                if (next(db,q.get())) throw std::runtime_error("unexpected row");
+                ok = sqlite3_changes(db) == 1;
+            }
+            if (ok && interrupt) {
+                exec(db,"ROLLBACK");
+                return "ROLLBACK";
+            }
+            auto row = prepare(db,"INSERT INTO receipt(id,n,ok) VALUES (?1,?2,?3)");
+            check(db,sqlite3_bind_int(row.get(),1,id));
+            check(db,sqlite3_bind_int(row.get(),2,n));
+            check(db,sqlite3_bind_int(row.get(),3,ok ? 1 : 0));
+            if (next(db,row.get())) throw std::runtime_error("unexpected receipt");
+            result = ok ? "Y" : "N";
+        }
+        exec(db,"COMMIT");
+        return result;
+    } catch (...) {
+        if (!sqlite3_get_autocommit(db))
+            sqlite3_exec(db,"ROLLBACK",nullptr,nullptr,nullptr);
+        throw;
+    }
+}
+
+int main() try {
+    int id = 0, n = 0, interrupt = 0;
+    if (!(std::cin >> id >> n >> interrupt) || id < 1 || n < 1 || n > 9 ||
+        (interrupt != 0 && interrupt != 1)) return 1;
+    auto db = open_db("theater.db");
+    setup(db.get());
+    auto reply = reserve(db.get(),id,n,interrupt != 0);
+    std::cout << reply << ' ' << scalar(db.get(),"SELECT qty FROM stock WHERE id=1")
+              << ' ' << scalar(db.get(),"SELECT count(*) FROM receipt") << '\n';
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 2;
+}

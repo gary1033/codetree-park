@@ -1,0 +1,67 @@
+CE18D|在同一排座位交錯加價與查價，量出節點走訪數
+根節點代表半開區間 [0,n)。若更新完整涵蓋節點，就將每席增量乘上席數加入總和，並把每席增量累積到 lazy。此時子節點尚未包含這次更新。
+查詢只落在一側時，先將父標記各送一次給左右子節點，父節點標記歸零。若忘記歸零，同一個區間查兩次就可能得到兩個不同答案。更新完只在部分相交時由兩子重算父總額。
+測試從全零開始，對八席與一千零二十四席重播三百次不同範圍的加價。平行維護逐格更新的普通陣列。每次對相同區間連查兩次，再核對整排和空區間。
+visits 計算的是進入遞迴函式的次數，包含提早返回的節點。它不代表真實機器的執行時間。試把每次更新都改成覆蓋整排，解釋和只改動中間一段的差別。
+= 每個規模回報自己的總走訪次數，並分別完成 300 輪驗證。完整加價一次後立即連查兩次中段，兩次結果都要與逐格基準相同。
+! ["main.cpp","lazy[p]=0;","// 保留標記，觀察重讀的效果。","第一輪查中間一半時第一次會正確，第二次卻再次分送同一筆加價。這能區分首次下推失敗和下推後忘記清除兩種問題。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <numeric>
+#include <vector>
+class Tree {
+    int n;
+    std::vector<long long> sum,lazy;
+    void apply(int p,int width,long long v){
+        sum[p]+=v*width;
+        lazy[p]+=v;
+    }
+    long long walk(int p,int l,int r,int a,int b,long long delta){
+        ++visits;
+        if (a>=r || b<=l || a==b) return 0;
+        if (a<=l && r<=b){
+            if (delta) apply(p,r-l,delta);
+            return sum[p];
+        }
+        int mid=l+(r-l)/2;
+        if (lazy[p]){
+            apply(2*p,mid-l,lazy[p]);
+            apply(2*p+1,r-mid,lazy[p]);
+            lazy[p]=0;
+        }
+        auto left=walk(p*2,l,mid,a,b,delta);
+        auto right=walk(p*2+1,mid,r,a,b,delta);
+        if (delta) sum[p]=sum[2*p]+sum[2*p+1];
+        return left+right;
+    }
+public:
+    int visits=0;
+    explicit Tree(int count):n(count),sum(4*n),lazy(4*n){}
+    void add(int a,int b,int value){walk(1,0,n,a,b,value);}
+    long long read(int a,int b){return walk(1,0,n,a,b,0);}
+};
+bool test(int n){
+    Tree tree(n);
+    std::vector<long long> prices(n);
+    for (int i=0;i<300;++i){
+        int a=(37*i)%n, b=n-((17*i)%n);
+        if (a>b) std::swap(a,b);
+        int inc=1+i%9;
+        tree.add(a,b,inc);
+        for (int j=a;j<b;++j) prices[j]+=inc;
+        int first=i ? (i*7)%n : n/4;
+        int last=i ? n-(i*11)%n : 3*n/4;
+        if (first>last) std::swap(first,last);
+        auto want=std::accumulate(prices.begin()+first,prices.begin()+last,0LL);
+        if (tree.read(first,last)!=want || tree.read(first,last)!=want ||
+            tree.read(0,n)!=std::accumulate(prices.begin(),prices.end(),0LL) ||
+            tree.read(n,n)!=0){
+            std::cerr << "FAIL n=" << n << " round=" << i << '\n';
+            return false;
+        }
+    }
+    std::cout << n << " seats, visits " << tree.visits << '\n';
+    return true;
+}
+int main(){return test(8) && test(1024) ? 0 : 1;}

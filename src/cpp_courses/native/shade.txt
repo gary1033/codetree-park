@@ -1,0 +1,115 @@
+CE43A CE43B CE43C CE43D|用 Direct3D 11 真正編譯、執行並讀回 HLSL
+在 native/shade 開啟 Windows x64 開發人員 PowerShell，安裝 Windows SDK 的 Direct3D 11 標頭與程式庫。使用 WARP 軟體裝置，確實執行編譯後的計算著色器，但不需要獨立顯示卡。這個實驗檢查資料傳遞與演算法，不拿軟體裝置的時間推估 GPU 效能。
+先讀 light.hlsl。每組四條執行緒，用兩組處理五筆有效的帶號亮度。b0 對應十六位元組常數資料，u0 對應可讀寫的整數陣列。對正面取樣加上環境光，背面只保留環境光，最後限在零至二百五十五。多出的三個位置有合法儲存空間，填入 -777 方便發現不該有的寫入。
+讀 main.cpp 的資源生命週期。先把檔案編成 cs_5_0 位元碼，建立著色器、常數緩衝區及結構化緩衝區，再繫結、分派。處理完先解除寫入繫結，將結果複製到允許 CPU 讀取的暫存資源，映射後複製到一般陣列。讀回是同步點，勿把整段時間當作純著色器計算時間。
+先跑原版，再暫時拿掉 HLSL 中的範圍檢查。此實驗專門配置八個位置，因此多出的三條執行緒仍在配置內，測試會靠末端標記辨識多寫。還原後刻意打錯 entry 函式名，再看編譯器的訊息。程式每次都重新編譯 HLSL，這兩次實驗不需重建 C++。
+= 八個整數應為 15 15 16 115 255 -777 -777 -777，下一行為 PASS。拿掉範圍檢查後尾端變為三個 15，驗收應回報 MISMATCH。若著色器編譯失敗，會在標準錯誤顯示編譯階段與診斷。
+--- 命令
+cl.exe /EHsc /std:c++20 /W4 /utf-8 main.cpp d3d11.lib d3dcompiler.lib /Fe:shade.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+.\shade.exe
+if ($LASTEXITCODE -ne 0) { throw 'shader test failed' }
+--- light.hlsl
+cbuffer Scene : register(b0) {
+    uint count;
+    int ambient;
+    uint2 spare;
+};
+RWStructuredBuffer<int> pixels : register(u0);
+
+[numthreads(4,1,1)]
+void entry(uint3 id : SV_DispatchThreadID) {
+    if (id.x >= count) return;
+    int direct = max(0, pixels[id.x]);
+    pixels[id.x] = clamp(direct + ambient, 0, 255);
+}
+--- main.cpp
+#define NOMINMAX
+#include <d3d11.h>
+#include <d3dcompiler.h>
+#include <wrl/client.h>
+#include <array>
+#include <cstdint>
+#include <cstring>
+#include <iostream>
+#include <stdexcept>
+
+using Microsoft::WRL::ComPtr;
+void check(HRESULT hr, const char* label) {
+    if (FAILED(hr)) {
+        std::cerr << label << " 0x" << std::hex << static_cast<unsigned>(hr) << '\n';
+        throw std::runtime_error(label);
+    }
+}
+
+int main() try {
+    ComPtr<ID3D11Device> device;
+    ComPtr<ID3D11DeviceContext> context;
+    D3D_FEATURE_LEVEL level{};
+    check(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0,
+          nullptr, 0, D3D11_SDK_VERSION, &device, &level, &context), "WARP");
+    if (level < D3D_FEATURE_LEVEL_11_0) throw std::runtime_error("need 11.0");
+
+    ComPtr<ID3DBlob> blob, errors;
+    HRESULT hr = D3DCompileFromFile(L"light.hlsl", nullptr, nullptr,
+        "entry", "cs_5_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &blob, &errors);
+    if (errors) std::cerr.write(static_cast<const char*>(errors->GetBufferPointer()),
+                                static_cast<std::streamsize>(errors->GetBufferSize()));
+    check(hr,"compile");
+    ComPtr<ID3D11ComputeShader> shader;
+    check(device->CreateComputeShader(blob->GetBufferPointer(),
+          blob->GetBufferSize(), nullptr, &shader), "shader");
+
+    using Row = std::array<std::int32_t,8>;
+    const Row input{-20,0,1,100,250,-777,-777,-777};
+    const Row expected{15,15,16,115,255,-777,-777,-777};
+    struct Scene { UINT count; INT ambient; UINT spare[2]; };
+    static_assert(sizeof(Scene)==16 && sizeof(Row)==32);
+    const Scene scene{5,15,{0,0}};
+
+    D3D11_BUFFER_DESC cb{};
+    cb.ByteWidth = sizeof(Scene);
+    cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    D3D11_SUBRESOURCE_DATA settings{&scene,0,0};
+    ComPtr<ID3D11Buffer> params;
+    check(device->CreateBuffer(&cb,&settings,&params),"constants");
+
+    D3D11_BUFFER_DESC desc{};
+    desc.ByteWidth = sizeof(Row);
+    desc.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+    desc.StructureByteStride = sizeof(std::int32_t);
+    D3D11_SUBRESOURCE_DATA initial{input.data(),0,0};
+    ComPtr<ID3D11Buffer> buffer;
+    check(device->CreateBuffer(&desc,&initial,&buffer),"pixels");
+    D3D11_UNORDERED_ACCESS_VIEW_DESC view{};
+    view.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
+    view.Buffer.NumElements = static_cast<UINT>(input.size());
+    ComPtr<ID3D11UnorderedAccessView> uav;
+    check(device->CreateUnorderedAccessView(buffer.Get(),&view,&uav),"UAV");
+    context->CSSetShader(shader.Get(),nullptr,0);
+    context->CSSetConstantBuffers(0,1,params.GetAddressOf());
+    context->CSSetUnorderedAccessViews(0,1,uav.GetAddressOf(),nullptr);
+    context->Dispatch(2,1,1);
+    ID3D11UnorderedAccessView* empty = nullptr;
+    context->CSSetUnorderedAccessViews(0,1,&empty,nullptr);
+
+    D3D11_BUFFER_DESC readback{};
+    readback.ByteWidth = sizeof(Row);
+    readback.Usage = D3D11_USAGE_STAGING;
+    readback.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Buffer> cpu;
+    check(device->CreateBuffer(&readback,nullptr,&cpu),"staging");
+    context->CopyResource(cpu.Get(),buffer.Get());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    check(context->Map(cpu.Get(),0,D3D11_MAP_READ,0,&mapped),"map");
+    Row result{};
+    std::memcpy(result.data(),mapped.pData,sizeof(Row));
+    context->Unmap(cpu.Get(),0);
+    for (int pixel : result) std::cout << pixel << ' ';
+    std::cout << '\n' << (result == expected ? "PASS" : "MISMATCH") << '\n';
+    return result == expected ? 0 : 1;
+} catch (const std::exception& e) {
+    std::cerr << "ERROR " << e.what() << '\n';
+    return 2;
+}

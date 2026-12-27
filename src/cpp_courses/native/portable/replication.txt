@@ -1,0 +1,51 @@
+CE35D|用一份固定事件表驗收換任期後的提交進度
+五台機器包含一名領導者和四個追隨者。每筆回覆記下回覆任期、節點與已匹配索引。只處理目前任期內有效的成功回覆。同一台重複報告仍只算一票，晚到的小索引不讓進度倒退。
+領導者本身有一票，兩個不同追隨者也達到索引時便是多數。要直接推進提交點，該索引的項目還須屬於目前任期。這裡的任期三在日誌尾端新增一筆，前面已提交的前綴保持不變。
+換任期時重設四個追隨者的追蹤值，保留原先提交點。插入一則延遲送達的任期二回覆，觀察如果直接拿來當作新進度，會在哪個步驟提早認定多數。
+這個模型假設日誌與新領導者的前綴已經確定，只驗收成功回覆與提交規則。沒有實作選舉、異常回覆、日誌修復或真實網路，請在實驗紀錄把這幾個範圍分列。
+= 在任期二先提交到 3，再到 4。換到任期三後保留 4，兩名不同的當任追隨者確認第五筆才前進。共核對十次回覆與一次換任期。
+! ["main.cpp","if (reply!=term || index<0","if (reply>term || index<0","第十步插入的是刻意不合時序的舊回覆，索引五只屬於新任期。漏檢舊任期會在第十步就把這則回覆算成第二名追隨者的確認。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <iostream>
+#include <vector>
+
+struct Leader {
+    int term=2,commit=0;
+    std::vector<int> terms{0,1,1,2,2};
+    std::array<int,4> match{};
+    void change(){
+        ++term;
+        terms.push_back(term);
+        match.fill(0);
+    }
+    int report(int reply,int follower,int index){
+        if (reply!=term || index<0 || index>=static_cast<int>(terms.size())) return commit;
+        auto& prior=match.at(follower);
+        prior=std::max(prior,index);
+        for (int n=static_cast<int>(terms.size())-1;n>commit;--n){
+            if (terms[n]!=term) continue;
+            int votes=1;
+            for (int p:match) votes+=p>=n;
+            if (votes>=3){commit=n;break;}
+        }
+        return commit;
+    }
+};
+struct Event {int term,who,index,want;};
+int main(){
+    Leader leader;
+    std::vector<Event> script{
+        {2,0,2,0},{2,1,2,0},{2,0,4,0},{2,0,4,0},{2,1,3,3},{2,0,1,3},{2,2,4,4},
+        {0,0,0,4},{3,1,5,4},{2,2,5,4},{3,3,5,5}
+    };
+    int step=0;
+    for (auto [term,who,index,want]:script){
+        ++step;
+        if (term==0) leader.change();
+        else leader.report(term,who,index);
+        std::cout << step << " term " << leader.term << " committed " << leader.commit << '\n';
+        if (leader.commit!=want){std::cerr << "FAIL reply " << step << '\n';return 1;}
+    }
+}

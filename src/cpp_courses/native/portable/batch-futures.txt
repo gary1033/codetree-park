@@ -1,0 +1,83 @@
+C18D|替每一筆任務留下可追查的 future，關閉後仍能取回結果
+提交一個整數時，先用 packaged_task 包起平方函式，再把 future 傳回提交端。兩筆數值相同的工作也有獨立的結果狀態。這份小工具只接受零到一千，方便測試失敗如何傳回。
+佇列在 mutex 內只移動任務，不做算術。在工作者拿到任務並解鎖之後才呼叫 task。使用者函式如果拋錯，packaged_task 會將例外放進其共享狀態，呼叫端對相應的 future 取值才看得到它。
+close 只是停止接受新工作。工作者醒來若看見仍有任務就繼續處理。成員依宣告的反序解構，所以把 team 放在佇列、鎖與條件變數之後，確保工作者結束時其他成員還活著。
+先關閉兩次，再依原始提交順序取回結果。把最後一筆有效工作排在失敗之後，檢查例外有沒有阻止其他工作完成。另建空的任務池，確認不需要靠塞入虛構任務才能退出。
+= 順序為 0、9、例外、9。晚到的 8 會收到 logic_error，空池也能結束。這個課堂版本採單一提交端，假設系統能成功建立兩名工作者。
+! ["main.cpp","if (value<0 || value>1000)","if (value< -1 || value>1000)","負一會被當作正常輸入並產生一，第三份 future 不再拋錯。驗收時只檢查工作數量會錯過這個問題。"]
+--- main.cpp
+#include <condition_variable>
+#include <future>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <stdexcept>
+#include <thread>
+#include <vector>
+
+class Pool {
+    using Job=std::packaged_task<int()>;
+    std::mutex mutex;
+    std::condition_variable ready;
+    std::queue<Job> jobs;
+    bool closed=false;
+    std::vector<std::jthread> team;
+    void work(){
+        for (;;){
+            std::unique_lock lock(mutex);
+            ready.wait(lock,[&]{return closed || !jobs.empty();});
+            if (jobs.empty()) return;
+            Job job=std::move(jobs.front());
+            jobs.pop();
+            lock.unlock();
+            job();
+        }
+    }
+public:
+    Pool(){
+        try {
+            for (int i=0;i<2;++i) team.emplace_back([this]{work();});
+        } catch (...){close();throw;}
+    }
+    std::future<int> submit(int value){
+        Job job([value]{
+            if (value<0 || value>1000) throw std::out_of_range("task");
+            return value*value;
+        });
+        auto result=job.get_future();
+        {
+            std::lock_guard lock(mutex);
+            if (closed) throw std::logic_error("closed");
+            jobs.push(std::move(job));
+        }
+        ready.notify_one();
+        return result;
+    }
+    void close(){
+        std::lock_guard lock(mutex);
+        closed=true;
+        ready.notify_all();
+    }
+    ~Pool(){close();}
+};
+int main(){
+    {Pool empty;}
+    Pool pool;
+    std::vector<std::future<int>> results;
+    for (int n:{0,3,-1,3}) results.push_back(pool.submit(n));
+    pool.close();
+    pool.close();
+    bool refused=false;
+    try {(void)pool.submit(8);}
+    catch (const std::logic_error&){refused=true;}
+    std::vector<int> got;
+    for (auto& r:results){
+        try {got.push_back(r.get());}
+        catch (const std::out_of_range&){got.push_back(-1);}
+    }
+    if (!refused || got!=std::vector<int>{0,9,-1,9}){
+        std::cerr << "FAIL result sequence or refusal\n";
+        return 1;
+    }
+    std::cout << "OK 3 results, 1 error, 1 refusal\n";
+}

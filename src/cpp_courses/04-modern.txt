@@ -1,0 +1,573 @@
+@@ CE01A|只接受能當數量的整數型別|kind,n:0:100|型別代號 i、b、d 及欲換算的整數|ints conceptv|C08B
+計算一箱兩瓶的總數時，模板竟然接受 true 作為箱數。先把「語言中的整數型別」與「業務允許的數量」分清楚。
+概念 concept|概念是可命名的編譯期條件，常用來說明模板引數必須具備的性質。`std::integral` 會接受標準整數型別，其中包含 bool。
+從型別到條件|寫 `template<class T> concept Count = std::integral<T>` 後，`Count<int>` 就像編譯期布林答案。再搭配 `std::same_as` 排除不想允許的型別。
+輸入如何影響示範|編譯器已經替三種固定型別產生對應版本。執行時的 i、b、d 只是選擇呼叫哪個版本。`if constexpr` 能讓不符合條件的版本走拒絕分支。
+概念處理型別能力。整數值到底有沒有超過倉庫容量，仍要在取得資料後檢查，不能只憑型別保證。
+哪個型別同時滿足 integral，卻不適合本題的數量？|bool|double|std::string|布林型別屬於整數家族，但把真或假拿來表示箱數違反這裡的領域規則。
+修改 Count 的定義，接受整數且排除 bool，允許的型別印瓶數，其他印 -1。|用邏輯且連接 integral 和排除條件。|整數概念先排掉浮點，再要求 T 不等於 bool。這個範例按值推導 T，不會帶入頂層 const 或參考。
+b 6|2|-1|i 7|14|14|d 3|-1|-1|b 0|-1|即使數字零轉成布林為假，型別仍然是 bool。拒絕取決於模板引數，不能只特判真值。
+當 b 搭配六箱時示範怎麼只算出兩瓶？|六轉為布林得到 true。|integral 對 bool 的判斷為真。|true 參與乘法時轉為一，所以兩倍是一箱兩瓶。
+---
+% concepts
+template<class T>
+>>>
+concept Count = std::integral<T>; #> 先看標準概念接受哪些型別，這一行是領域規格應該放置的位置。
+===
+concept Count = std::integral<T> && !std::same_as<T,bool>;
+<<<
+template<class T>
+int bottles(T x) {
+    if constexpr (Count<T>) return 2 * x;
+    else return -1;
+}
+:: i 走整數版本，b 轉布林，其餘代號用浮點版本示範拒絕行為。
+int result = kind == "i" ? bottles(n) : kind == "b" ? bottles(n != 0) : bottles(double(n)); @ kind n result #> 先依代號選擇函式，型別檢查在每個版本編譯時就決定了。
+= result #> 合法箱數回傳實際瓶數。負一在此表示型別不適用，和零箱是不同結果。
+
+@@ CE01B|用 requires 檢查資料列能否提供長度|tag,text|種類 s、f、n 以及一個非空字串|req constr
+報表器只看某個物件能不能呼叫 size，碰到一個回傳文字的同名函式就算錯了。學會檢查操作的回傳型別。
+複合需求|在 `requires` 運算式中，`{ x.size() } -> std::same_as<std::size_t>` 同時要求能使用這個運算式，並且結果的型別精確符合指定條件。
+讀懂小括號內的參數|`requires(const T& x)` 的 x 只拿來描述要檢查的語法，不會建立真實物件或在執行時呼叫 size。常數參考也會排除只能修改物件才可呼叫的成員。
+選擇精確或容許轉換|若允許各種可安全轉成長度的型別，可另研究 `convertible_to`。本題故意要求精確的 size_t，先分辨只檢查名稱與檢查結果的差異。
+把 size 寫成會回傳負數的類型時，可轉成無號型別並不保證值合理。型別契約與數值範圍要分別設計。
+若 size 存在而且回傳字串，單寫 x.size() 這種簡單需求會通過嗎？|會|一定不會|會先執行再決定|簡單需求只檢查它是否能形成合法運算式，沒有對回傳值另加限制。
+改用複合需求，只讓 size 精確回傳 std::size_t 的型別得到 YES。|將運算式包在大括號內，接箭頭和 same_as。|標準字串符合需求，Label 雖有同名方法卻回傳文字，整數根本沒有 size。後兩者都應回報 NO。
+f tag|YES|NO|s park|YES|YES|n 42|NO|NO|s x|YES|長度只有一的字串和更長的字串共用相同型別。概念的結論不取決於字串內容。
+f 選取的假資料列為什麼混過示範檢查？|Label 具備可在常數物件呼叫的 size。|簡單需求不會檢查回傳的是數字還是文字。|概念得到真，因此該分支印出 YES。
+---
+% concepts cstddef
+struct Label { std::string size() const { return "long"; } };
+template<class T>
+concept Sized = requires(const T& x) {
+>>>
+    x.size(); #> 確認語法存在還不夠，這個簡單需求也接受回傳字串的函式。
+===
+    { x.size() } -> std::same_as<std::size_t>;
+<<<
+};
+:: s 代表字串，f 代表自訂的 Label，其餘選擇整數。文字內容留給字串型別推導。
+bool ok = tag == "s" ? Sized<decltype(text)> : tag == "f" ? Sized<Label> : Sized<int>; @ tag ok #> decltype 在這裡取出變數的宣告型別，沒有真的去量字串長度。
+= (ok ? "YES" : "NO") #> 三個版本都有定義良好的結果，讓不符合時也能直接比較輸出。
+
+@@ CE01C|用更精確的約束選擇多載|kind,v:-99:99|型別代號 i、u 或 d，後接整數|constr ints
+同一個格式化函式想替負整數保留正負號，又想讓非負整數和浮點數繼續使用原有輸出。如何增加一個更專門的版本？
+約束涵蓋關係|兩個候選函式都能匹配時，編譯器可依正規化後的約束判斷哪個更受限制。較精確的規則沿用同一個命名概念，能使其中的原子約束維持共同來源。
+由父概念組合|先建立 Integer，再以 `Integer<T> && std::is_signed_v<T>` 建立 Signed。這樣有號整數同時符合兩者，Signed 的條件更多，編譯器能將它排在前面。
+不要預期自動推理|編譯器不會替程式證明任意兩個布林算式在數學上等價。把同一段性質散寫成兩份可能造成無法比較的多載。共用概念讓需求關係比較清楚。
+有號與負數不同。即使輸入正的 5，只要型別是 int 仍該走有號版本，不能用執行時的正負值模擬型別。
+若傳入正數的 int，同時符合 Integer 與 Signed，哪個較精確？|Signed|Integer|一定產生歧義|Signed 由共用的 Integer 再加一個條件構成，可以排出較精確的版本。
+補上 Signed 概念及其多載，將有號整數標為 S，原本的 I 和 X 保留。|新概念的第一項沿用 Integer<T>。|保留原本一般型別與整數的多載，新增有號整數版本。選擇由型別系統完成，不必在主函式檢查符號。
+i 5|I|S|u 8|I|I|d -3|X|X|i -4|S|正負兩個 int 都符合相同約束。這筆用來分辨「型別可有號」和「目前值為負」兩種解法。
+正五在示範中為何走 I 分支？|i 令呼叫端傳入實際的 int。|兩個候選都可用，整數版有額外約束。|此時沒有更精確的有號版，所以得到 I。
+---
+% concepts type_traits
+template<class T> concept Integer = std::integral<T>;
+template<class T> char mark(T) { return 'X'; }
+>>>
+template<Integer T> char mark(T) { return 'I'; } #> 現在只分整數和其他型別，第三個候選要保留既有的整數能力。
+===
+template<Integer T> char mark(T) { return 'I'; }
+template<class T> concept Signed = Integer<T> && std::is_signed_v<T>;
+template<Signed T> char mark(T) { return 'S'; }
+<<<
+:: 代號 i 直接使用 int，u 示範無號轉型，其他代號使用 double。只讀型別標記。
+char code = kind == "i" ? mark(v) : kind == "u" ? mark(static_cast<unsigned>(v)) : mark(double(v)); @ v kind code #> 逐一查看實際選到哪個多載，切換正負值並觀察相同代號的結果。
+= code #> 用單字母標出被選到的實作，避免數值格式干擾觀察。
+
+@@ CE01D|建立可檢查唯讀介面的感測器轉接器|type,x:0:100|感測器型別 good、edit 或 text，後接讀值|req constr
+三款感測器都有 read 方法，一款只能在可修改物件上呼叫，一款回傳說明文字。撰寫型別契約讓可用的裝置被正確接入。
+能力導向介面|只要求呼叫端需要的操作。這裡指定唯讀物件可以執行 `read()` 並精確取得 int。廠牌和繼承關係都不影響是否符合這份約定。
+保持預設分支可編譯|`if constexpr` 在模板中根據概念選定可用分支。只有符合時才編譯依賴該型別的讀取和運算，其他型別可改走清楚的拒絕路徑。
+把約束和使用方式對齊|檢查參數用 const T&，真正讀取也從常數參考進行。示範版先把裝置複製到可修改物件，掩蓋了無法唯讀呼叫的問題。修改時也應拿掉多餘複製。
+正確的型別無法保證感測器沒有故障。負值或超出正常範圍的讀數需要另外的資料層檢查與失敗處理。
+對唯讀感測器，只有非 const 的 read 能否通過？|不能|可以，只要回傳 int|可以，若資料為零|對常數參考呼叫只能修改物件的成員函式不是合法的運算式。
+改用 const T& 進行需求檢查和取樣，合格讀數乘十，其他裝置印 -1。|同時修改概念參數與函式參數。|簽名要求唯讀，概念就要用同樣的接收者。完整條件結合 const 呼叫與精確回傳型別，使拒絕分支仍可編譯。
+edit 8|80|-1|good 3|30|30|text 9|-1|-1|good 0|0|讀到零可能是正常資料。只有不符合介面的型別回傳負一，不能將零當成拒絕的條件。
+可變裝置在示範版為何仍能輸出 80？|函式用傳值方式接收裝置副本。|檢查也在可修改物件上進行，因而接受 Edit。|讀回的八乘以十，所以印出八十。
+交付以唯讀介面接納正確裝置、拒絕另外兩類的轉接器。|另用 static_assert 檢查三種裝置型別，說明每次拒絕的確切理由。|加入不允許複製的第四款感測器，用常數參考傳入，驗證無須繼承同一基底也能通過。另設計讀值超界時的錯誤類型。
+---
+% concepts
+struct Good { int x; int read() const { return x; } };
+struct Edit { int x; int read() { return x; } };
+struct Text { std::string read() const { return "ok"; } };
+template<class T>
+>>>
+concept Sensor = requires(T& d) { { d.read() } -> std::same_as<int>; };
+template<class T> int sample(T device) { #> 需求和使用均允許修改，裝置也會被複製，兩處都要收緊。
+===
+concept Sensor = requires(const T& d) { { d.read() } -> std::same_as<int>; };
+template<class T> int sample(const T& device) {
+<<<
+    if constexpr (Sensor<T>) return device.read() * 10;
+    else return -1;
+}
+:: 用同一個數字建立不同型別的感測器，text 和其他代號只提供文字裝置。
+int value = type == "good" ? sample(Good{x}) : type == "edit" ? sample(Edit{x}) : sample(Text{}); @ type x value #> 同一個模板依型別選擇能編譯的路徑，因此文字裝置不會嘗試做乘法。
+= value #> 合格的裝置交出放大後的數值，不合格時使用本題保留的錯誤代號。
+
+@@ CE02A|右值參考取了名字之後|mode,n:0:99|選擇 named 或 temp，後接數字|vals rvaluev|C04D CE01A
+函式收到 `int&&`，在裡面呼叫另一個函式卻選到左值多載。用能觀察的 L、R 標記把變數宣告和使用它的運算式分開。
+值類別|型別描述資料是什麼，值類別描述一個運算式如何指向或產生物件。即使參數宣告為右值參考，單獨使用它的名字仍然是左值運算式。
+跟著呼叫鏈走|呼叫端的 `n + 0` 產生暫時的 int 值，可綁到 `int&&`。函式內部的 x 有名字，直接傳給 `tag` 時符合 int& 版本。兩個位置看到的值類別並不相同。
+在已承諾接手的地方轉換|函式只接收右值參考且不再需要原值時，可用 `std::move(x)` 產生將亡值，讓下游選擇右值多載。這個轉型動作本身不會搬運資料。
+範例用整數顯示多載選擇，沒有動態資源。一般模板同時接受左值和右值時，需要下一堂的條件轉送方式。
+單獨寫一個名稱 x，宣告若為 int&&，此運算式屬於哪類？|左值|純右值|沒有型別|具名變數的名稱通常構成左值，不能只看宣告中的兩個 & 符號推斷。
+在專接暫時值的 relay 中讓下游挑到右值版本，直接傳入具名變數時仍顯示 L。|只改 relay 內那次呼叫。|relay 的參數限定為 int&&，可在交接時明確使用 move。主函式直接傳入原變數的分支不需要改動。
+temp 5|L5|R5|named 7|L7|L7|temp 0|L0|R0|named 0|L0|同樣是數字零，具名變數仍是左值。這可以反駁透過數值內容決定轉送方式的做法。
+temp 五在原始轉接函式為何標成 L5？|加零產生暫時的整數五。|綁定參數後，以名稱 x 出現在呼叫式。|名稱為左值，所以 tag 取得左值參考版本。
+---
+% utility
+char tag(int&) { return 'L'; }
+char tag(int&&) { return 'R'; }
+char relay(int&& x) {
+>>>
+    return tag(x); #> 形參宣告和傳給下一層的運算式分開看，注意此處只寫了名字。
+===
+    return tag(std::move(x));
+<<<
+}
+:: named 分支直接把 n 傳給 tag，其餘選項把暫時值送進 relay。
+char label = mode == "named" ? tag(n) : relay(n + 0); @ mode n label #> 用一個字母把選到的函式版本留下來，數字本身完全相同。
+= label << n #> 同一筆數字可有不同值類別，請切換第一個欄位觀察標記。
+
+@@ CE02B|讓轉接函式保留呼叫者的意圖|kind,word|keep 表示原變數，send 表示新的暫時字串|forward refs
+你寫了訊息轉接器，所有傳入的文字都被送到接手版本，連呼叫者還要繼續用的字串也一樣。讓模板依照來源保留選擇。
+轉送參考|在此函式模板中，T 由呼叫推導且參數是 `T&&`。傳入左值時 T 會推導成左值參考，傳入右值則推導成非參考型別，兩者都能綁定同一個入口。
+參考折疊|若推導結果是 `std::string&`，那麼與外層 && 合成後仍為左值參考。若 T 是一般字串型別，外層 && 就保留為右值參考。
+以推導結果轉回去|`std::forward<T>(value)` 按照 T 恢復原來的值類別，而無條件 move 會對兩種輸入都表達可以接手。這裡用兩個不修改資料的函式顯示選擇結果。
+`const T&&` 無法接受左值，因而不具備上述轉送能力。自行固定 T 或在錯誤的層級使用 forward，也可能失去原先推導的資訊。
+對 std::string 的左值呼叫 dispatch，T 會是什麼？|std::string&|std::string&&|一定是 std::string|轉送參考有一條專用推導規則，能將左值屬性保留在 T 中。
+將轉接器的無條件轉型改成完美轉送，原變數顯示 KEEP，新建字串顯示 SEND，後接長度。|forward 的模板引數就是推導出的 T。|函式內名稱一定是左值，借助 T 才能知道呼叫端原本給的是什麼。原變數送往左值版本，暫時字串則保留接手版本。
+keep moon|SEND 4|KEEP 4|send day|SEND 3|SEND 3|keep x|SEND 1|KEEP 1|send moon|SEND 4|同樣的 moon 內容，這次建立新字串再轉送，應該選擇右值多載，不能把兩種呼叫一律都改成 KEEP。
+保留 moon 的請求在原版為何仍然選到 SEND？|呼叫端以具名變數把字串交進模板。|T 保留了左值資訊，函式卻無條件 move。|下游看見的是右值，因此採用 SEND 標記。
+---
+% utility
+const char* choose(std::string&) { return "KEEP"; }
+const char* choose(std::string&&) { return "SEND"; }
+template<class T> const char* dispatch(T&& value) {
+>>>
+    return choose(std::move(value)); #> 這行會將兩種輸入都轉成右值，推導出來的差異沒有得到利用。
+===
+    return choose(std::forward<T>(value));
+<<<
+}
+:: keep 傳入有名字的原字串，其他選項會先建立一個暫時副本。
+auto label = kind == "keep" ? dispatch(word) : dispatch(std::string(word)); @ kind label word.size() #> 這兩個多載只回傳字面量，沒有實際移走字串，長度仍可以拿來核對。
+= label << ' ' << word.size() #> 標記顯示下游的選擇，第二欄只用來確認輸入內容沒有改變。
+
+@@ CE02C|保留包裝函式的參考回傳|price:0:500,add:0:50|原價和要加上的調整金額|forward refs
+傳入參數都正確轉送了，為何透過包裝函式修改價目表仍然無效？追查回傳途中的一次意外複製。
+回傳推導 decltype(auto)|一般 auto 回傳推導常會去掉參考。`decltype(auto)` 則依 return 運算式套用 decltype 規則，若函式呼叫結果型別為 int&，就能把參考傳給上一層。
+把來源和借用者畫出來|主函式擁有 Price，成員函式傳回其中的整數參考。若包裝層複製整數，接收端即使用 auto&& 綁定，調整的也只會是暫時值。完整保留參考才會改到原物件。
+生命週期跟著擁有者|本例只允許傳入有名字且存活到輸出之後的價目物件。若接受臨時物件並把內部參考帶出完整運算式，就可能留下懸空參考，不能只為省複製而傳出。
+`return x` 與 `return (x)` 在 decltype 規則下可能不同。尤其不要把區域變數加上括號後以參考回傳到函式外。
+包裝層已經複製了整數，呼叫端改用 auto&& 就會指回原成員嗎？|不會|一定會|只有數字為零才會|呼叫端只能綁定已經產生的結果，無法逆轉前一層已完成的值複製。
+讓 wrapper 保留 access 的參考結果，使調整反映在原物件，依序印原物件和別名的新價格。|更換函式的回傳型別推導方式。|access 回傳 int&，以 decltype(auto) 對呼叫式推導也得到 int&。兩個名稱此時讀到同一份成員。
+20 3|20 23|23 23|0 5|0 5|5 5|9 0|9 9|9 9|500 50|550 550|最高測試價格和調整量相加仍可由 int 表示。改動後兩個位置的值應該同步成長。
+價格二十加三，原版為何出現不同數字？|access 先回傳原本的成員參考。|wrapper 的 auto 使回傳結果成為整數副本。|調整發生在副本，原物件仍為二十。
+---
+struct Price {
+    int value;
+    int& access() { return value; }
+};
+>>>
+auto wrapper(Price& p) { return p.access(); } #> 對比 access 宣告與外層的回傳推導，找出參考在哪一層消失。
+===
+decltype(auto) wrapper(Price& p) { return p.access(); }
+<<<
+:: 讓擁有真正資料的 Price 存活到主函式結束，保證借用對象仍在。
+Price item{price};
+auto&& target = wrapper(item);
+target += add; @ item.value target add #> 修改後立刻比較兩個讀值，只有真正指向成員時才會一同變化。
+= item.value << ' ' << target #> 第一欄看物件本身，第二欄看函式回傳值，兩者可能是相同或不同的儲存位置。
+
+@@ CE02D|實作能轉送多個參數的事件派發器|mode,name,count:0:40|live 或 copy、事件名稱及數量|forward fold applyt
+有些事件直接交給接收端保存，有些還要留給呼叫者。建立能接收不同可呼叫物件和多個引數的入口，保留每個引數的值類別。
+參數包展開|模板的 `class... Args` 表示一串型別。`std::forward<Args>(args)...` 把每個型別與對應實參配成獨立轉送動作，最後再放進同一次呼叫。
+可呼叫物件也有值類別|`std::invoke` 可統一處理函式、函式物件和成員指標。包裝時對目標 F 和每個 Args 分別轉送，再用 decltype(auto) 保留結果的型別與參考性質。
+用兩種呼叫驗證|live 交出現有名稱的左值，接收端只讀取。copy 建立一個新字串，接收端可以接手。用回傳的 READ 與 OWN 來驗證多載，不依賴移動後字串是否為空。
+若把同一包右值轉送給兩個會接手的消費者，後者可能收到已移動的物件。廣播事件需要先訂定儲存或複製策略。
+包內傳進左值字串與右值整數，該如何決定兩個參數的類別？|分別依各自推導型別轉送|全部套用 move|全部變成左值|每一個型別都是獨立推導的，展開時要與相對應的實參一一配對。
+將派發器改成完整轉送可呼叫物件與參數包。live 回報 READ，臨時副本回報 OWN，結果保留名稱與數量。|展開位置在 forward 呼叫的右括號之後。|原版函式內的 args 全都是名稱，分別套用 forward 後，暫時物件能重新選到右值多載，原字串則維持左值。
+copy tick 4|READ tick 4|OWN tick 4|live boot 1|READ boot 1|READ boot 1|copy end 0|READ end 0|OWN end 0|live tick 4|READ tick 4|與第一筆事件內容相同，但傳入的是仍在使用的具名物件。它應該留在讀取通道，不能全部強制轉成右值。
+copy tick 4 如何在原版被錯誤分類？|copy 分支先建立了一個字串副本。|進入函式後每個參數名稱都成為左值運算式。|invoke 直接收到名稱，選到 READ 的多載。
+交付能分別選擇讀取和接手多載的通用派發入口。|替換一個普通函式與一個函式物件，證明派發器不必依類型重寫。|新增不可複製的訊息型別，用一個保存訊息的接收者驗證只消費一次，再用 std::invocable 限制合法的派發呼叫。
+---
+% functional utility
+struct Sink {
+    std::string operator()(const std::string& s, int n) const { return "READ " + s + " " + std::to_string(n); }
+    std::string operator()(std::string&& s, int n) const { return "OWN " + s + " " + std::to_string(n); }
+};
+template<class F,class... Args>
+decltype(auto) emit_event(F&& fn, Args&&... args) {
+>>>
+    return std::invoke(fn,args...); #> 這裡已經展開多個引數，卻還沒保留各自從呼叫端帶來的值類別。
+===
+    return std::invoke(std::forward<F>(fn),std::forward<Args>(args)...);
+<<<
+}
+:: 第一個欄位選擇直接借用原字串或另建一個暫時字串，數量則共同傳入。
+auto out = mode == "live" ? emit_event(Sink{},name,count)
+                          : emit_event(Sink{},std::string(name),count); @ mode out #> 可呼叫物件與兩個資料欄位被一起交給派發器，輸出前先檢查標記。
+= out #> READ 和 OWN 描述選到的多載，本範例只做文字報告，不依靠移動後的內容判定。
+
+@@ CE03A|只走訪符合條件的資料|scores,pass:0:9|一串個位數成績及及格門檻|filterv ranges|C03C C08A
+需要印出所有及格者分數，又不想先建立一份新的陣列。試著讓走訪過程自動略過不符合的資料。
+篩選檢視 filter_view|檢視提供一種觀察範圍的方式。篩選檢視持有底層範圍的表示與條件，走訪時尋找通過條件的元素，不必先複製出全部符合的值。
+把管線拆開|`scores` 是資料來源。`std::views::filter` 把判斷式組成適配器。管線運算子把資料交給適配器，形成一個可以放進範圍 for 迴圈的檢視。
+檢查相等的邊界|成績為字元，門檻為整數，先減去字元零才在同一個尺度上比較。規格說達到門檻就及格，所以比較要包含相等情況。
+檢視依賴原字串的生命週期。在迴圈還沒結束前改變字串大小，可能令正在使用的迭代器失效。
+建立 filter 檢視後還沒開始走訪，是否已經複製所有符合的字元？|沒有|已全部複製|只複製偶數位置|篩選檢視按需找出符合條件的元素，不必先將結果實體化。
+把嚴格高於改成達到門檻就保留，按出現順序列出分數，沒有符合者印 NONE。|只要調整判斷式中的比較關係。|將大於改為大於等於，保持來源次序。檢視只決定是否讓元素通過，輸出格式仍由迴圈處理。
+5659 5|69|5659|432 6|NONE|NONE|909 9|NONE|99|000 0|000|下界剛好等於最低分，所有零都應保留。數字零也是一筆有效成績，不能當成空結果。
+門檻五，示範處理 5659 後留下哪些字元？|第一個五因為不大於五而被略過。|六符合條件，接著的五仍被略過。|最後一個九通過，所以依序接成六和九。
+---
+% ranges
+:: 本題以十進位數字字元表示成績，判斷式只讀取門檻的副本。
+>>>
+auto selected = scores | std::views::filter([pass](char c){ return c - '0' > pass; });
+===
+auto selected = scores | std::views::filter([pass](char c){ return c - '0' >= pass; });
+<<<
+std::string kept;
+for (char s : selected) kept += s; @ scores pass kept #> 實際走訪和建立輸出字串發生在這裡，來源的內容仍然存在。
+= (kept.empty() ? "NONE" : kept) #> 明確區分沒有任何結果和結果剛好是零分的情形。
+
+@@ CE03B|轉換檢視何時才真的讀取資料|v:0:50,bump:0:20|初始值與建立檢視後的調整量|ranges views
+感測器先建立一份乘二的顯示設定，稍後原始讀數又被校正。畫面會顯示初始值還是校正後的值？比較檢視與快照。
+延遲轉換 transform_view|轉換檢視把一個操作套用在讀取到的元素上。在本例中底層是仍然存活的左值陣列，解參考迭代器時才用當下的整數計算結果。
+保存數值與保存檢視|`auto snapshot = *view.begin()` 會立刻取得一個整數值。保留 view 本身則保留讀取路徑。之後修改原陣列的元素，重新讀取便能觀察更新。
+避免把延遲當作快取|這裡的轉換函式是單純乘二，不保證只被呼叫一次。若操作昂貴且結果應固定，應明確把值放進容器。不要用有副作用的轉換來推斷執行次數。
+直接修改陣列元素不會重配置。若換成 vector 後新增元素，原來持有的迭代器可能失效，必須重新取得。
+資料為 3，建立兩倍檢視後改為 8，再第一次讀取會看到多少？|16|6|8|轉換套用在實際讀取的元素上，當時陣列裡存的是八。
+保留第一欄的校正前快照，第二欄重新讀取檢視，印出校正後的兩倍值。|修改完原陣列再解參考一次。|已存下來的 snapshot 是獨立整數。重新取得檢視的第一個元素，才會從原陣列讀取新值並套用兩倍操作。
+3 5|6 6|6 16|9 0|18 18|18 18|0 2|0 0|0 4|50 20|100 140|第一次讀五十得到一百。更新原值至七十後重新走訪得到一百四十，並未修改最初快照。
+初值三、調整五，為何示範兩欄都顯示六？|先解參考一次，把三的兩倍存進整數。|調整原陣列後，快照仍保留六。|第二欄直接再抄一次快照，並未重新讀取檢視。
+---
+% ranges array
+:: 用固定長度陣列保持位址穩定，這樣能單獨觀察資料更新對檢視的影響。
+std::array source{v};
+auto view = source | std::views::transform([](int x){ return x * 2; });
+auto snapshot = *view.begin();
+source[0] += bump; @ v snapshot source[0] #> 此時原資料已經完成校正。先保存的整數不會自動跟著變動。
+>>>
+auto shown = snapshot;
+===
+auto shown = *view.begin();
+<<<
+= snapshot << ' ' << shown #> 對照快照和本次顯示值，再將調整量改成零了解何時兩者碰巧相同。
+
+@@ CE03C|先取三筆還是先過濾|data,n:0:20|英數字串及要留下的數字個數|filterv ranges
+從混有標籤的感測紀錄取出前幾個數字。即使使用完全相同的兩個適配器，只改管線順序也會改變你問的問題。
+截取檢視 take_view|`views::take(n)` 至多呈現輸入範圍開頭的 n 個元素。它的計數單位由前一層決定，可以是原始字元，也可以是已經篩選過的數字。
+先取再篩的反例|資料 A1B23，先取三個字元只拿到 A1B，接著過濾剩 1。先篩讓外層只能看到 123，再取三個就能完整留下三筆。
+需求決定可停止的位置|取到足夠多的有效資料就能形成所需輸出。若數字不足，走到來源末端仍然合法，留下現有數字即可。n 為零時沒有任何輸出元素。
+管線的輸出筆數不等於底層判斷式一定只執行幾次，適配器可能繼續尋找下一個元素。不要把呼叫次數當成業務結果。
+需求是最初十個字元內的所有數字，應先使用哪個適配器？|take|filter|reverse|限制的是原始輸入的區段，所以先截取原始字元，再判斷哪些是數字。
+改成從完整資料取前 n 個數字，忽略其他字元。沒有取得數字時輸出 NONE。|讓 take 的上一層只產生數字。|先把篩選套到原始資料，取得有意義的元素序列。再限制數量，字母便不會耗掉名額。
+A1B23 3|1|123|456A 2|45|45|ab3 1|NONE|3|78x9 0|NONE|要求零個元素時管線輸出空範圍。原資料有再多數字也不應讀進輸出字串。
+A1B23 只取得一筆有效數字的原因是什麼？|take 先數最初三個原始字元。|A、1、B 已經用完三個名額。|後面的條件只讓數字一通過，二和三根本不在範圍內。
+---
+% ranges
+:: 每筆資料由一串混合字元和一個非負的保留數量組成。
+auto digit = [](char c){ return '0' <= c && c <= '9'; };
+>>>
+auto slice = data | std::views::take(n) | std::views::filter(digit); #> 由左向右讀出限制順序，前一層輸出的元素是下一層開始計數的單位。
+===
+auto slice = data | std::views::filter(digit) | std::views::take(n);
+<<<
+std::string out;
+for (char c : slice) out.push_back(c); @ data n out #> 把選出的結果實體化，方便看到有多少名額真正用在數字上。
+= (out.empty() ? "NONE" : out) #> 保留前導零和原本順序，結果仍然是字元序列。
+
+@@ CE03D|用範圍管線產出最近的超標紀錄|samples,limit:0:9,k:1:10|按時間排列的個位數讀數、上限、最多筆數|ranges filterv|C14B
+設計設備告警摘要。只顯示最近 k 次超過上限的紀錄，由新到舊列出每次超出多少，不讓正常讀值搶走名額。
+檢視組合|從雙向可走訪的字串出發，先用 reverse 反向讀取，filter 保留異常值，take 限制數量，transform 再把讀值換成超標量。每層負責一種改變。
+定義時間方向|原始資料左舊右新，最新一筆位於尾端。先取舊資料再反轉只能改變那批舊資料的顯示順序。要求最近的異常，就要在限制筆數之前確立方向。
+擁有輸出資料|管線只是描述如何讀來源。回傳報表給其他元件前，將最後結果存入自己的字串或 vector。來源、捕捉變數和暫時運算結果各自的生命週期都要考慮。
+超過上限是嚴格大於。把等於上限的讀值送進管線會出現零差額，還可能讓較舊卻真的超標的那筆消失。
+讀值 6798，上限六，只看最近兩次，差額順序為何？|2 3|1 3|3 2|從尾端先讀八再讀九，減六後依序是二與三。
+修正時間方向，按最新在前輸出最多 k 個正差額，沒有任何超標時印 OK。|在來源最前段加入 reverse。|先反轉讀取方向再過濾，筆數限制只作用於最近的超標資料。最後逐一做減法，避免把原分數直接當成差額。
+6798 6 2|1 3|2 3|321 4 2|OK|OK|9087 6 1|3|1|6608 6 4|2|兩個六都只等於門檻，零也不構成警報。只有最後的八超過六，即使名額較多仍只列一筆。
+第一筆告警為何顯示 1 3，漏掉最新的 2？|原始走訪由左向右，先看到舊的六。|超過六的第一、二筆是七和九。|take 在這兩筆就滿額，換算差額自然是一與三。
+交付能保留時序和重複事件的超標摘要。|以正常值、剛好等於上限與多筆超標混合測試，確認名額只數告警。|另用一般反向迴圈實作同一規格，比對空結果、重複值與 k 大於資料量時的輸出。把產出結果存成不依賴來源生命週期的容器。
+---
+% ranges
+:: 限定每個字元為零到九的量測，左邊是舊資料，右邊是新資料。
+auto alarm = [limit](char c){ return c - '0' > limit; };
+auto diff = [limit](char c){ return c - '0' - limit; };
+>>>
+auto rows = samples | std::views::filter(alarm)
+===
+auto rows = samples | std::views::reverse | std::views::filter(alarm)
+<<<
+                    | std::views::take(k) | std::views::transform(diff); #> 閱讀時先確認資料方向，接著才看哪些值會通過、能留下幾筆及如何轉換。
+std::string report;
+for (int delta : rows) {
+    if (!report.empty()) report += ' ';
+    report += std::to_string(delta);
+}
+bool clean = report.empty(); @ samples k report clean #> 完成走訪後，report 已經有自己的字串儲存空間，沒有告警則保留空字串。
+= (clean ? "OK" : report) #> 同一數字出現兩次仍算兩次事件，輸出不應排序或去重。
+
+@@ CE04A|同一個 constexpr 函式，兩種求值時機|n:0:100|要裝箱的物品數，每箱六件|ce tmpl|C08A
+固定的展示用數字和使用者剛輸入的訂單都需要裝箱。能否只維護一份公式，又讓固定範例在編譯時就接受檢查？
+常數運算式 constexpr|宣告成 constexpr 的函式可以出現在常數運算式裡，只要這次呼叫的參數與執行路徑符合規則。一般執行期間仍可傳入變數呼叫。
+哪些地方必須早知道|`static_assert` 需要可在編譯期間判定的條件。`constexpr int demo = boxes(12)` 也需要常數初始化。但從標準輸入讀入的 n 是執行時資料，不能直接拿去當作編譯期常數。
+用兩組例子檢查公式|每六件一箱。十二剛好兩箱，十三需要第三箱。整數除法捨去餘數，改用商加上「餘數不為零」的布林值，避免先加五時可能造成的溢位。
+只有剛好整除的靜態檢查，會讓向下取整的舊公式通過。編譯期也需要設計能區分對錯的邊界案例。
+用 cin 讀到的 n 可以直接用在 static_assert(boxes(n) > 0) 嗎？|不行|只要 n 很小就可以|從鍵盤輸入整數就可以|程式執行後才取得的值不符合此處的編譯期常數要求。
+改成最後不足六件也算一箱，輸出所需箱數，並在程式中加入十三件要三箱的靜態檢查。|商之外再加上餘數非零的判斷。|公式對零和正數都成立。靜態檢查負責固定例子，真正收到的訂單仍然透過同一個函式計算。
+13|2|3|12|2|2|1|0|1|0|0|沒有貨物時商和餘數都為零。無條件加一的做法會多產生一個沒有用途的空箱。
+輸入十三，示範為何通過編譯卻只給兩箱？|靜態檢查只拿十二去測，能被六整除。|執行時才讀到十三，帶進同一份舊公式。|整數除法丟掉餘數一，因此錯少算一箱。
+---
+>>>
+constexpr int boxes(int n) { return n / 6; } #> 允許編譯期求值沒有改變整數除法的規則，先檢查是否漏算不足一箱的部分。
+===
+constexpr int boxes(int n) { return n / 6 + (n % 6 != 0); }
+static_assert(boxes(13) == 3);
+<<<
+constexpr int demo = boxes(12);
+static_assert(demo == 2);
+:: 網頁的數字來自標準輸入，即使和固定範例一樣也屬於執行階段資料。
+int result = boxes(n); @ demo n result #> 同時觀察固定值和使用者輸入產生的結果，兩次呼叫共用相同規則。
+= result #> 將餘數分別換成零、一和五，驗證向上取整的邊界。
+
+@@ CE04B|用 consteval 生成一份平方查表|idx:0:9|查詢的索引，從零到九|imm ce
+裝置在執行時只要用數字查平方值。把建表工作明確限制在常數求值階段，讓後續程式只剩下索引讀取。
+立即函式 consteval|一般使用位置直接呼叫 consteval 函式時，呼叫必須產生常數運算式。這類函式適合處理已知配置，程式不能等使用者輸入後才要求它做新的建表工作。
+先生成，再查詢|用 `std::array<int,10>` 保存固定大小的表。立即函式可以使用迴圈逐格賦值再回傳整張表。索引不必也是常數，只要查詢時仍在陣列邊界內。
+驗證生成器|把索引零、三、九的結果寫成 static_assert，讓公式意外變動時在建置期間被看見。建表時間和程式成品大小也有成本，不能只看到查表的常數時間。
+consteval 約束的是求值可行性，無法單獨證明實際機器碼一定以某種形式儲存資料，編譯器仍可選擇合適的實作。
+若要在執行期依輸入選擇表格其中一格，哪步必須保留在程式執行時？|讀入索引並查詢|重新呼叫立即函式建表|修改 constexpr 表格|表格可先完整生成，使用者的索引稍後才讀入，兩個階段可以分離。
+將示範的倍數表改成平方表，索引 i 對應 i 乘以 i，另加一項編譯期檢查。|修改迴圈內的值並檢查最後一格。|編譯期間跑完十次迴圈，索引九應生成八十一。使用者不管輸入哪個合法索引都只需查一次。
+3|6|9|0|0|0|9|18|81|2|4|二的兩倍和二的平方剛好相同。這一筆能檢查索引是否正確，但單獨使用無法區分兩種公式。
+示範在索引三讀到的六是在什麼時候算好的？|建表函式以常數求值方式執行迴圈。|第三號位置依倍數公式寫入六。|使用者提供三後，程式讀取該位置並輸出六。
+---
+% array
+consteval auto build_table() {
+    std::array<int,10> table{};
+>>>
+    for (int i = 0; i < 10; ++i) table[i] = 2 * i; #> 陣列有十格，索引由零到九。先核對每格的生成公式。
+    return table;
+}
+constexpr auto lut = build_table();
+===
+    for (int i = 0; i < 10; ++i) table[i] = i * i;
+    return table;
+}
+constexpr auto lut = build_table();
+static_assert(lut[9] == 81);
+<<<
+:: 檢查索引界線之後才讀表，不讓任意輸入越過最後一個位置。
+int value = lut[idx]; @ idx value lut[9] #> 執行期只需提供索引，最後一欄同時展示表尾的值方便核對。
+= value #> 所有查詢共用同一份表，嘗試自己增加一個錯誤的靜態斷言觀察診斷。
+
+@@ CE04C|讓模板只留下適用的計算分支|mode,a:1:20,b:1:20|s 代表正方形，其餘代表長方形，後接兩個邊長|ce req
+正方形只有 side，長方形只有 width 與 height。如何讓同一個模板處理兩者，又不要求正方形也提供寬高欄位？
+編譯期分支 if constexpr|在模板實例化時，如果條件已能判定，被捨棄的相依分支不必對該型別實例化。普通的執行時 if 通常要求兩側對當前型別都能編譯。
+用表達式判斷能力|先以 `requires { fig.side; }` 詢問這個物件是否有 side。正方形走單邊計算路線，長方形走兩個欄位的路線。範例只為這兩種明確定義的型別提供保證。
+變換的是計算規格|目前函式求周長。作業改求面積時，仍然保留兩種型別的選擇機制。切換執行時代號是在選已經產生好的函式版本，並非在執行時產生新模板。
+捨棄的原始碼仍然需要符合基本語法，不依賴模板參數的錯誤也可能直接被診斷，不能把它當成註解機制。
+若把 if constexpr 換成一般 if，為什麼可能編譯失敗？|兩個分支都可能要求不存在的成員|只有執行速度變慢|遺失輸入中的第二個數字|普通 if 無法藉此免除對所用成員的型別檢查，兩個物件恰好各少一種欄位。
+把兩種圖形的周長改成面積。正方形只用第一個長度，長方形則用兩個長度。|保留原有的編譯期條件，修改兩個公式。|正方形同一邊長乘自己，長方形寬乘高。因為選擇分支是在模板實例化時完成，兩種物件無須提供相同欄位。
+s 3 7|12|9|r 2 5|14|10|s 4 1|16|16|r 1 9|9|寬度一、高度九的面積就是九。若仍使用周長公式會得到二十，兩個欄位都參與運算才符合規格。
+示範正方形輸入三和七為何輸出十二？|代號 s 只用第一個數字建立正方形。|模板檢查到 side，保留該型別的分支。|周長公式是四乘三，因此第二個長度並未採用。
+---
+struct Square { int side; };
+struct Rect { int width, height; };
+template<class Figure> int measure(const Figure& fig) {
+>>>
+    if constexpr (requires { fig.side; }) return 4 * fig.side;
+    else return 2 * (fig.width + fig.height); #> 只有對應型別的相依運算式會被實例化，兩條路徑各有自己的公式。
+===
+    if constexpr (requires { fig.side; }) return fig.side * fig.side;
+    else return fig.width * fig.height;
+<<<
+}
+:: 先建立指定的圖形物件，正方形只接收 a，長方形同時帶入 a 和 b。
+int answer = mode == "s" ? measure(Square{a}) : measure(Rect{a,b}); @ mode a b answer #> 選擇對應型別的模板實例後才取得結果，可換代號比較同一組邊長。
+= answer #> 當邊長為四時兩種公式會巧合相同，請搭配其他邊長驗證。
+
+@@ CE04D|建一份可在編譯期驗收的票價級距表|minutes:0:240|停留時間，單位分鐘|imm ce lbound|CE01D
+停車場按停留分鐘計費。最麻煩的錯誤往往發生在剛好三十分或六十分的時候。把價表與端點規則寫成可以提前檢查的程式。
+編譯期資料不變條件|常數資料也可能填錯。用能回傳布林值的立即函式檢查每格上限嚴格增加、費用非負、最後一格覆蓋最大允許輸入，再用 static_assert 阻止錯誤的表格通過。
+先寫清楚級距|零到三十分鐘免費，三十一到六十分鐘收十元，六十一到兩百四十分鐘收三十元。表格用包含端點的上限表示，遇到第一個能涵蓋輸入的上限就回傳費用。
+分開驗證資料與規則|表格本身有序不代表查詢公式正確。針對三十和三十一各寫一條靜態檢查，就能捕捉小於與小於等於的差別。執行時同一份查詢仍能接收變動輸入。
+最後的 -1 僅用於辨識沒有任何級距包住的資料。本題允許的最大值應該已經被涵蓋，看到負一代表契約出了問題。
+只檢查表格上限嚴格遞增，可以找到查詢漏掉端點的錯誤嗎？|不能|一定可以|只要有三格就可以|遞增描述資料順序，查詢條件使用嚴格或非嚴格比較是另一個需要驗證的行為。
+將所有級距改成包含上限，並加入三十、三十一與兩百四十的靜態斷言。|比較時允許相等，斷言放在函式定義之後。|先把讀取規則與價表一致化，再針對跨越第一個門檻和最大的合法時間各自檢查，避免價表正確而查詢失誤。
+30|10|0|60|30|10|61|30|30|240|30|最大合法時間剛好就是最後一格的上限。若仍使用嚴格小於，會誤走到找不到資料的負一。
+原版停三十分鐘為什麼被收十元？|先看免費區，三十嚴格小於三十為假。|繼續看十元區，三十小於六十為真。|第一個接受輸入的級距變成第二格，因此收十元。
+交付可在編譯期檢查表格結構與關鍵端點的計費程式。|故意把第二個上限改成三十，保留 static_assert 阻止建置的診斷，再還原價表。|加入一組假日價表，建立共用驗證器和查詢函式。對兩表每個端點的前一分鐘、當下、下一分鐘建立回歸測試。
+---
+% array
+struct Band { int end, price; };
+constexpr std::array table{Band{30,0},Band{60,10},Band{240,30}};
+consteval bool valid() {
+    int last = -1;
+    for (auto b : table) {
+        if (b.end <= last || b.price < 0) return false;
+        last = b.end;
+    }
+    return last >= 240;
+}
+static_assert(valid()); #> 先驗證費用非負、上限遞增，最後的範圍足以覆蓋接受的輸入。
+constexpr int fee(int n) {
+>>>
+    for (auto b : table) if (n < b.end) return b.price;
+    return -1;
+}
+===
+    for (auto b : table) if (n <= b.end) return b.price;
+    return -1;
+}
+static_assert(fee(30) == 0 && fee(31) == 10 && fee(240) == 30);
+<<<
+:: 系統使用整數分鐘，先排除超出合約的輸入，再把分鐘帶入查詢。
+int charge = fee(minutes); @ minutes charge table.back().end #> 同時看本次時間、收費結果和最後上限，檢查是否錯誤落到範圍外。
+= charge #> 輸出應付金額，若試算同一級距中間的值正確，還要再測左右兩端。
+
+@@ CE05A|模組裡有定義，使用端就能叫它嗎|symbol|查詢 total、service_cost 或其他名稱|mod modules|C07D C09C
+票價程式裡有一個處理手續費的函式。為什麼模組內能使用它，外部明明寫了 import 卻找不到同名函式？
+具名模組介面|主要介面單元用 `export module park;` 宣告模組名稱。之後用 export 指定供匯入者使用的宣告。單純寫在模組裡的普通輔助函式不會自動成為對外名稱。
+區分看得到與找得到實作|使用端 `import park;` 後可透過匯出的 total 計算票價。total 自己可以呼叫 service_cost。即使使用端無法直接以名稱找到輔助函式，它的實作仍參與最終程式。
+先在網頁驗證規格|單檔程式用名稱集合表示這份介面應有的查找結果，只討論本模組的兩個函式。切到本機實作用實際的 .cpp 介面、import 和編譯器驗證。
+未匯出名稱只是限制正常的名稱查找，不代表程式碼已被加密或執行檔內沒有實作。請勿把模組當成機密資料保護手段。
+若只有 total 被匯出，total 能在同一單元使用先前宣告的 service_cost 嗎？|能|不能|必須由使用端再次匯入|模組本身仍可以使用已宣告的內部輔助函式，對外可見性另行決定。
+把全部定義都列為公開的清單改成只列 total，其餘名稱回報 HIDDEN。|讓集合只收錄明確匯出的名稱。|網頁以集合模擬當前範例的介面，移除未匯出的輔助名稱，再在本機直接呼叫它觀察查找失敗。
+service_cost|PUBLIC|HIDDEN|total|PUBLIC|PUBLIC|tax|HIDDEN|HIDDEN|Total|HIDDEN|C++ 識別名稱區分大小寫，Total 沒有對應的匯出宣告，即使讀起來同樣像總額也無法查到。
+原始清單為什麼錯把 service_cost 列為 PUBLIC？|集合列出了模組內定義的兩個名稱。|查詢剛好命中其中的手續費函式。|原版把有定義當成可匯出，所以回報公開。
+---
+% set
+:: 用固定名稱查詢模組規格，這段網頁程式不會真的載入編譯器的模組快取。
+>>>
+std::set<std::string> api{"total","service_cost"};
+===
+std::set<std::string> api{"total"};
+<<<
+bool visible = api.contains(symbol); @ symbol api.size() visible #> 模型只詢問匯入端能直接使用的名稱，與整個程式總共有幾個函式不同。
+= (visible ? "PUBLIC" : "HIDDEN") #> 連到本機實作後，可以改用編譯成功或查找失敗來驗證模型。
+
+@@ CE05B|普通匯入與再匯出的差別|reexport:0:1,query|是否再匯出 fare 以及想查的名稱|mod gccmod
+主程式只匯入 park，park 又匯入 fare。使用端能直接呼叫 fare 的 unit_price 嗎？用兩種匯入形式對照相同的來源。
+再匯出 export import|在 park 的介面寫 `export import fare;`，可以把 fare 匯出的介面一併提供給 park 的匯入者。普通 `import fare;` 只讓 park 在該處使用它。
+連帶公開的成本|再匯出很適合提供集合式入口。另一方面，如果下游已經依賴這個入口取得 unit_price，將來移除再匯出會讓原本能編譯的客戶程式失敗。
+把兩份清單分開|模型把 park 自己的匯出 total 和 fare 的匯出 unit_price 分開。啟用再匯出時才合併，兩個模組裡未公開的名稱都不會因合併而自動加入。
+本題只比較沒有其他宣告、沒有額外 import 的直接名稱查找。型別相依與宣告可達性有更細的語言規則，不能用集合聯集完整模擬。
+使用普通 import fare 時，park 自己仍能呼叫 unit_price 嗎？|可以|完全不能|只要刪掉 total 才行|普通匯入提供給目前單元使用，不會自動把這個名稱提供給下游使用者。
+只在 reexport 為一時把 fare 的公開名稱納入下游清單，印 YES 或 NO。|保留 park 的清單，條件式插入 fare。|控制的是下游能直接查到的集合。無論是否再匯出，total 都能使用，只有 unit_price 隨開關改變。
+0 unit_price|YES|NO|1 unit_price|YES|YES|1 service_cost|NO|NO|0 total|YES|park 自己的 total 始終被公開。再匯出選項只影響 fare 的名稱，不改變 park 自有的宣告。
+旗標關閉時原清單為何仍能找到 unit_price？|第一份集合只有 park 的 total。|程式接著無條件加入 fare 的公開清單。|旗標沒有被讀取，所以下游仍得到單價函式。
+---
+% set
+:: 一代表使用再匯出，零代表使用普通匯入，查詢視角固定是最外面的主程式。
+std::set<std::string> visible{"total"}, fare{"unit_price"};
+>>>
+visible.insert(fare.begin(),fare.end());
+===
+if (reexport) visible.insert(fare.begin(),fare.end());
+<<<
+bool found = visible.contains(query); @ reexport visible.size() found #> 觀察旗標改變前後的可見名稱數，並與本機範例只改一行的結果對照。
+= (found ? "YES" : "NO") #> 這一題的輸出是下游查找結果，並沒有否定 park 內部對 fare 的使用權。
+
+@@ CE05C|分開記錄介面相依和最後連結|phase|階段代號 fare、park、main 或 link|gccmod mod
+在空目錄先編譯 main.cpp，編譯器提示找不到 park 的模組介面。專案裡明明已經有 park.cpp，還少了什麼？
+編譯後模組介面|編譯器通常用特定格式的成果供下一個翻譯單元讀取已匯出的宣告，常稱為 BMI 或 CMI。它與連結器使用的目的檔扮演不同角色。
+列直接依賴|在本機三檔專案中，fare 先產生介面，park 直接匯入 fare，main 直接匯入 park。這裡只列程式文字明確寫出的專案模組依賴，不展開工具可能載入的間接介面。
+連結還需要程式碼|輸出執行檔時，這個專案需提供 fare.o、park.o 與 main.o。連結器並非靠介面快取取代這些函式的機器碼，少了一份可能出現未解析符號。
+不同版本的工具鏈通常不保證可以共用相同介面快取。移植時應由相同工具與設定重新建立各個介面，保留來源與建置指令。
+編譯 park.cpp 前直接匯入的哪一份介面應先可用？|fare|main|park 自己的執行檔|park 在程式文字直接要求匯入 fare，必須先讓編譯器能讀取對方的介面。
+補齊建置報表，編譯時列直接匯入名稱，link 時印三個目的檔名稱，其他情況用 NONE。|為最後連結建立獨立分支。|保留三種來源的直接依賴，再對連結階段提供實際目的檔清單，讓兩種不同的需求不會混為一談。
+link|NONE|fare.o park.o main.o|park|fare|fare|main|park|park|fare|NONE|本專案的底層 fare 沒有直接匯入其他專案模組，乾淨建置時應該由它先開始。
+示範在 link 階段為何列不出任何檔案？|原始報表只處理 park 與 main 的匯入。|link 沒有命中其中任何一個分支。|預設值 NONE 被保留，遺漏連結需要的目的檔。
+---
+% map
+:: 這份報表採用本機練習的 GCC 檔名，只列自有模組，不統計標準函式庫。
+std::map<std::string,std::string> needs{{"park","fare"},{"main","park"}};
+>>>
+auto it = needs.find(phase);
+===
+needs.emplace("link","fare.o park.o main.o");
+auto it = needs.find(phase);
+<<<
+bool known = it != needs.end(); @ phase known needs.size() #> 鍵是一個建置動作，對應值才是那個動作需要的專案輸入。
+= (known ? it->second : "NONE") #> 先確認找到項目再取用內容。用本機命令可核對預期的建置順序。
+
+@@ CE05D|為三個模組排出合法的建置順序|edges|AB 表示 A 必須先於 B，多個關係直接相接，無依賴可填單一點|mod gccmod walk|C13A
+專案多了一個介面相依，原本固定的編譯順序失效了。實作一個能回報循環、同時讓平手順序穩定的迷你建置排程器。
+拓撲排序|將先決條件畫成由前置單元指向使用者的有向邊。每個節點的入度是仍需等待的前置單元數。先取入度為零者，完成後移除它對其他節點的限制。
+讓結果固定|本題只用 A、B、C 三個單元。每輪由 A 掃到 C，挑第一個未完成且入度為零的節點。這個規則每次都選當下最小的可用代號，未來更大專案可改用最小堆積。
+如何證明卡住|若還有單元沒完成卻找不到可選節點，沿著每個剩餘點的某條前置關係往回走，有限個點終究會重複。這意味著有相依循環，不能把半份順序交付給建置工具。
+若把匯入者畫成指向被匯入者，卻仍然照零入度先做，最後得到的順序會反過來。先用只有一條邊的例子確認方向。
+AB 和 BA 同時存在時，即使 C 可以先完成，最後應該回報什麼？|CYCLE|CAB|C|A 與 B 互相等待，沒有覆蓋所有節點的合法建置順序。
+保留逐輪排程，若三個單元沒有全部完成就只回報 CYCLE，否則印完整順序。|完整輸出的長度必須是三。|搜尋停止不保證所有節點都完成。用已完成個數和節點總數比較，捨棄循環時留下的任何部分清單。
+ABBA|C|CYCLE|BACA|BCA|BCA|ABBC|ABC|ABC|CAABBC|CYCLE|C 先於 A、A 先於 B、B 又先於 C，三個單元全被卡住，一開始就不可能挑出可做的工作。
+ABBA 為什麼原版只輸出一個 C？|第一對要求 A 在 B 前，第二對又要求相反。|C 不依賴其他單元，可以先被排入。|再也沒有入度零的剩餘點，程式直接交出半份順序。
+交付正確排出三單元或明確指出循環的建置規劃器。|用單邊、平手與循環三案手畫圖，逐邊檢查輸出先後關係。|改用任意模組名稱和最小堆積維護就緒集合，遇到循環時額外以深度優先走訪印出一條真實循環，並對照本機模組依賴。
+---
+% array vector
+:: 每兩個字母是一條有向邊，未配對字元與範圍外代號略過。本題用 A、B、C 代表三個來源。
+std::array<std::vector<int>,3> next;
+std::array<int,3> degree{};
+for (std::size_t i = 1; i < edges.size(); i += 2) {
+    int a = edges[i-1]-'A', b = edges[i]-'A';
+    if (a < 0 || a > 2 || b < 0 || b > 2) continue;
+    next[a].push_back(b);
+    ++degree[b];
+}
+std::string order; @ degree[0] degree[1] degree[2] #> 建圖後先讀出三個入度，零表示該來源已經能排入建置。
+for (int round = 0; round < 3; ++round) {
+    int u = 0;
+    while (u < 3 && degree[u] != 0) ++u;
+    if (u == 3) break;
+    degree[u] = -1;
+    order += static_cast<char>('A'+u);
+    for (int v : next[u]) --degree[v]; @ order degree[0] degree[1] degree[2] #> 負一保留給已排入的節點，對每一條送出的相依邊解除一次等待。
+}
+>>>
+std::string plan = order.empty() ? "BLOCKED" : order;
+===
+std::string plan = order.size() == 3 ? order : "CYCLE";
+<<<
+= plan #> 排出部分順序不等於專案能成功建置，請檢查是否涵蓋每個單元。
+
+@@ CR04|用概念和檢視組成團體票報價器|parties,minimum:1:9|各團人數的個位數串及成團下限|constr ranges imm mod|CE01D CE02D CE03D CE04D CE05D
+遊樂園只替成團的客人報價。各團每人四十元，每個符合條件的團另收一次五元服務費。把型別、固定價目和變動的訂單拆開處理。
+受約束的報價管線|輸入檢視逐項讀取團體人數，可呼叫的報價政策需要接受 int 並回傳 int。管線不依賴特定函式名稱，所以能替換一般票與活動票的計算方式。
+哪一段能提前算|一到九人的票價固定，用立即函式產生索引表，再靜態驗證三人應付一百二十五。實際哪幾團達標取決於使用者輸入，必須在執行期篩選。
+設計交付介面|先把合法人數轉成整數，依序過濾和轉換，再加總各團的完整費用。本機模組的 total 提供同樣的單團規則，可改寫成可匯入版本並用三人資料交叉驗證。
+按人加服務費會讓大團被重複收費。只在整張訂單末尾加一次也會少算第二團之後的費用，因此測資需要超過一團達標。
+兩團人數三和五都合格，服務費合計為何？|10|5|40|服務費跟著符合資格的團體數，一團五元，兩團正好十元。
+把所有人數都計價的版本改成只對達到下限的團體呼叫報價政策，輸出總費用。|在轉成整數之後、轉成費用之前插入 filter。|篩選應該查看人數。若先查價格才比門檻，就把元與人數兩種單位混為一談。符合條件的團才交給報價函式。
+135 3|375|330|12 4|130|0|44 4|330|330|092 9|365|零人不成團，二人也未達門檻，只有九人團產生三百六十元票價和一次五元服務費。
+示範為何替 135 三團收了 375 元？|人數一、三、五分別對應四十五、一百二十五、二百零五。|門檻雖然讀入，管線沒有引用它。|三筆費用全部相加，連一人團也被算進總額。
+交付以受約束政策和檢視計算成團報價的單檔版本。|為一人、三人和九人費用加入編譯期驗收，另以無成團、重複團測試執行結果。|到本機將單團費用改由 park 模組提供，另外實作優惠政策。以同一批團體比較結果，並在介面調整後確認匯入與建置順序。
+---
+% concepts array ranges utility
+consteval auto prices() {
+    std::array<int,10> p{};
+    for (int n = 1; n <= 9; ++n) p[n] = 40*n + 5;
+    return p;
+}
+constexpr auto rate = prices();
+static_assert(rate[3] == 125);
+template<class P> concept Pricing = requires(P& p) {
+    { p(1) } -> std::same_as<int>;
+};
+template<Pricing P> int sum_fees(const std::string& groups, int minSize, P&& price) {
+    auto sizes = groups | std::views::transform([](char c){ return int(c-'0'); });
+>>>
+    auto eligible = sizes | std::views::filter([](int n){ return n >= 1 && n <= 9; });
+    (void)minSize; #> 原版只防止查表超界，尚未把成團人數用在篩選上。
+===
+    auto eligible = sizes | std::views::filter([minSize](int n){ return n >= minSize && n <= 9; });
+<<<
+    int total = 0;
+    for (int cost : eligible | std::views::transform(std::forward<P>(price))) total += cost;
+    return total;
+}
+:: 限定每個數字為一團，門檻至少為一，報價表索引零預留給不計費的狀態。
+int total = sum_fees(parties,minimum,[](int n){ return rate[n]; }); @ parties minimum total #> 將價格策略轉送給檢視，最後只需要保存一個累加總額。
+= total #> 以合格總人數乘四十，再加合格團數乘五，可以獨立核對這份報價。

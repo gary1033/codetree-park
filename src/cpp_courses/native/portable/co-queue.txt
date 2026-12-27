@@ -1,0 +1,72 @@
+CE29D|輪流恢復多個協程，取消一份工作並回收所有框架
+先把每個協程想成一本帶書籤的工作簿。呼叫工作函式會得到能管理協程框架的 Job，初始暫停讓排程器決定第一次執行時機。每次 co_yield 交出一個字元，下一次 resume 從暫停處繼續。
+將 Job 放入 deque。每輪移出最前面的一個 Job，若仍有工作且沒有取消就恢復一次。有產出就把它移到隊尾。最後一次恢復會到達 final_suspend，不會再多產生一個字元。
+持有者不能複製。移動建構用 exchange 清空來源，解構時才對非空控制代碼呼叫 destroy。取消時讓物件正常離開作用域，也能回收尚未自然結束的框架。不要對已完成的協程再次 resume。
+在兩次恢復後停止整個排程，觀察即使佇列仍然有待執行的工作，解構後存活計數也必須歸零。這裡只有一條執行緒，輪班順序是明確的程式規則。
+= ABC、12、xy 全跑會得到 A1xB2yC，七次交付和三次收尾共十次恢復。取消編號一會得到 AxByC。提早退出只交付 A1，三輪結束都不留下框架。
+! ["main.cpp","log.first+=job.handle.promise().value;\n            q.push_back(std::move(job));","log.first+=job.handle.promise().value;\n            q.push_front(std::move(job));","輪班後放回隊首會讓第一份工作連續跑到結束。框架仍能全部釋放，真正改變的是各個任務何時獲得機會。"]
+--- main.cpp
+#include <coroutine>
+#include <deque>
+#include <exception>
+#include <iostream>
+#include <string>
+#include <utility>
+
+struct Job {
+    struct promise_type;
+    using Handle=std::coroutine_handle<promise_type>;
+    static inline int living=0;
+    struct promise_type {
+        char value{};
+        promise_type(){++living;}
+        ~promise_type(){--living;}
+        Job get_return_object(){return Job(Handle::from_promise(*this));}
+        std::suspend_always initial_suspend() noexcept{return {};}
+        std::suspend_always final_suspend() noexcept{return {};}
+        std::suspend_always yield_value(char c){value=c;return {};}
+        void return_void(){}
+        void unhandled_exception(){std::terminate();}
+    };
+    Handle handle;
+    int id=0;
+    explicit Job(Handle h):handle(h){}
+    Job(const Job&)=delete;
+    Job(Job&& other) noexcept:handle(std::exchange(other.handle,{})),id(other.id){}
+    ~Job(){if (handle) handle.destroy();}
+};
+Job letters(std::string text){
+    for (char c:text) co_yield c;
+}
+using Trace=std::pair<std::string,int>;
+Trace run(int cancel,int budget){
+    std::deque<Job> q;
+    int id=0;
+    for (const char* text:{"ABC","12","xy"}){
+        auto job=letters(text);
+        job.id=id++;
+        q.push_back(std::move(job));
+    }
+    Trace log;
+    while (!q.empty() && log.second<budget){
+        Job job=std::move(q.front());
+        q.pop_front();
+        if (job.id==cancel) continue;
+        ++log.second;
+        job.handle.resume();
+        if (!job.handle.done()){
+            log.first+=job.handle.promise().value;
+            q.push_back(std::move(job));
+        }
+    }
+    std::cout << log.first << ' ' << log.second << '\n';
+    return log;
+}
+int main(){
+    if (run(-1,30)!=Trace{"A1xB2yC",10} || Job::living ||
+        run(1,30)!=Trace{"AxByC",7} || Job::living ||
+        run(-1,2)!=Trace{"A1",2} || Job::living){
+        std::cerr << "FAIL resume order or frame lifetime\n";
+        return 1;
+    }
+}

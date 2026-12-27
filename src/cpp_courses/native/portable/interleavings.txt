@@ -1,0 +1,62 @@
+CE30D|分開列舉六種讀寫交錯，再用屏障重播遺失更新
+模型一把每個人的加一拆成讀和寫。字串 ABAB 代表 A 讀、B 讀、A 寫、B 寫。逐輪保留兩個本地快照和最後值，正確結果由獨立加法規格給出。模型二用一次讀改寫代表一個人，只剩 AB、BA。
+真實執行以 atomic<int> 保存共享值。刻意分開 load 和 store 雖然不會形成普通記憶體的資料競爭，仍然可能遺失更新。雙方讀完才跨過屏障，再各自寫入舊值加一。相同快照使結果穩定為一。
+修正版本讓兩個工作者過屏障後各執行一次 fetch_add。每次讀改寫不可再拆開，最終值必須是二。執行緒排程不保證兩人中誰先取得舊值。
+報告分成兩欄。模型窮舉覆蓋所定義的六個或兩個排列。屏障測試只重播「兩次讀都在寫之前」這個條件，沒有逐一命令兩個寫者的次序，重複五十輪也不等於遍歷所有實機排程。
+= 拆分模型六個排列有四個不符合規格，原子模型兩個排列都符合。實際執行的兩種程式各五十次，前者每次為一，後者每次為二。
+! ["main.cpp","gate.arrive_and_wait();\n            value.fetch_add(1);","int old=value.load();\n            gate.arrive_and_wait();\n            value.store(old+1);","模型二仍然只列出兩條成功排列，實際程式的修復卻被拆開。屏障迫使兩人都先讀零，實機驗收就會發現最終值只有一。"]
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <barrier>
+#include <iostream>
+#include <string>
+#include <thread>
+
+std::array<int,2> enumerate(bool combined){
+    std::string order=combined ? "AB" : "AABB";
+    int total=0,wrong=0;
+    do {
+        int value=0;
+        int seen[2]{-1,-1};
+        for (char c:order){
+            int who=c-'A';
+            if (combined){seen[who]=value++;}
+            else if (seen[who]<0) seen[who]=value;
+            else value=seen[who]+1;
+        }
+        std::cout << order << " read " << seen[0] << ',' << seen[1] << " end " << value << '\n';
+        ++total;
+        wrong+=value!=2;
+    } while (std::next_permutation(order.begin(),order.end()));
+    return {total,wrong};
+}
+int observe(bool fixed){
+    std::atomic<int> value{0};
+    std::barrier<> gate(2);
+    auto run=[&]{
+        if (fixed){
+            gate.arrive_and_wait();
+            value.fetch_add(1);
+        } else {
+            int local=value.load();
+            gate.arrive_and_wait();
+            value.store(local+1);
+        }
+    };
+    std::jthread a(run),b(run);
+    a.join();b.join();
+    return value.load();
+}
+int main(){
+    if (enumerate(false)!=std::array{6,4} || enumerate(true)!=std::array{2,0}){
+        std::cerr << "FAIL schedule model\n";
+        return 1;
+    }
+    for (int r=0;r<50;++r) if (observe(false)!=1 || observe(true)!=2){
+        std::cerr << "FAIL runtime replay " << r << '\n';
+        return 1;
+    }
+    std::cout << "OK observed 50 split, 50 atomic\n";
+}

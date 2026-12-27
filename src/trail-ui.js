@@ -32,7 +32,7 @@ const TrailUI=(()=>{
     const banner=land&&!r.base?two(land.index+1)+'　'+land.name:world?lang+' 學習地圖':r.name;
     const controls=basic('out','縮小（−）','minus')+'<button class="zoom-read" data-trail="reset" title="回到 100%" aria-label="重設縮放比例">100%</button>'+basic('in','放大（＋）','plus');
     const total=r.codes.filter(complete).length;
-    const graded=land&&!r.base&&!bluePark;
+    const graded=land&&!r.base;
     const sub=graded?lang+' · '+DATA.trails.coasts[land.coast]+'　全區分級 '+Courses.tally(land).join(' / ')+'　'+(r.part?'支線':'')+'案例 '+total+' / '+r.codes.length:world?'主線 '+r.codes.slice(0,24).filter(complete).length+' / 24　選修 '+r.codes.slice(24).filter(complete).length+' / 60':
       lang+' · '+(land&&!r.base?DATA.trails.coasts[land.coast]+' · ':'')+r.kind+'　'+total+' / '+r.codes.length+' 站完成';
     const nav=r.regional>=1&&r.regional<=4?'<a class="region-return" href="'+Regions.home(r.regional)+'">'+ic('back',16)+'選區</a>':'';
@@ -104,11 +104,11 @@ const TrailUI=(()=>{
     const campaign=r.target?'<button class="route-info" data-trail="summary">'+ic('tree',17)+'先備順序與分支'+ic('right',15)+'</button>':
       !world?'<button class="route-info" data-trail="summary">'+ic('flag',16)+'路線目標與先備'+ic('right',15)+'</button>':'';
     $('#trail-reader').innerHTML=
-      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(part?.name||n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時'+(bluePark?'':'案例')+'</small></div>'+
+      '<div class="read-start"><div class="way-meta">'+codePill(c)+'<span>'+tagName+' · '+esc(part?.name||n.district)+'</span><small>'+ic('clock',14)+T.hours(c)+' 小時'+'案例'+'</small></div>'+
       '<h2 aria-live="polite">'+esc(T.title(c))+'</h2><p>'+esc(titleFor(c))+'</p>'+
-      '<div class="way-action"><a class="button primary" href="'+T.href(c)+'">'+(bluePark?(isDone?'複習本站':count?'繼續學習':'進入課堂'):(isDone?'複習案例':count?'繼續案例':'延伸案例'))+' '+ic('arrow',18)+'</a>'+
+      '<div class="way-action"><a class="button primary" href="'+T.href(c)+'">'+(isDone?'複習案例':count?'繼續案例':'延伸案例')+' '+ic('arrow',18)+'</a>'+
       '<span class="way-status">'+(isDone?ic('check',16)+' 已完成':skip?'已熟悉':count+' / '+max+' 任務')+'</span></div></div>'+
-      (bluePark?'':Courses.rungs(c))+campaign+'<div class="read-needs"><div class="read-heading"><h3>'+(bluePark?'先備知識':'案例先備知識')+'</h3>'+(hasPrereq?preLink:('<a href="#quiz">起點測驗 '+ic('right',15)+'</a>'))+'</div>'+
+      Courses.rungs(c)+campaign+'<div class="read-needs"><div class="read-heading"><h3>'+'案例先備知識'+'</h3>'+(hasPrereq?preLink:('<a href="#quiz">起點測驗 '+ic('right',15)+'</a>'))+'</div>'+
       '<p>'+esc(s.ability)+'</p>'+needs(c,true)+
       (hasPrereq?'<small class="need-status">'+(unmet.length?'可先補 '+unmet.length+' 項，或直接挑戰。':ic('check',14)+' 已具備直接先備。')+'</small>':'')+
       (!isDone?'<button class="way-known" data-trail="familiar" aria-pressed="'+skip+'">'+ic(skip?'check':'mark',15)+(skip?'已自評熟悉本站，按此取消':'我已熟悉本站')+'<small>不計入任務</small></button>':'')+'</div>'+
@@ -190,7 +190,7 @@ const TrailUI=(()=>{
         future.map(c=>row(c)).join('')+'</div>':''))
   }
   function seek(){
-    sheet(bluePark?'搜尋 84 個站點':'搜尋站點與分級課程',searchBox(bluePark?'站號、技能或工具，例如 Godot':'站號、技能或工具，例如 FastAPI')+'<div class="route-scroll" id="found-stops"></div>');
+    sheet('搜尋站點與分級課程',searchBox(bluePark?'站號、技能或工具，例如 Godot':'站號、技能或工具，例如 FastAPI')+'<div class="route-scroll" id="found-stops"></div>');
     const input=$('#find-trail');
     function show(){
       const q=input.value.trim().toLowerCase();
@@ -198,7 +198,7 @@ const TrailUI=(()=>{
       if(q)results.sort((a,b)=>Number((b+label(b)+T.title(b)).toLowerCase().includes(q))-Number((a+label(a)+T.title(a)).toLowerCase().includes(q)));
       const exact=results.indexOf(q.toUpperCase());
       const first=exact<0?'':row(results.splice(exact,1)[0]);
-      $('#found-stops').innerHTML=first+(bluePark?'':Courses.find(q))+results.map(c=>row(c)).join('')||'<p class="no-trails">查無站點。可以試試編號、領域名稱或英文關鍵字。</p>'
+      $('#found-stops').innerHTML=first+Courses.find(q)+results.map(c=>row(c)).join('')||'<p class="no-trails">查無站點。可以試試編號、領域名稱或英文關鍵字。</p>'
     }
     input.oninput=show;show();input.focus()
   }

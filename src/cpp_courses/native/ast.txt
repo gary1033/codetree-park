@@ -1,0 +1,75 @@
+CE59A CE59B CE59C CE59D|透過 libclang 找到直接呼叫與宣告位置
+請在 Windows x64 開發人員 PowerShell 進入 native/ast，使用包含 clang-c/Index.h、libclang.lib 與 libclang.dll 的 LLVM 安裝目錄。本例用 LLVM 20 驗證。PowerShell 先從 clang.exe 所在位置回推工具根目錄，若環境不同請直接指定正確的 llvm 變數。
+先閱讀 lesson.cpp，在紙上圈出確定能從語法直接找到被呼叫函式的兩個呼叫點。字串裡的 emit( 不是呼叫，將函式位址指定給指標也不是呼叫。最後的經由 fp 呼叫雖有 CallExpr，但它的直接參考對象並非函式宣告。
+讀取工具中建立索引、解析翻譯單元、檢查診斷、遞迴走訪與釋放資源五段。訪問 CallExpr 時先取被參考的游標，限制為 FunctionDecl，再列檔案內的呼叫列與宣告列。資料只取自隨附的單檔練習，用不到平台標頭或系統標準庫。
+把最後一行的 fp(2) 改為直接呼叫 emit(2)，重新執行 inspect 就會多得到一筆。另做一份缺少右括號的來源讓解析器報錯，觀察工具選擇以非零碼拒絕，而非把不完整語法樹當成完整清單。
+= 原始檔會列 4 emit 1、9 twice 3、direct 2。另存為直接呼叫後會增加 9 emit 1。這份清單是靜態出現的位置，沒有宣稱實際執行過，也沒有涵蓋指標呼叫、虛擬派送與跨檔的完整呼叫圖。
+--- 命令
+$llvm = Split-Path -Parent (Split-Path -Parent (Get-Command clang.exe).Source)
+$env:PATH = "$llvm\bin;$env:PATH"
+cl.exe /std:c++20 /EHsc /utf-8 /W4 "/I$llvm\include" inspect.cpp "$llvm\lib\libclang.lib" /Fe:inspect.exe
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+.\inspect.exe lesson.cpp
+--- lesson.cpp
+int emit(int x) { return x+1; }
+
+int twice(int n) {
+    return emit(n)*2;
+}
+int main() {
+    const char* label = "emit(";
+    auto fp = &emit;
+    return twice(4)+fp(2)+int(label[0]=='x');
+}
+--- inspect.cpp
+#include <clang-c/Index.h>
+#include <iostream>
+#include <string>
+
+unsigned line(CXCursor c) {
+    unsigned n = 0;
+    clang_getSpellingLocation(clang_getCursorLocation(c),nullptr,&n,nullptr,nullptr);
+    return n;
+}
+CXChildVisitResult visit(CXCursor cur,CXCursor,CXClientData payload) {
+    if (clang_getCursorKind(cur) == CXCursor_CallExpr &&
+        clang_Location_isFromMainFile(clang_getCursorLocation(cur))) {
+        auto decl = clang_getCursorReferenced(cur);
+        if (clang_getCursorKind(decl) == CXCursor_FunctionDecl) {
+            CXString text = clang_getCursorSpelling(decl);
+            const char* name = clang_getCString(text);
+            std::cout << line(cur) << ' ' << (name ? name : "?") << ' ' << line(decl) << '\n';
+            clang_disposeString(text);
+            ++*static_cast<unsigned*>(payload);
+        }
+    }
+    return CXChildVisit_Recurse;
+}
+
+int main(int argc,char** argv) {
+    if (argc != 2) return 1;
+    auto index = clang_createIndex(0,0);
+    if (!index) return 2;
+    const char* args[]{"-x","c++","-std=c++20"};
+    auto tu = clang_parseTranslationUnit(index,argv[1],args,3,nullptr,0,CXTranslationUnit_None);
+    if (!tu) { clang_disposeIndex(index); return 3; }
+    bool bad = false;
+    for (unsigned i = 0; i < clang_getNumDiagnostics(tu); ++i) {
+        auto diag = clang_getDiagnostic(tu,i);
+        if (clang_getDiagnosticSeverity(diag) >= CXDiagnostic_Error) {
+            auto msg = clang_getDiagnosticSpelling(diag);
+            std::cerr << clang_getCString(msg) << '\n';
+            clang_disposeString(msg);
+            bad = true;
+        }
+        clang_disposeDiagnostic(diag);
+    }
+    if (!bad) {
+        unsigned total = 0;
+        clang_visitChildren(clang_getTranslationUnitCursor(tu),visit,&total);
+        std::cout << "direct " << total << '\n';
+    }
+    clang_disposeTranslationUnit(tu);
+    clang_disposeIndex(index);
+    return bad ? 4 : 0;
+}

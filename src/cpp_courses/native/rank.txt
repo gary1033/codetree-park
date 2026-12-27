@@ -1,0 +1,89 @@
+C10A C10B C10C C10D CR02|用真實引數與標準輸入交付 rank
+打開練習包的 native/rank。使用有 C++20 編譯器、CMake 3.20 以上及 Ninja 的 PowerShell。這個範例將三筆分數放在標準輸入，每筆介於 0 到 999，名次單獨從 argv 讀取。
+先執行確認建置和測試。接著換掉選項末端的 x，或多傳一個選項。每次呼叫後立即檢查 $LASTEXITCODE。標準錯誤與資料分開，直接把錯誤命令用管線送給下一個工具時應收不到成績。
+閱讀 CMake 的 execute_process 測試。它分開保存正常輸出、錯誤和結束碼。新增一筆「只給兩筆成績」的輸入，看看為什麼少一筆也要回傳 3。接著將排序搬到函式庫，保留整個測試作為回歸檢查。
+= CTest 三項通過。成功範例顯示 9 9 並返回 0。錯誤選項只向標準錯誤印 USAGE 並返回 2，資料錯誤則印 DATA 並返回 3。
+--- 命令
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure --no-tests=error
+"5 9 9" | .\build\rank.exe --top=2
+$LASTEXITCODE
+"5 9 9" | .\build\rank.exe --top=2x
+$LASTEXITCODE
+"7 -1 3" | .\build\rank.exe --top=1
+$LASTEXITCODE
+--- main.cpp
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <functional>
+#include <iostream>
+#include <string_view>
+#include <system_error>
+
+int limit(std::string_view s) {
+    if (!s.starts_with("--top=")) return 0;
+    s.remove_prefix(6);
+    int n{};
+    auto last = s.data() + s.size();
+    auto [ptr, ec] = std::from_chars(s.data(), last, n);
+    if (ec != std::errc{} || ptr != last || n < 1 || n > 3) return 0;
+    return n;
+}
+
+int main(int argc, char* argv[]) {
+    int n = argc == 2 ? limit(argv[1]) : 0;
+    if (!n) {
+        std::cerr << "USAGE\n";
+        return 2;
+    }
+    std::array<int, 3> scores{};
+    for (int& score : scores) {
+        if (!(std::cin >> score) || score < 0 || score > 999) {
+            std::cerr << "DATA\n";
+            return 3;
+        }
+    }
+    std::sort(scores.begin(), scores.end(), std::greater<>{});
+    for (int i = 0; i < n; ++i) std::cout << (i ? " " : "") << scores[i];
+    std::cout << '\n';
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.20)
+project(Rank LANGUAGES CXX)
+add_executable(rank main.cpp)
+target_compile_features(rank PRIVATE cxx_std_20)
+enable_testing()
+foreach(case IN ITEMS normal bad_option bad_data)
+  add_test(NAME ${case} COMMAND "${CMAKE_COMMAND}"
+    "-DAPP=$<TARGET_FILE:rank>" "-DCASE=${case}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test.cmake")
+endforeach()
+--- test.cmake
+set(input valid.txt)
+set(option "--top=2")
+set(code 0)
+set(data "9 9")
+set(message "")
+if(CASE STREQUAL "bad_option")
+  set(option "--top=2x")
+  set(code 2)
+  set(data "")
+  set(message USAGE)
+elseif(CASE STREQUAL "bad_data")
+  set(input invalid.txt)
+  set(code 3)
+  set(data "")
+  set(message DATA)
+endif()
+execute_process(COMMAND "${APP}" "${option}"
+  INPUT_FILE "${CMAKE_CURRENT_LIST_DIR}/${input}"
+  RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err
+  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
+if(NOT rc EQUAL code OR NOT out STREQUAL data OR NOT err STREQUAL message)
+  message(FATAL_ERROR "exit=${rc}, stdout=[${out}], stderr=[${err}]")
+endif()
+--- valid.txt
+5 9 9
+--- invalid.txt
+7 -1 3

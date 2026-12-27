@@ -1,0 +1,71 @@
+CR05|把整批試算接到提交動作，分開量測工作區與訂單紀錄
+先將數量字串放進暫時工作區。每讀到一筆先驗證是否在一到九之間，再確認累計是否會超過五十或指定上限。試算只能產生成功金額或首錯原因，在這一層絕不寫入帳本。
+每單位日間八元，夜間十二元。先比較 2x9 和 29x，上限四件時前者第二筆是格式錯，後者第二筆先超量。只有整串合法才將總額提交一次。確認失敗時先前的紀錄也沒有改變。
+兩個 memory_resource 分別追蹤暫時數量和持久帳本所請求的位元組。短期容器在試算完成後離開作用域，帳本則跨過多次提交。請注意，配置器請求量不等同於整個行程的峰值記憶體。
+試算五十筆一件的訂單，再增加一件。觀察帳本是否仍恰好只有兩筆成功紀錄。嘗試把持久帳本放入更小的作用域，檢查釋放後第二個計數器是否也會回到零。
+= 日間 23 提交 40，夜間五十筆一件提交 600。四種無效訂單不增加筆數。暫存與帳本在各自結束後歸零，兩份峰值只要非零即可，不要求不同平台一樣。
+! ["main.cpp","if (quote.status==\"OK\") ledger.push_back(quote.fee);","ledger.push_back(quote.fee);","試算失敗仍新增一筆零元訂單，帳本金額總和暫時沒有改變。驗證筆數能在第一個錯誤回覆就看出副作用。"]
+--- main.cpp
+#include <algorithm>
+#include <cstddef>
+#include <iostream>
+#include <memory_resource>
+#include <string>
+#include <string_view>
+#include <vector>
+
+struct Tracker final:std::pmr::memory_resource {
+    std::size_t used=0,high=0;
+    void* do_allocate(std::size_t n,std::size_t a) override{
+        void* p=std::pmr::new_delete_resource()->allocate(n,a);
+        used+=n;
+        high=std::max(high,used);
+        return p;
+    }
+    void do_deallocate(void* p,std::size_t n,std::size_t a) override{
+        used-=n;
+        std::pmr::new_delete_resource()->deallocate(p,n,a);
+    }
+    bool do_is_equal(const std::pmr::memory_resource& r) const noexcept override{return this==&r;}
+};
+struct Offer {std::string_view status; int fee;};
+Offer trial(std::string_view plan,std::string_view items,int limit,Tracker& scratch){
+    if (plan!="day" && plan!="night") return {"PLAN",0};
+    if (items.empty()) return {"BAD",0};
+    std::pmr::vector<int> counts(&scratch);
+    counts.reserve(50);
+    int total=0;
+    for (char c:items){
+        if (c<'1' || c>'9') return {"BAD",0};
+        int n=c-'0';
+        if (total+n>limit || total+n>50) return {"LIMIT",0};
+        counts.push_back(n);
+        total+=n;
+    }
+    int fee=0;
+    for (int n:counts) fee+=n*(plan=="day"?8:12);
+    return {"OK",fee};
+}
+bool test(Tracker& scratch,Tracker& persist){
+    std::pmr::vector<int> ledger(&persist);
+    auto submit=[&](std::string_view rate,std::string_view rows,int limit,
+                    std::string_view want,std::size_t size){
+        auto quote=trial(rate,rows,limit,scratch);
+        if (quote.status=="OK") ledger.push_back(quote.fee);
+        return quote.status==want && ledger.size()==size && scratch.used==0;
+    };
+    return submit("day","23",5,"OK",1) && submit("day","2x9",4,"BAD",1) &&
+        submit("day","29x",4,"LIMIT",1) && submit("week","9",9,"PLAN",1) &&
+        submit("night",std::string(50,'1'),50,"OK",2) &&
+        submit("night",std::string(51,'1'),50,"LIMIT",2) &&
+        ledger[0]==40 && ledger[1]==600 && persist.used>0;
+}
+int main(){
+    Tracker scratch,persist;
+    bool valid=test(scratch,persist);
+    if (!valid || scratch.used || persist.used || !scratch.high || !persist.high){
+        std::cerr << "FAIL commit or resource accounting\n";
+        return 1;
+    }
+    std::cout << "OK fees 40 600, peak bytes " << scratch.high << ' ' << persist.high << '\n';
+}

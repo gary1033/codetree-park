@@ -1,0 +1,81 @@
+CE25A CE25B CE25C CE25D|在自己的處理器量測相鄰與分隔計數器
+在 native/sharing 以最佳化模式編譯。兩條工作執行緒各自增加一個獨立的原子整數，兩種配置使用完全相同的迴圈與 relaxed 操作。相鄰版把兩個欄位放在同一個陣列中，分隔版讓每個 Slot 都要求六十四位元組對齊。
+程式列出相鄰欄位間距、分隔欄位間距，以及這次原子實作是否無鎖。若實際間距與預期不符，先檢查該平台的型別大小和對齊，不要直接將兩組命名為一定共享或一定分離。六十四是本次實驗假設，不能代替硬體文件。
+先各暖機一次。七輪量測交替先做相鄰版與分隔版，保留每輪時間和中位數。用 barrier 協調開始與完成，計時區間包含起訖同步與排程等候，不包含工作者的建構及 join。每輪都檢查總量，錯誤時中止統計。
+再調整工作量，保留同一份程式、參數、編譯旗標及電腦負載的紀錄。這份簡化程式沒有把工作者綁在特定實體核心，也沒有量測硬體一致性事件。所看到的差距不能單獨證明唯一原因是假共享。
+附檔 sample.tsv 是一次 GCC 13.2、Windows x64、本機 g++ -O2 練習的原始觀察。兩組都是四與六十四位元組間距，原子整數確認無鎖。每人二十萬次的兩個中位數為 4172 和 1037 微秒，每人一百萬次則為 20598 和 6202 微秒。請用表內七筆重新排序驗算，這只是一次未綁定核心的結果，不能拿來預測你的電腦。
+= 每種配置每輪都應得到兩倍輸入次數，檢查不合會以非零碼結束。成功會列出七對原始微秒數與兩個中位數。時間較小的版本不列入正確性驗收。
+--- 命令
+g++ -std=c++20 -O2 -Wall -Wextra -pthread compare.cpp -o compare.exe
+"200000" | .\compare.exe
+"1000000" | .\compare.exe
+--- compare.cpp
+#include <algorithm>
+#include <atomic>
+#include <barrier>
+#include <chrono>
+#include <iostream>
+#include <thread>
+#include <vector>
+
+struct Dense { std::atomic<int> count{0}; };
+struct alignas(64) Wide { std::atomic<int> count{0}; };
+
+template<class Slot>
+long long measure(int n) {
+    alignas(64) Slot cells[2];
+    std::barrier sync(3);
+    auto worker = [&](int id) {
+        sync.arrive_and_wait();
+        for (int i = 0; i < n; ++i)
+            cells[id].count.fetch_add(1,std::memory_order_relaxed);
+        sync.arrive_and_wait();
+    };
+    std::thread a(worker,0), b(worker,1);
+    auto start = std::chrono::steady_clock::now();
+    sync.arrive_and_wait();
+    sync.arrive_and_wait();
+    auto end = std::chrono::steady_clock::now();
+    a.join();
+    b.join();
+    if (cells[0].count.load() != n || cells[1].count.load() != n) return -1;
+    return std::chrono::duration_cast<std::chrono::microseconds>(end-start).count();
+}
+
+int main() {
+    int n{};
+    if (!(std::cin >> n) || n < 1 || n > 10000000) return 1;
+    std::atomic<int> probe{0};
+    std::cout << "stride " << sizeof(Dense) << ' ' << sizeof(Wide)
+              << " lock_free " << probe.is_lock_free() << '\n';
+    if (measure<Dense>(n) < 0 || measure<Wide>(n) < 0) return 2;
+    std::vector<long long> dense, wide;
+    for (int r = 0; r < 7; ++r) {
+        long long x, y;
+        if (r%2) { y = measure<Wide>(n); x = measure<Dense>(n); }
+        else { x = measure<Dense>(n); y = measure<Wide>(n); }
+        if (x < 0 || y < 0) return 3;
+        std::cout << "us " << x << ' ' << y << '\n';
+        dense.push_back(x);
+        wide.push_back(y);
+    }
+    std::sort(dense.begin(),dense.end());
+    std::sort(wide.begin(),wide.end());
+    std::cout << "median_us " << dense[3] << ' ' << wide[3] << " total " << 2*n << '\n';
+}
+--- sample.tsv
+iterations_per_worker	round	dense_us	wide_us
+200000	1	4193	1032
+200000	2	4177	1061
+200000	3	4136	1032
+200000	4	4172	1034
+200000	5	4251	1037
+200000	6	4166	1122
+200000	7	4127	1129
+1000000	1	21606	4913
+1000000	2	20598	4909
+1000000	3	26605	8175
+1000000	4	15409	8911
+1000000	5	18117	6202
+1000000	6	21312	6632
+1000000	7	19814	4873

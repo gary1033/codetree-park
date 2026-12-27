@@ -1,0 +1,41 @@
+C12D|精確到半分鐘的即時等候時間中位數
+維護左右兩堆。左邊的堆頂是較小那一半的最大值，右邊是較大那一半的最小值。插入後移動堆頂，讓左邊和右邊一樣大或只多一個，且左頂不能大於右頂。
+避免平均值在整數除法被截斷。傳遞「中位數的兩倍」，奇數筆時這是左頂的兩倍，偶數筆時是兩個堆頂之和。顯示前才換算成 .0 或 .5。先轉成 long long 可容納兩個非負 32 位元分鐘值之和。
+每次插入後，將已讀前綴另複製一份並排序，取索引 (n-1)/2 和 n/2 的元素相加。兩個位置在奇數長度時會重合。驗收同時檢查兩堆大小、分界與數值。
+單次插入約花對數時間，但兩個容器仍保存全部資料。若只能保留最近十五分鐘，除了新資料之外還有哪一筆要刪掉？試設計一筆重複等候值的到期測試。
+= 先加入 4、1、4、2 時依序為 4.0、2.5、4.0、3.0。最後再插入兩個很大的讀數，十次前綴的兩種算法都要相同。
+! ["main.cpp","1LL*low.top()+high.top()","2LL*low.top()","只保存較小的一側會把第二次的中位數改成 1.0。大小與分界仍成立，需要那份另外排序的基準才能抓到數值的錯誤。"]
+--- main.cpp
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <vector>
+
+int main(){
+    std::priority_queue<int> low;
+    std::priority_queue<int,std::vector<int>,std::greater<int>> high;
+    std::vector<int> prefix;
+    for (int x:{4,1,4,2,9,0,4,7,2000000000,2000000001}){
+        if (low.empty() || x<=low.top()) low.push(x);
+        else high.push(x);
+        if (low.size()>high.size()+1){high.push(low.top());low.pop();}
+        if (high.size()>low.size()){low.push(high.top());high.pop();}
+        prefix.push_back(x);
+        auto sorted=prefix;
+        std::sort(sorted.begin(),sorted.end());
+        auto n=sorted.size();
+        long long expected=1LL*sorted[(n-1)/2]+sorted[n/2];
+        bool even=low.size()==high.size();
+        long long twice=even ? 1LL*low.top()+high.top() : 2LL*low.top();
+        std::cout << low.size() << ':' << high.size() << ' ' << low.top() << ',';
+        if (!high.empty()) std::cout << high.top();
+        std::cout << " -> " << twice/2 << (twice%2?".5":".0") << '\n';
+        if (twice!=expected || low.size()!=(n+1)/2 || high.size()!=n/2 ||
+            (!high.empty() && low.top()>high.top())){
+            std::cerr << "FAIL prefix " << n << '\n';
+            return 1;
+        }
+    }
+    std::cout << "OK " << prefix.size() << " prefixes\n";
+}

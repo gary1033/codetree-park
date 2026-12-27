@@ -1,0 +1,81 @@
+CE36A CE36B CE36C CE36D|使用 Eigen 的列優先映射、矩陣乘法與 QR 擬合
+在 native/eigen-fit 以 x64 開發人員 PowerShell、CMake、Ninja 和 vcpkg 設定。第一次組態需要取得 Eigen 套件。CMake 的 Eigen3 是套件與匯入目標名稱，本例用 vcpkg 的指定基準，亦可改用相容的自有安裝。
+每對數字為一個樣本。先將 x 與一依序寫成連續資料，利用 Map 將它解讀為 N 列二欄的矩陣 A，兩個待求係數定義為斜率與截距。請對照第一列和最後一列，若錯用預設欄優先順序會把原本的列重新排列。Map 不擁有這塊緩衝，存續期間不再增長 vector。
+先以行列互換檢查資料排列，再從矩陣做含欄樞紐的 QR 分解。若兩欄線性相依，程式回報 RANK 並拒絕給唯一解。滿秩時求最小平方解，將 A 乘回係數扣掉 y 得到殘差。Eigen 表達式有延遲求值，這裡用具體 Vector2d 和 VectorXd 保存已算出的值。
+建立獨立驗收。比較直接用原始 x、y 算出的每筆殘差，並核對 A 轉置乘殘差的範數小於本題門檻。小型整數資料可以用網頁上的閉合公式驗算，放大後不要用顯式矩陣反矩陣取代穩定分解。
+= CTest 應有三項通過。0123 與 1357 的斜率二、截距一、殘差平方和零。012 與 113 對應 1.000 0.667 0.667。222 與 135 缺乏足夠不同的 x，應印 RANK。修改布局宣告後至少一項測試應拒絕錯誤結果。
+--- 命令
+$root = Split-Path -Parent (Get-Command vcpkg.exe).Source
+$toolchain = Join-Path $root 'scripts\buildsystems\vcpkg.cmake'
+$work = Join-Path $env:TEMP ('ct-b-' + [guid]::NewGuid().ToString('N').Substring(0,6))
+cmake -S . -B build -G Ninja "-DVCPKG_INSTALL_OPTIONS=--x-buildtrees-root=$work" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows-release -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+cmake --build build
+ctest --test-dir build --output-on-failure --no-tests=error
+'0123 1357' | .\build\line-fit.exe
+'012 113' | .\build\line-fit.exe
+'222 135' | .\build\line-fit.exe
+--- vcpkg.json
+{
+  "name": "line-fit",
+  "version": "1.0.0",
+  "builtin-baseline": "42b4d1e6837c17c1208345c539dc3589fa184084",
+  "dependencies": ["eigen3"]
+}
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.23)
+project(LineFit LANGUAGES CXX)
+find_package(Eigen3 CONFIG REQUIRED)
+add_executable(line-fit fit.cpp)
+target_compile_features(line-fit PRIVATE cxx_std_20)
+target_link_libraries(line-fit PRIVATE Eigen3::Eigen)
+if(MSVC)
+    target_compile_options(line-fit PRIVATE /bigobj /utf-8)
+endif()
+enable_testing()
+add_test(NAME exact COMMAND line-fit 0123 1357)
+add_test(NAME noisy COMMAND line-fit 012 113)
+add_test(NAME constant COMMAND line-fit 222 135)
+set_tests_properties(exact PROPERTIES PASS_REGULAR_EXPRESSION "2[.]000 1[.]000 0[.]000")
+set_tests_properties(noisy PROPERTIES PASS_REGULAR_EXPRESSION "1[.]000 0[.]667 0[.]667")
+set_tests_properties(constant PROPERTIES PASS_REGULAR_EXPRESSION "RANK")
+--- fit.cpp
+#include <Eigen/Dense>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <vector>
+
+int main(int argc,char** argv) {
+    std::string xs, ys;
+    if (argc == 3) { xs = argv[1]; ys = argv[2]; }
+    else if (!(std::cin >> xs >> ys)) return 1;
+    if (xs.size() != ys.size() || xs.size() < 2 || xs.size() > 256 ||
+        (xs+ys).find_first_not_of("0123456789") != std::string::npos) return 1;
+    int n = static_cast<int>(xs.size());
+    std::vector<double> buffer;
+    Eigen::VectorXd y(n);
+    for (int i = 0; i < n; ++i) {
+        buffer.push_back(xs[i]-'0');
+        buffer.push_back(1.0);
+        y[i] = ys[i]-'0';
+    }
+    using Rows = Eigen::Matrix<double,Eigen::Dynamic,2,Eigen::RowMajor>;
+    Eigen::Map<const Rows> A(buffer.data(),n,2);
+    Eigen::MatrixXd t = A;
+    t.transposeInPlace();
+    for (int i = 0; i < n; ++i)
+        if (t(0,i) != xs[i]-'0' || t(1,i) != 1.0) return 2;
+    auto qr = A.colPivHouseholderQr();
+    if (qr.rank() < 2) { std::cout << "RANK\n"; return 0; }
+    Eigen::Vector2d coeff = qr.solve(y);
+    Eigen::VectorXd error = A*coeff-y;
+    if (!error.allFinite() || !coeff.allFinite() || (t*error).norm() > 1e-8) return 3;
+    for (int i = 0; i < n; ++i) {
+        double check = (xs[i]-'0')*coeff[0]+coeff[1]-(ys[i]-'0');
+        if (std::abs(check-error[i]) > 1e-9) return 4;
+    }
+    std::cout << std::fixed << std::setprecision(3) << coeff[0] << ' ' << coeff[1]
+              << ' ' << error.squaredNorm() << '\n';
+}

@@ -1,0 +1,54 @@
+CE27D|只發布完整三字元工作，分開處理失敗與取消
+這是一個只接受 ASCII 小寫字母的小型轉檔器，每三個字元形成一筆，輸出大寫。先在暫存字串裡完成驗證和轉換，等整筆成功才接到已發布的輸出。格式錯不應留下半筆資料。
+每完成一筆就經過檢查點。本例以回呼在指定筆數要求停止，讓測試不必猜作業系統何時切換工作。真實工作者透過 stop_token 讀取請求，外部與測試回呼都可以呼叫 stop_source。
+取消只在下一筆開始前生效。若最後一筆做完才收到請求，工作已正常完成。實際工作放在 jthread 中，主執行緒等待 join 之後才讀取回報。
+分別在下筆內容損壞前取消、允許損壞資料進入、以及資料只剩兩字時收尾。記錄第一個影響回傳狀態的檢查，說明哪些輸出已經承諾交付。
+= abcdef 在開始前取消得到空結果，在一筆後取消留下 ABC，在第二筆後才要求停止仍完成 ABCDEF。abcde! 與 abcxy 都只留下 ABC 並報錯。
+! ["main.cpp","return {\"BAD\",sent};","return {\"BAD\",sent+stage};","最後一個字壞掉時，尚在暫存區的 DE 也被交付。錯誤代碼相同，觀察可見的前綴才能發現未完成的工作。"]
+--- main.cpp
+#include <iostream>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+
+using Report=std::pair<std::string,std::string>;
+template<class Checkpoint>
+Report convert(std::string_view data,std::stop_token stop,Checkpoint after){
+    std::string sent;
+    for (std::size_t i=0;i<data.size();i+=3){
+        if (stop.stop_requested()) return {"STOP",sent};
+        auto part=data.substr(i,3);
+        if (part.size()!=3) return {"SHORT",sent};
+        std::string stage;
+        for (char c:part){
+            if (c<'a' || c>'z') return {"BAD",sent};
+            stage+=char(c-'a'+'A');
+        }
+        sent+=stage;
+        after(sent.size()/3);
+    }
+    return {"DONE",sent};
+}
+Report run(std::string_view input,std::size_t cut){
+    std::stop_source source;
+    if (!cut) source.request_stop();
+    Report out;
+    std::jthread worker([&]{
+        out=convert(input,source.get_token(),[&](std::size_t n){
+            if (cut==n) source.request_stop();
+        });
+    });
+    worker.join();
+    std::cout << out.first << " [" << out.second << "]\n";
+    return out;
+}
+int main(){
+    if (run("abcdef",0)!=Report{"STOP",""} || run("abcdef",1)!=Report{"STOP","ABC"} ||
+        run("abcdef",2)!=Report{"DONE","ABCDEF"} || run("abcde!",3)!=Report{"BAD","ABC"} ||
+        run("abcxy",4)!=Report{"SHORT","ABC"} || run("abcde!",1)!=Report{"STOP","ABC"}){
+        std::cerr << "FAIL batch visibility\n";
+        return 1;
+    }
+}

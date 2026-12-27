@@ -1,0 +1,57 @@
+C13D|救援改走最低通行費路徑，保留逐站前驅
+平台零是起點，向右一次走一格或兩格。踏上新平台才付費，負值表示不能落腳。先試 0、1、9、1、1。兩步能到終點，但必須踏上昂貴的二號平台。
+讓同一張圖跑兩次。第一輪每一次移動都算一，第二輪改用落腳費用。從堆取出目前最小成本，略過已過時的項目。成本真正下降才覆寫前驅與推入新狀態。
+從終點逆著前驅走，再反轉成救援隊能直接使用的順序。對照測試除了驗總額，也驗具體落腳點。最後再放一張連續兩處缺口的圖，確認不會憑空造出路徑。
+這張圖的邊都往右，也可以從左到右做動態規劃。試加入回頭的接駁邊，說明單次從左往右掃過為何可能漏掉後來才變便宜的起點。
+= 最少跳數為 2，走 0、2、4。最低費用為 3，走 0、1、3、4。連續兩處缺口時回傳空路線及 -1。
+! ["main.cpp","priced ? fee[v] : 1","priced ? fee[u] : 1","改成離開平台才付費，起點的零被加入而終點的一漏掉。即使路線碰巧相同，費用檢查也應失敗。"]
+--- main.cpp
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <utility>
+#include <vector>
+
+using Route=std::pair<int,std::vector<int>>;
+Route plan(const std::vector<int>& fee,bool priced){
+    const int n=static_cast<int>(fee.size()), inf=1000000;
+    if (n==0 || fee[0]<0) return {-1,{}};
+    std::vector<int> cost(n,inf),prev(n,-1);
+    using Node=std::pair<int,int>;
+    std::priority_queue<Node,std::vector<Node>,std::greater<Node>> queue;
+    cost[0]=0;
+    queue.emplace(0,0);
+    while (!queue.empty()){
+        auto [d,u]=queue.top();
+        queue.pop();
+        if (d!=cost[u]) continue;
+        for (int v=u+1;v<n && v<=u+2;++v){
+            if (fee[v]<0) continue;
+            int alt=d+(priced ? fee[v] : 1);
+            if (alt>=cost[v]) continue;
+            cost[v]=alt;
+            prev[v]=u;
+            queue.emplace(alt,v);
+        }
+    }
+    if (cost.back()==inf) return {-1,{}};
+    std::vector<int> path;
+    for (int i=n-1;i!=-1;i=prev[i]) path.push_back(i);
+    std::reverse(path.begin(),path.end());
+    return {cost.back(),path};
+}
+int main(){
+    const std::vector<int> fees{0,1,9,1,1};
+    auto hops=plan(fees,false), toll=plan(fees,true);
+    for (const auto& [cost,path]:{hops,toll}){
+        std::cout << cost << ':';
+        for (int station:path) std::cout << ' ' << station;
+        std::cout << '\n';
+    }
+    if (hops!=Route{2,{0,2,4}} || toll!=Route{3,{0,1,3,4}} ||
+        plan({0,-1,-1,1},true)!=Route{-1,{}}){
+        std::cerr << "FAIL route or cost\n";
+        return 1;
+    }
+}

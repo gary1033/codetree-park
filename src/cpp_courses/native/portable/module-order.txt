@@ -1,0 +1,75 @@
+CE05D|找出可建置的模組順序，遇到循環時列出真正的環
+把 A 到 B 定義為 A 必須先建置，再處理 B。用集合避免重複的匯入紀錄平白增加入度，並將沒有依賴的模組也登記為頂點。就緒集合使用最小堆積，每次取名稱最小者。
+每完成一個模組，就將所有後繼節點的未完成數減一。只有降到零的節點能進堆。若輸出數不足，尚未完成的節點中可能有只是依賴循環的下游，不能一概說它們都在環上。
+用第二趟深度優先搜尋列出一條實際循環。灰色節點在目前的遞迴路徑上，遇到指回灰色節點的邊時，從該節點開始複製堆疊尾段，再補上起點形成閉環。這份範例只處理小圖。
+對照本區的 GCC 模組票價專案，把被 import 的單元放在使用端之前。再加一個完全獨立的說明文件模組，觀察它如何改變同時就緒的順序。
+= 第一個案例印 auth、fare、main、zone，重複的依賴只算一次。第二個案例找出 A B C A，受阻的 Z 不在環上。自我依賴會得到 X X。
+! ["main.cpp","std::greater<Name>","std::less<Name>","改成最大堆積仍會產生一個合法拓樸順序，但違反同時就緒時取最小名稱的規格，首先取出的會變成 zone。"]
+--- main.cpp
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <map>
+#include <queue>
+#include <set>
+#include <string>
+#include <vector>
+
+using Name=std::string;
+using Graph=std::map<Name,std::set<Name>>;
+using Path=std::vector<Name>;
+struct Result {Path order,cycle;};
+
+Result plan(const Graph& g){
+    std::map<Name,int> degree;
+    for (const auto& [u,vs]:g){
+        degree.try_emplace(u,0);
+        for (const auto& v:vs) ++degree[v];
+    }
+    std::priority_queue<Name,Path,std::greater<Name>> ready;
+    for (const auto& [v,d]:degree) if (d==0) ready.push(v);
+    Result out;
+    while (!ready.empty()){
+        Name u=ready.top();
+        ready.pop();
+        out.order.push_back(u);
+        if (g.contains(u)) for (const auto& v:g.at(u))
+            if (--degree[v]==0) ready.push(v);
+    }
+    if (out.order.size()==degree.size()) return out;
+
+    std::map<Name,int> color;
+    Path stack;
+    auto dfs=[&](auto& self,const Name& u)->bool{
+        stack.push_back(u);
+        color[u]=1;
+        if (g.contains(u)) for (const auto& v:g.at(u)){
+            if (color[v]==1){
+                out.cycle.assign(std::find(stack.begin(),stack.end(),v),stack.end());
+                out.cycle.push_back(v);
+                return true;
+            }
+            if (color[v]==0 && self(self,v)) return true;
+        }
+        color[u]=2;
+        stack.pop_back();
+        return false;
+    };
+    for (const auto& item:degree)
+        if (color[item.first]==0 && dfs(dfs,item.first)) break;
+    return out;
+}
+int main(){
+    auto a=plan({{"fare",{"main","main"}},{"auth",{"main"}},{"zone",{}}});
+    auto b=plan({{"A",{"B"}},{"B",{"C"}},{"C",{"A","Z"}}});
+    auto c=plan({{"X",{"X"}}});
+    for (const auto& path:{a.order,b.cycle,c.cycle}){
+        for (auto& x:path) std::cout << x << ' ';
+        std::cout << '\n';
+    }
+    if (a.order!=Path{"auth","fare","main","zone"} || !a.cycle.empty() ||
+        b.cycle!=Path{"A","B","C","A"} || c.cycle!=Path{"X","X"}){
+        std::cerr << "FAIL build sequence or cycle\n";
+        return 1;
+    }
+}

@@ -1,0 +1,103 @@
+CE57D|解析多位數與 x，交叉檢查語法樹和後序求值
+先把 12+x*3 拆成五個記號。程式以 sum 處理加法，product 處理乘法，atom 處理整數、x 與括號。只要先完成 product，乘法就會比加法先組成樹。
+每個節點保留原文的半開區間。括號不建立額外的算術節點，但會擴大內部節點所對應的來源區間。運算節點透過 unique_ptr 持有左右子樹，拋出語法錯誤時已有的子樹也能隨之清理。
+第一條求值路徑直接遞迴。第二條先走訪左右子節點，最後才輸出本層運算子，得到後序記號。逐個放上堆疊，遇到運算子時先取到右側，最後要求只剩一個值。
+兩個求值器共用解析結果，因此它們同時正確也不能單獨證明優先序。用手算的兩組不同括號答案與區間另外驗收。本範例只供內建的小整數表達式，擴為任意輸入以前還要限制深度並檢查整數溢位。
+= x 為四時，12+x*3 得 24，(12+x)*3 得 48。後序記號應分別為 12 x 3 * + 與 12 x + 3 *。連續運算子與多出的右括號都必須拒絕。
+! ["main.cpp","values.back()=t==\"+\" ? a+b : a*b;","values.back()=t==\"+\" ? a+b : a+b;","乘法在後序求值時誤用了加法，記號順序仍然完全正確。第一個算式的語法樹給出 24，堆疊卻會得到 19。"]
+--- main.cpp
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+struct Node {
+    std::string token;
+    std::size_t a,b;
+    std::unique_ptr<Node> left,right;
+};
+using Ptr=std::unique_ptr<Node>;
+struct Parser {
+    std::string src;
+    std::size_t i=0;
+    char peek(){
+        while (i<src.size() && src[i]==' ') ++i;
+        return i<src.size()?src[i]:'\0';
+    }
+    Ptr atom(){
+        char c=peek();
+        auto a=i;
+        if (c=='('){
+            ++i;
+            auto p=sum();
+            if (peek()!=')') throw std::runtime_error("closing");
+            p->a=a;p->b=++i;
+            return p;
+        }
+        if (c=='x') ++i;
+        else while (i<src.size() && src[i]>='0' && src[i]<='9') ++i;
+        if (i==a) throw std::runtime_error("operand");
+        return std::make_unique<Node>(Node{src.substr(a,i-a),a,i,{},{}});
+    }
+    Ptr join(std::string op,Ptr l,Ptr r){
+        return std::make_unique<Node>(Node{op,l->a,r->b,std::move(l),std::move(r)});
+    }
+    Ptr product(){
+        auto node=atom();
+        while (peek()=='*'){++i; node=join("*",std::move(node),atom());}
+        return node;
+    }
+    Ptr sum(){
+        auto node=product();
+        while (peek()=='+'){++i; node=join("+",std::move(node),product());}
+        return node;
+    }
+    Ptr parse(){
+        auto p=sum();
+        if (peek()!='\0') throw std::runtime_error("suffix");
+        return p;
+    }
+};
+using Tokens=std::vector<std::string>;
+void emit(const Node& node,Tokens& out){
+    if (node.left){emit(*node.left,out);emit(*node.right,out);}
+    out.push_back(node.token);
+}
+int tree(const Node& n,int x){
+    if (!n.left) return n.token=="x"?x:std::stoi(n.token);
+    auto a=tree(*n.left,x), b=tree(*n.right,x);
+    return n.token=="+" ? a+b : a*b;
+}
+int stack(const Tokens& tokens,int x){
+    std::vector<int> values;
+    for (auto& t:tokens){
+        if (t=="+" || t=="*"){
+            if (values.size()<2) throw std::runtime_error("missing values");
+            int b=values.back();values.pop_back();
+            int a=values.back();
+            values.back()=t=="+" ? a+b : a*b;
+        } else values.push_back(t=="x" ? x : std::stoi(t));
+    }
+    if (values.size()!=1) throw std::runtime_error("remaining");
+    return values[0];
+}
+bool test(std::string text,int answer,Tokens want){
+    auto root=Parser{text}.parse();
+    Tokens code;
+    emit(*root,code);
+    for (auto& t:code) std::cout << t << ' ';
+    std::cout << "-> " << tree(*root,4) << '\n';
+    return code==want && tree(*root,4)==answer && stack(code,4)==answer &&
+        root->a==0 && root->b==text.size();
+}
+int main(){
+    if (!test("12+x*3",24,{"12","x","3","*","+"}) ||
+        !test("(12+x)*3",48,{"12","x","+","3","*"})){
+        std::cerr << "FAIL precedence, interval or evaluation\n";return 1;
+    }
+    for (const char* bad:{"2+*3","x)","(2+"}){
+        try {Parser{bad}.parse();} catch (const std::runtime_error&){continue;}
+        std::cerr << "FAIL accepted " << bad << '\n';return 1;
+    }
+}

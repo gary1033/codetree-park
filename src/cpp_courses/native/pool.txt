@@ -1,0 +1,102 @@
+C18A C18B C18C C18D CR08|實作可以重複提交、關閉與取回錯誤的工作池
+在 native/pool 使用支援 C++20 執行緒的工具鏈。建立兩個固定工作者，所有普通任務與刻意拋出例外的任務都透過 submit 提交。工作者會在鎖裡取工作，解除鎖後才呼叫任務，避免把整段計算序列化。
+讀取 close 與 submit 的臨界區。只要 submit 已成功入列，關閉後仍會排空。已關閉的池則拒絕新的提交。close 可以多次呼叫，解構時再一次關閉並逐一會合。如果建立第二條執行緒失敗，建構函式也會先喚醒並回收已建立的工作者。
+只讓負責管理池的外部執行緒執行解構，開始解構後不可另行呼叫成員。不要在工作者內排入子任務並阻塞等待同一個已經滿載的池。這份最小實作沒有搶救巢狀等待或強制中斷任務的機制。
+先確認摘要，再將工作者改成一名與四名。可以把各筆平方改為處理一列灰階資料，將回傳值從 int 換成 std::string，以提交時保留的索引順序讀取 future，驗收輸出不會隨工作順序顛倒。
+= 預設 20 輪共核對 2000 個平方結果、20 個工作例外與 20 個關閉後提交。最後顯示 2000 values, 20 task errors, 20 rejected。三個數量都必須吻合。
+--- 命令
+g++ -std=c++20 -O2 -Wall -Wextra -pthread pool.cpp -o pool.exe
+.\pool.exe
+$LASTEXITCODE
+--- pool.cpp
+#include <condition_variable>
+#include <cstddef>
+#include <future>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <stdexcept>
+#include <thread>
+#include <utility>
+#include <vector>
+
+class Pool {
+    using Job = std::packaged_task<int()>;
+    std::mutex m;
+    std::condition_variable wake;
+    std::queue<Job> jobs;
+    std::vector<std::thread> threads;
+    bool closed = false;
+
+    void run() {
+        for (;;) {
+            Job work;
+            {
+                std::unique_lock lock(m);
+                wake.wait(lock,[this]{ return closed || !jobs.empty(); });
+                if (jobs.empty()) return;
+                work = std::move(jobs.front());
+                jobs.pop();
+            }
+            work();
+        }
+    }
+    void drain() {
+        close();
+        for (auto& t : threads) if (t.joinable()) t.join();
+    }
+public:
+    explicit Pool(std::size_t n) {
+        if (!n) throw std::invalid_argument("empty pool");
+        try {
+            for (std::size_t i = 0; i < n; ++i)
+                threads.emplace_back([this]{ run(); });
+        } catch (...) {
+            drain();
+            throw;
+        }
+    }
+    Pool(const Pool&) = delete;
+    Pool& operator=(const Pool&) = delete;
+    ~Pool() { drain(); }
+
+    template<class F> std::future<int> submit(F&& f) {
+        Job job(std::forward<F>(f));
+        auto result = job.get_future();
+        {
+            std::lock_guard lock(m);
+            if (closed) throw std::logic_error("closed");
+            jobs.push(std::move(job));
+        }
+        wake.notify_one();
+        return result;
+    }
+    void close() {
+        { std::lock_guard lock(m); closed = true; }
+        wake.notify_all();
+    }
+};
+
+int main() {
+    int values = 0, errors = 0, rejected = 0;
+    for (int round = 0; round < 20; ++round) {
+        Pool pool(2);
+        auto bad = pool.submit([]() -> int { throw std::domain_error("task"); });
+        std::vector<std::future<int>> replies;
+        for (int i = 0; i < 100; ++i)
+            replies.push_back(pool.submit([i]{ return i*i; }));
+        pool.close();
+        pool.close();
+        try { pool.submit([]{ return 1; }); }
+        catch (const std::logic_error&) { ++rejected; }
+        try { (void)bad.get(); }
+        catch (const std::domain_error&) { ++errors; }
+        for (int i = 0; i < 100; ++i) {
+            if (replies.at(i).get() != i*i) return 1;
+            ++values;
+        }
+    }
+    std::cout << values << " values, " << errors << " task errors, "
+              << rejected << " rejected\n";
+    return values == 2000 && errors == 20 && rejected == 20 ? 0 : 2;
+}

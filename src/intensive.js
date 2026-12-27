@@ -38,7 +38,7 @@ const Intensive=(()=>{
       '<section id="segments" class="segments" aria-label="逐段讀碼">'+
       '<div class="rail-title"><h2>'+ic('code',20)+'逐段讀碼</h2><small class="rail-range"></small></div>'+
       '<div class="rail-steps" role="group" aria-label="程式段落">'+g.chunks.map(([a,b],i)=>'<button data-segment="'+i+'" aria-label="第 '+(i+1)+' 段，'+place(a,b)+'">'+(i+1)+'</button>').join('')+'</div>'+
-      '<div class="rail-input">'+PythonReplay.selector(s)+'</div><div aria-live="polite" aria-atomic="true" class="rail-body"></div>'+
+      '<div class="rail-input">'+LessonReplay.selector(s)+'</div><div aria-live="polite" aria-atomic="true" class="rail-body"></div>'+
       '<div class="rail-foot"><button data-move="-1" aria-label="上一段">'+ic('back',16)+'上一段</button><button data-focus-range>對照完整程式</button><button data-move="1" aria-label="下一段">下一段'+ic('arrow',16)+'</button></div>'+
       '<div class="rail-supplement"><button data-open-replay>'+ic('play',15)+'逐步看變數</button><button data-open-all>'+ic('list',15)+'所有段落解說</button></div>'+
       (key==='P01'?aliasLesson():'')+'</section></section>'+
@@ -102,7 +102,7 @@ const Intensive=(()=>{
       const binary=Uint8Array.from(atob(DATA.projectPack),c=>c.charCodeAt(0));
       download(binary,'CodeTree-python-projects.zip','application/zip')
     };
-    const prepare=PythonReplay.mount(el,s,readVariant,tokens,fmt,choose);
+    const prepare=LessonReplay.mount(el,s,readVariant,tokens,fmt,choose);
     const overview=el.querySelector('.all-segments');
     const diagram=el.querySelector('.alias-lesson');
     let active=0,current=-1;

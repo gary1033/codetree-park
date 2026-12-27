@@ -1,0 +1,87 @@
+CE19D|用配對與單位容量最大流互相驗收班表
+每位志工各有一份能上班的時段清單，時段編號從零開始。一個時段最多一人，一人最多一班。直接配對用 owner[s] 記住目前在時段 s 的人，碰到已占用位置就嘗試先替原本的人搬家。
+第二個模型加上起點與終點，從起點到每個人、從人到時段、從時段到終點都給容量一。廣度優先搜尋找還能送一單位的路，送出後把反向邊容量加一，讓後面的路能調整舊選擇。
+兩個算法可能選到不同的最優班表。逐格驗證每個人是否有空、是否出現兩次，最後只比較成功配對的人數。若強求所有座位配置相同，會錯把另一個合法最佳解判成錯誤。
+把三個人與三個時段的九個可用關係視為九個開關，全部組合有 512 種。額外測試四人兩班和沒有人可排的情形。矩陣版本用來驗收小圖，適合大圖的實作可改為相鄰串列。
+= 示範班表的零、一、二時段分別由第 2、0、1 號志工負責。512 份資料以及額外的兩份不同大小班表都要得到一致的人數。
+! ["main.cpp","if (owner[s]<0 || self(self,owner[s],seen))","if (owner[s]<0 || (owner[s]==person && self(self,owner[s],seen)))","不能幫其他志工換位後，先來的人可能擋住後來者唯一有空的班。最大流仍能沿反向邊調整，所以兩份答案會分歧。"]
+--- main.cpp
+#include <algorithm>
+#include <iostream>
+#include <queue>
+#include <vector>
+using Row=std::vector<int>;
+using Graph=std::vector<Row>;
+Row matching(const Graph& choices,int slots){
+    Row owner(slots,-1);
+    auto visit=[&](auto& self,int person,Row& seen)->bool{
+        for (int s:choices[person]){
+            if (seen[s]) continue;
+            seen[s]=1;
+            if (owner[s]<0 || self(self,owner[s],seen)){
+                owner[s]=person;
+                return true;
+            }
+        }
+        return false;
+    };
+    for (int i=0;i<static_cast<int>(choices.size());++i){
+        Row seen(slots,0);
+        visit(visit,i,seen);
+    }
+    return owner;
+}
+int flow(const Graph& g,int m){
+    int n=static_cast<int>(g.size()), start=n+m, end=start+1;
+    Graph cap(end+1,Row(end+1));
+    for (int i=0;i<n;++i){
+        cap[start][i]=1;
+        for (int s:g[i]) cap[i][n+s]=1;
+    }
+    for (int i=0;i<m;++i) cap[n+i][end]=1;
+    int result=0;
+    while (true){
+        Row prev(end+1,-1);
+        prev[start]=start;
+        std::queue<int> line;
+        line.push(start);
+        while (!line.empty()){
+            int u=line.front();
+            line.pop();
+            for (int v=0;v<=end;++v) if (cap[u][v] && prev[v]<0){
+                prev[v]=u;
+                line.push(v);
+            }
+        }
+        if (prev[end]<0) return result;
+        for (int v=end;v!=start;v=prev[v]){
+            --cap[prev[v]][v];
+            ++cap[v][prev[v]];
+        }
+        ++result;
+    }
+}
+bool check(const Graph& g,int m){
+    Row out=matching(g,m),used(g.size());
+    int count=0;
+    for (int s=0;s<m;++s){
+        int p=out[s];
+        if (p<0) continue;
+        if (++used.at(p)>1 || std::find(g[p].begin(),g[p].end(),s)==g[p].end()) return false;
+        ++count;
+    }
+    return count==flow(g,m);
+}
+int main(){
+    for (int p:matching({{0,1},{1,2},{0}},3)) std::cout << p << ' ';
+    std::cout << '\n';
+    for (int mask=0;mask<512;++mask){
+        Graph g(3);
+        for (int i=0;i<9;++i) if (mask&(1<<i)) g[i/3].push_back(i%3);
+        if (!check(g,3)){std::cerr << "FAIL mask " << mask << '\n';return 1;}
+    }
+    if (!check({{1},{0,1},{0},{}},2) || !check({},2)){
+        std::cerr << "FAIL uneven graph\n";return 1;
+    }
+    std::cout << "OK 514 schedules\n";
+}

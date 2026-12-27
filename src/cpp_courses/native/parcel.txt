@@ -1,0 +1,91 @@
+CE11A CE11B CE11C CE11D CE14A CE14B CE14C CE14D|把 Parcel 安裝成 CMake 套件，再從乾淨的消費端建置
+在 native/parcel 開啟 PowerShell，準備 CMake 3.23 以上、Ninja 和 C++20 編譯器。如果 Windows 路徑含中文，部分 MinGW 連結器會誤讀匯入庫的絕對路徑。建議在全新的練習副本開啟 x64 Developer PowerShell 並先設定 $env:CXX = "cl"，或將練習包解壓到英文路徑後使用 g++。先讀 CMakeLists.txt，預設是生產端。執行 producer 預設組態將 Parcel 函式庫安裝到本目錄的 stage，只使用隨附來源，不需要下載外部套件或更改系統目錄。
+另一個建置目錄以 CLIENT=ON 進入消費端，只呼叫 find_package 和連結匯入目標。消費端使用角括號包含 parcel/fee.hpp，必須從安裝目標取得正確的包含路徑。以 CTest 的兩個案例確認基礎與滿額免運的規則。
+最後把需要的版本指定成 2.0。安裝的是 1.2.0，SameMajorVersion 相容策略會拒絕這次設定。這最後一個命令預期失敗，請勿把它直接加進要求全部成功的交付腳本。將版本改為 1.1，另外指定新的建置目錄驗證仍可使用。
+把建置流程交給持續整合時，在每個作業裡先設定、建置並安裝 producer，再設定與建置 consumer，最後執行 CTest。可將兩份組態裡的 Release 改成 Debug 並換用各自的建置和安裝目錄。這份練習只在本機執行，不會連到任何託管服務。
+= 兩項 CTest 應通過。總額 40 收 15 元，滿 100 免運。最後的 2.0 請求會因無相容版本而停止，訊息應列出找到的 1.2.0。
+--- 命令
+cmake --preset producer
+cmake --build --preset install-parcel
+cmake --preset consumer
+cmake --build --preset build-client
+ctest --preset verify --no-tests=error
+cmake -S . -B incompatible -G Ninja -DCLIENT=ON -DNEED=2.0
+--- CMakeLists.txt
+cmake_minimum_required(VERSION 3.23)
+project(Parcel VERSION 1.2.0 LANGUAGES CXX)
+option(CLIENT "Only use the installed package" OFF)
+if(CLIENT)
+  set(NEED "1.1" CACHE STRING "Required Parcel version")
+  find_package(Parcel ${NEED} CONFIG REQUIRED
+               PATHS "${CMAKE_CURRENT_SOURCE_DIR}/stage" NO_DEFAULT_PATH)
+  add_executable(quote client.cpp)
+  target_link_libraries(quote PRIVATE Parcel::fees)
+  enable_testing()
+  add_test(NAME below COMMAND quote 40 15)
+  add_test(NAME boundary COMMAND quote 100 0)
+  return()
+endif()
+include(CMakePackageConfigHelpers)
+add_library(fees STATIC fee.cpp)
+target_compile_features(fees PUBLIC cxx_std_20)
+target_include_directories(fees PUBLIC "$<INSTALL_INTERFACE:include>")
+install(TARGETS fees EXPORT ParcelTargets ARCHIVE DESTINATION lib)
+install(FILES fee.hpp DESTINATION include/parcel)
+install(EXPORT ParcelTargets FILE ParcelConfig.cmake NAMESPACE Parcel::
+        DESTINATION lib/cmake/Parcel)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/ParcelConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/ParcelConfigVersion.cmake"
+        DESTINATION lib/cmake/Parcel)
+--- CMakePresets.json
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "producer", "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-producer",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/stage"
+      }
+    },
+    {
+      "name": "consumer", "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-consumer",
+      "cacheVariables": { "CLIENT": "ON", "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "install-parcel", "configurePreset": "producer", "targets": ["install"] },
+    { "name": "build-client", "configurePreset": "consumer" }
+  ],
+  "testPresets": [
+    { "name": "verify", "configurePreset": "consumer", "output": { "outputOnFailure": true } }
+  ]
+}
+--- fee.hpp
+#pragma once
+namespace parcel { int fee(int amount); }
+--- fee.cpp
+#include "fee.hpp"
+int parcel::fee(int amount) { return amount >= 100 ? 0 : 15; }
+--- client.cpp
+#include <parcel/fee.hpp>
+#include <charconv>
+#include <iostream>
+#include <string_view>
+#include <system_error>
+bool read(std::string_view s, int& n) {
+    auto end = s.data() + s.size();
+    auto [p, err] = std::from_chars(s.data(), end, n);
+    return err == std::errc{} && p == end && n >= 0;
+}
+int main(int argc, char** argv) {
+    int amount{}, expected{};
+    if (argc != 3 || !read(argv[1],amount) || !read(argv[2],expected)) return 2;
+    int result = parcel::fee(amount);
+    std::cout << result << '\n';
+    return result == expected ? 0 : 1;
+}
