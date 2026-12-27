@@ -1,4 +1,5 @@
 """Concrete multi-file and platform-specific companions shipped with the C++ book."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -78,6 +79,50 @@ def portable_projects():
     return result
 
 
+def guide_excerpt(lab, point):
+    code = lab['files'][point['file']].splitlines()
+    return '\n'.join(code[point['start']-1:point['end']])
+
+
+def reading_guides(labs):
+    """Bind each question to a reviewed source excerpt. Detect edits affecting reviewed lines."""
+    questions, answers = set(), set()
+    for lab in labs.values():
+        lab['guide'] = []
+    for row in (SOURCE.parent/'native-readings.psv').read_text('utf-8-sig').splitlines():
+        key, file, span, signature, q, a = row.split('|')
+        lab = labs[key]
+        first, _, last = span.partition('-')
+        start, end = int(first), int(last or first)
+        assert 1 <= start <= end <= len(lab['files'][file].splitlines()) and end-start <= 10, row
+        assert q.endswith('？') and q not in questions and a not in answers and len(a)>=28, row
+        questions.add(q)
+        answers.add(a)
+        item = dict(file=file, start=start, end=end, question=q, answer=a)
+        block = guide_excerpt(lab, item)
+        assert sha256(block.encode('utf-8')).hexdigest()[:12] == signature, (key, file, span, 'Review this excerpt')
+        lab['guide'].append(item)
+    for key, lab in labs.items():
+        guide = lab['guide']
+        assert len(guide) == len({(p['file'],p['start']) for p in guide}) == 3, key
+
+
+def guide_label(item):
+    first, last = item['start'], item['end']
+    line = str(first) if first == last else f'{first}–{last}'
+    return f"{item['file']} · 第 {line} 行"
+
+
+def guide_language(item):
+    suffix = Path(item['file']).suffix
+    if suffix in ('.cpp','.hpp','.h','.ino','.cu'):
+        return 'cpp'
+    if item['file'] == 'CMakeLists.txt' or suffix == '.cmake':
+        return 'cmake'
+    return {'.py':'python','.ps1':'powershell','.html':'javascript','.cjs':'javascript','.gd':'gdscript',
+            '.ll':'llvm','.hlsl':'hlsl','.java':'java','.json':'json','.proto':'protobuf','.lua':'lua'}.get(suffix,'text')
+
+
 def workshops():
     catalog = {}
     for path in sorted(SOURCE.glob('*.txt')):
@@ -107,6 +152,7 @@ def workshops():
     portable = portable_projects()
     assert not (catalog.keys() & portable.keys()) and len(portable) == 62
     catalog.update(portable)
+    reading_guides(catalog)
     # A topic's four lessons point to its own project. Keep previous shared labs as related work.
     entries = {lab['entry'] for lab in catalog.values()}
     assert len(entries) == len(catalog) == 102
@@ -146,6 +192,12 @@ def handout(w):
             '主要工具　' + w['tools'], '']
     for i, line in enumerate(w['steps'],1):
         rows += [str(i)+'. '+line, '']
+    rows += ['## 專案讀碼練習', '', '先讀原始碼並預測結果，再展開解說。行號對應未修改的隨附檔案。', '']
+    for i, point in enumerate(w['guide'], 1):
+        rows += [f"### {i}. {point['question']}", '',
+                 f"[{guide_label(point)}]({point['file']})", '',
+                 '~~~'+guide_language(point), guide_excerpt(w, point), '~~~', '',
+                 '<details><summary>對照解說</summary>', '', point['answer'], '', '</details>', '']
     rows += ['## PowerShell 操作', '', '~~~powershell', w['commands'], '~~~', '',
              '## 驗收結果', '', w['expected'], '', '## 隨附檔案', '']
     rows += ['- ['+name+']('+name+')' for name in w['files']]

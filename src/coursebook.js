@@ -534,6 +534,7 @@ const Courses=(()=>{
       <p>專案解壓縮後，在 <code>native/${esc(u.workshop)}</code> 開啟終端機。下方可展開每份原始碼。</p>
       <div class="build-links native-links">${localZip(u.workshop,'只下載這份專案')}<a href="${libraryLink(d)}">本區專案 ${ic('right',15)}</a></div>
       <ol>${w.steps.map(line=>`<li>${inline(line)}</li>`).join('')}</ol>
+      <div class="native-reading"></div>
       <details open><summary>PowerShell 操作步驟</summary><pre><code>${esc(w.commands)}</code></pre></details>
       ${Object.entries(w.files).map(([name,code])=>`<details><summary>${esc(name)}</summary><pre><code>${esc(code)}</code></pre></details>`).join('')}
       <p><b>怎麼驗收</b>　${inline(w.expected)}</p>
@@ -579,7 +580,7 @@ const Courses=(()=>{
         <aside class="unit-trap"><b>${ic('info',17)}容易出錯的地方</b><p>${inline(u.error)}</p></aside>
       </section>
       <section class="unit-lesson">
-        <h2><small>02</small>逐段讀程式${bluePark?`<a href="#terms/syntax" class="syntax-home">${ic('code',16)}語法速查</a>`:''}</h2>
+        <h2><small>02</small>逐段讀程式${bluePark?`<a href="#terms/syntax/${u.id}" class="syntax-home">${ic('code',16)}本課語法</a>`:''}</h2>
         ${bluePark?'<p class="syntax-tip">點藍色行號或展開「本段語法」，查看每個寫法第一次出現的位置和用途。</p>':''}
         <div class="unit-walk">${annotated(u)}</div>
         ${prediction(u)}
@@ -682,7 +683,8 @@ const Courses=(()=>{
     const cue=bluePark&&mode==='syntax'?word:'';
     setMode(mode==='task'||(cue&&CppSyntax.isExtra(u,cue))?'task':'run',mode==='run'||mode==='task',false);
     if(bluePark)CppSyntax.mount(el,u,cue);
-    if(mode==='native')$('#native')?.scrollIntoView({block:'start'});
+    if(bluePark)CppSyntax.mountReading(el,u,mode==='native'?word:'');
+    if(mode==='native'&&!/^[1-3]$/.test(word))$('#native')?.scrollIntoView({block:'start'});
     if(mode==='predict')$('#unit-predict')?.scrollIntoView({block:'start'});
     if(mode==='replay'){
       el.querySelector('.replay').open=true;

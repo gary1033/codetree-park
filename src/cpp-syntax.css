@@ -78,3 +78,50 @@
 @media print{
   .cpp .unit-answer .solution-lines .unit-src{color:black;background:white}
 }
+
+/* Reading real projects. Keep line numbers outside the selection and clipboard. */
+.cpp .native-reading{border:1px solid #bbd0e8;border-radius:14px;background:#f3f7fd;margin:20px 0;padding:18px;scroll-margin-top:16px;min-width:0}
+.cpp .native-reading :is(button,summary){font:650 14px/1.55 var(--sans);color:#214e82;text-align:left;min-height:36px}
+.cpp .native-reading button:hover,.cpp .native-reading summary:hover{color:#143e69;text-decoration:underline;text-underline-offset:4px}
+.cpp .native-reading :is(button,summary,pre):focus-visible{outline:3px solid #3979b7;outline-offset:3px}
+.cpp :is(.native-reading-top,.native-reading-place,.native-reading-foot){display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 12px}
+.cpp .native-reading-top h3{font:700 17px/1.5 var(--sans);color:#1b4d80;margin:0}
+.cpp .native-reading-top [role=group]{display:flex;gap:6px;flex-wrap:wrap}
+.cpp .native-reading-top button{border:1px solid #bccfe6;padding:6px 13px;background:#fff;border-radius:8px}
+.cpp .native-reading-top button[aria-pressed=true]{background:#1f568c;border-color:#1f568c;color:#fff}
+.cpp .native-reading .native-question{font:700 20px/1.65 var(--sans);letter-spacing:.01em;overflow-wrap:anywhere;margin:14px 0 3px;color:#122f51}
+.cpp .native-reading-place{font:500 14px/1.6 var(--u-mono);color:#345675;overflow-wrap:anywhere}
+.cpp .unit-book .unit-native .native-reading pre{background:#102638;padding:12px 0;font-size:0;tab-size:4;margin:3px 0 9px;border:1px solid #102638}
+.cpp .native-reading-place>div{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.cpp .native-reading-place [data-reading-wrap]::before{content:'';display:inline-block;vertical-align:-1px;width:12px;height:12px;border:1px solid #718dad;border-radius:3px;margin-right:6px}
+.cpp .native-reading-place [data-reading-wrap][aria-pressed=true]::before{background:#245b94;border-color:#245b94;box-shadow:inset 0 0 0 2px white}
+.cpp .unit-book .native-reading [data-native-line] .reading-indent{font-size:0}
+.cpp .unit-book .unit-native .native-reading pre.reading-nowrap [data-native-line]{width:100%;min-width:max-content}
+.cpp .native-reading pre.reading-nowrap [data-native-line]>span{white-space:pre;overflow-wrap:normal}
+.cpp .unit-native .native-reading pre.reading-full{max-height:clamp(18rem,54vh,35rem)}
+.cpp .unit-book .unit-native .native-reading [data-native-line]{display:grid;grid-template-columns:3.65em 1fr;gap:1em;padding:0 1em 0 0;font:500 14px/1.7 var(--u-mono);border-left:3px solid transparent}
+.cpp .native-reading [data-native-line]::before{content:attr(data-native-line);text-align:right;user-select:none;color:#94b5d0;border-right:1px solid #345068;padding-right:.8em}
+.cpp .native-reading [data-native-line]>span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cpp .unit-book .unit-native .native-reading .reading-mark[data-native-line]{background:#214762;border-color:#ffcb64}
+.cpp .unit-book .unit-native .native-reading .tok-kw{color:#98d8ff}
+.cpp .unit-book .unit-native .native-reading .tok-str{color:#b4e8ab}
+.cpp .unit-book .unit-native .native-reading .tok-num{color:#ffc39a}
+.cpp .native-reading details{border:0;padding:0}
+.cpp .native-reading details[open]{padding-bottom:10px}
+.cpp .native-reading summary{padding:6px 0;cursor:pointer}
+.cpp .native-reading details p{border-left:3px solid #3976ad;background:white;padding:11px 16px;margin:5px 0 0;font:500 16px/1.85 var(--sans);color:#203b54;overflow-wrap:anywhere}
+.cpp .native-reading-foot{border-top:1px solid #cbd9e7;margin-top:5px;padding-top:7px}
+.cpp .native-reading [data-reading-next] svg{vertical-align:middle;margin-left:3px}
+.cpp .native-reading [hidden]{display:none}
+@media(max-width:640px){
+  .cpp .native-reading{padding:12px;margin:15px -5px}
+  .cpp .native-reading-top{gap:12px}
+  .cpp .native-reading-top button{min-height:40px}
+  .cpp .native-reading .native-question{font-size:17px;margin-top:12px}
+  .cpp .native-reading-place{font-size:13px;gap:4px 8px}
+  .cpp .native-reading-place>div{width:100%;justify-content:space-between}
+  .cpp .native-reading-place button{min-height:38px}
+  .cpp .unit-book .unit-native .native-reading [data-native-line]{font-size:13px;grid-template-columns:2.8em 1fr;gap:.55em;padding-right:.65em}
+  .cpp .native-reading [data-native-line]::before{padding-right:.45em}
+  .cpp .native-reading details p{font-size:15px;padding:10px 12px}
+}

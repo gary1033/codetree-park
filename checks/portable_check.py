@@ -52,11 +52,15 @@ for name,d in tracks.items():
         valid.update('learn/'+uid+suffix for suffix in ('','/run','/task','/predict','/replay'))
     if name=='cpp':
         valid.update(('courses/projects', 'courses/native', 'terms/syntax'))
+        valid.update('terms/syntax/'+w for w in d['cppSyntax'])
         for uid,u in d['coursebook'].items():
+            valid.add('terms/syntax/'+uid)
+            valid.update('terms/syntax/'+uid+'/'+w for _,w in u['syntax']+u['answerSyntax'])
             valid.update('learn/'+uid+'/syntax/'+w for _,w in u['syntax']+u['answerSyntax'])
         valid.update('courses/native/'+land['id'] for land in d['trails']['lands'])
         valid.update('terms/'+uid for uid in d['coursebook'])
         valid.update('learn/'+uid+'/native' for uid in d['coursebook'])
+        valid.update(f'learn/{uid}/native/{n}' for uid in d['coursebook'] for n in range(1,4))
     if name=='python':
         valid.update(p+'/replay' for p in classes)
         valid.update(p+'/fix' for p in classes)
@@ -148,6 +152,13 @@ with sync_playwright() as p:
                 L('[data-get-native=ledger]').click()
             from course_pack import workshop_pack
             assert task.value.path().read_bytes()==workshop_pack('ledger',d['workshops']['ledger'])
+            page.goto(url+'#learn/C01D/native/1')
+            L('.native-question').wait_for()
+            assert '收據' in L('.native-question').text_content()
+            L('[data-reading-next]').click()
+            assert page.url.endswith('#learn/C01D/native/2')
+            L('[data-reading-context]').click()
+            assert L('.reading-mark').count()==9
             page.goto(url+'#learn/C01D')
             L('[data-build-check="1"]').check()
             page.reload()

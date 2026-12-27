@@ -20,8 +20,11 @@ def verify(spec):
     sources = [file for file in p['files'] if file.endswith('.cpp')]
     reports = []
     with TemporaryDirectory(prefix='ct-lab-') as temp:
-        root = Path(temp)
         for bad in (False,True):
+            # A just-terminated Windows binary can still be locked during a rapid rebuild.
+            # Separate directories also rule out stale objects in a multi-file project.
+            root = Path(temp) / ('modified' if bad else 'original')
+            root.mkdir()
             f = p['fault']
             for file, text in p['files'].items():
                 if bad and file == f['file']:

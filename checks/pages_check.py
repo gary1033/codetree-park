@@ -65,6 +65,11 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
             syntax = next(k for k in graded if k.endswith('/01 C++ 語法速查.md'))
             assert z.read(syntax).decode('utf-8').count('\n### ')==180
             assert sum('## 我的作品紀錄' in z.read(k).decode('utf-8') for k in graded)==102
+            guides=[z.read(k).decode('utf-8') for k in graded if '### 專案讀碼練習' in z.read(k).decode('utf-8')]
+            assert len(guides)==102
+            assert all(txt.count('> [!tip]- 對照解說')==3 for txt in guides)
+            refs=re.findall(r'cpp.html#learn/(C\w+)/native/([123])\)', '\n'.join(guides))
+            assert len(refs)==len(set(refs))==306
             assert sum('PowerShell 步驟' in z.read(k).decode('utf-8') for k in graded)==102
             assert sum('### 除錯挑戰' in z.read(k).decode('utf-8') for k in graded)==62
             assert sum('### 專題測試' in z.read(k).decode('utf-8') for k in graded)==102

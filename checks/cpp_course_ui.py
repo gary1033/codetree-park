@@ -239,6 +239,15 @@ def catalog(p):
     L('[data-current-unit=CE06C] .unit-answer[open]').wait_for()
     assert L('.solution-lines [data-cpp-line="15"].cue-line-on').is_visible()
     assert L('[data-answer-cues][open] .syntax-fragment').text_content()=='std::weak_ptr<int> cache = owner;'
+    L('.syntax-home').click()
+    L('[data-syntax-directory]').wait_for()
+    assert L('#syntax-search').input_value() == 'CE06C'
+    assert L('[data-syntax-entry="std::weak_ptr"] .syntax-origin').get_attribute('href')=='#learn/CE06C/syntax/std::weak_ptr'
+    L('#syntax-search').fill('Ｃ１５Ａ ｓｔｄ：：ｔｈｒｅａｄ')
+    assert L('[data-syntax-entry]').count()==1
+    assert p.url.endswith('#terms/syntax/C15A/std::thread')
+    L('[data-clear-syntax]').click()
+    assert L('[data-syntax-entry]').count()==180
     route(p,'courses')
     L('.unit-plan-nav [href="#courses/native"]').click()
     L('[data-native-directory]').wait_for()
@@ -276,7 +285,7 @@ def catalog(p):
     assert L('[data-workshop]').count() == 1
     L('[data-workshop=list] h3 a').click()
     L('#native').wait_for()
-    assert L('#native pre').first.text_content() == sources['list']['commands']
+    assert L('#native > details pre').first.text_content() == sources['list']['commands']
     assert download(p, '#native [data-get-native]') == workshop_pack('list', sources['list'])
     p.go_back()
     L('[data-workshop=list]').wait_for()
@@ -290,6 +299,26 @@ def catalog(p):
         if f := w.get('fault'):
             assert L('.native-debug pre code').all_text_contents() == [f['before'], f['after']]
             assert L('.native-debug details p').text_content() == f['why']
+    route(p,'learn/C01D/native/2')
+    assert L('[data-reading-pick="1"]').get_attribute('aria-pressed')=='true'
+    assert not L('.native-reading details p').is_visible()
+    L('.native-reading summary').click()
+    assert L('.native-reading details p').is_visible()
+    L('[data-reading-wrap]').click()
+    assert L('[data-reading-wrap]').get_attribute('aria-pressed')=='false'
+    L('[data-reading-next]').click()
+    assert p.url.endswith('#learn/C01D/native/3') and not L('[data-reading-next]').is_visible()
+    assert not L('.native-reading details p').is_visible()
+    p.reload()
+    L('.native-reading').wait_for()
+    assert L('[data-reading-pick="2"]').get_attribute('aria-pressed')=='true'
+    assert L('[data-reading-wrap]').get_attribute('aria-pressed')=='true'
+    L('[data-reading-pick="0"]').focus()
+    p.keyboard.press('Enter')
+    assert p.url.endswith('#learn/C01D/native/1')
+    L('[data-reading-top]').click()
+    assert p.url.endswith('#learn/C01D/native')
+    assert L('#native [data-get-native]').evaluate('el=>el===document.activeElement')
     for i in range(1,19):
         route(p,f'learn/CR{i:02}/native')
         assert L('#native').is_visible()
@@ -365,7 +394,12 @@ def widths(p, sizes):
             if path.endswith('/native') and path.startswith('learn/'):
                 L('#native').evaluate("el=>el.querySelectorAll('details').forEach(d=>d.open=true)")
                 if L('#native pre').count():
-                    readable_input(p, '#native pre')
+                    readable_input(p, '#native > details pre')
+                    readable_input(p, '.native-reading pre [data-native-line]')
+                    assert L('.native-reading pre').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+                    L('[data-reading-context]').evaluate('el=>el.click()')
+                    L('[data-reading-wrap]').evaluate('el=>el.click()')
+                    assert L('.native-reading .reading-mark').count()>0
             if path.endswith('/task'):
                 L('.unit-scenarios summary').click()
                 readable_input(p,'.unit-scenarios pre')

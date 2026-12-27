@@ -16,7 +16,7 @@ const CppSyntax=(()=>{
       <header class="unit-hero">${icon}
         <div><div class="unit-kicker">C++　/　${groups.length} 類　·　${entries.length} 則解說</div>
         <h1 class="zh">語法速查</h1>
-        <p>輸入程式裡的寫法或中文意思。展開說明後，可以直接跳到範例使用它的那一行。只在解答出現的寫法會先標示。</p></div>
+        <p>輸入寫法或中文意思，點選例子就能跳到程式中的那一行。也可輸入課號查看該堂的全部語法，例如「C15A」或「C15A thread」。只在解答出現的寫法會先標示。</p></div>
       </header>
       <div class="unit-controls term-controls">
         <label>${ic('search',18)}<input id="syntax-search" type="search" autocomplete="off" placeholder="例如 auto、std::vector、借用、C15A" aria-label="查詢 C++ 語法或範例課號"></label>
@@ -28,24 +28,37 @@ const CppSyntax=(()=>{
 
   function catalog(){
     const field=$('#syntax-search'),group=$('#syntax-group'),reset=$('[data-clear-syntax]');
-    const initial=history.state?.syntaxFilter,wanted=location.hash.split('/')[2];
-    field.value=initial?.text||(Object.hasOwn(list,wanted)?list[wanted].label:'');
+    const initial=history.state?.syntaxFilter,[,,wanted,term]=location.hash.split('/');
+    const unitKey=Object.hasOwn(DATA.coursebook,wanted)?wanted:'';
+    const query=unitKey?unitKey+(Object.hasOwn(list,term)?' '+list[term].label:''):
+      (Object.hasOwn(list,wanted)?list[wanted].label:'');
+    field.value=initial?.text??query;
     group.value=initial?.kind||'';
     function update(){
-      const q=norm(field.value),parts=q.split(/\s+/);
-      const selected=group.value;
-      const exact=entries.find(([k,v])=>(!selected||selected===v.group)&&[k,v.label].some(s=>norm(s)===q));
-      const matches=entries.filter(([k,v])=>{
+      const words=norm(field.value).split(/\s+/);
+      const id=words.find(part=>Object.hasOwn(DATA.coursebook,part.toUpperCase()))?.toUpperCase();
+      const parts=words.filter(part=>part.toUpperCase()!==id);
+      const q=parts.join(' '),selected=group.value;
+      // When filtering by lesson, each result must link to that user's current example.
+      const uses=new Map(),unit=DATA.coursebook[id];
+      if(unit){
+        for(const [n,k] of unit.syntax)uses.set(k,[id,n,'code']);
+        for(const [n,k] of unit.answerSyntax)uses.set(k,[id,n,'solution'])
+      }
+      const pool=unit?Array.from(uses.keys(),k=>[k,list[k]]):entries;
+      const exact=pool.find(([k,v])=>(!selected||selected===v.group)&&[k,v.label].some(s=>norm(s)===q));
+      const matches=pool.filter(([k,v])=>{
         if(selected&&selected!==v.group)return false;
         if(exact)return exact[0]===k;
-        const index=norm([k,v.label,v.title,v.group,v.text,v.use[0]].join(' '));
+        const index=norm([k,v.label,v.title,v.group,v.text,id||v.use[0]].join(' '));
         return parts.every(s=>index.includes(s))
       });
-      history.replaceState({syntaxFilter:{text:field.value,kind:selected}},'',directory+(exact?'/'+exact[0]:''));
-      reset.hidden=!q&&!selected;
-      $('#syntax-count').textContent=matches.length+' 則語法解說';
+      const suffix=(id?'/'+id:'')+(exact?'/'+exact[0]:'');
+      history.replaceState({syntaxFilter:{text:field.value,kind:selected}},'',directory+suffix);
+      reset.hidden=!q&&!id&&!selected;
+      $('#syntax-count').textContent=(id?id+' · ':'')+matches.length+' 則語法解說';
       function item([key,v]){
-        const [id,n,field]=v.use,answer=field==='solution',u=DATA.coursebook[id];
+        const [id,n,field]=uses.get(key)||v.use,answer=field==='solution',u=DATA.coursebook[id];
         const example=u[field].split('\n')[n-1].trim();
         return `<details data-syntax-entry="${esc(key)}" ${matches.length<4?'open':''}>
           <summary><code>${esc(v.label)}</code><span>${esc(v.title)}</span></summary>
@@ -147,5 +160,81 @@ const CppSyntax=(()=>{
       button.scrollIntoView({block:'center'})
     }
   }
-  return {page,catalog,section,number,mount,isExtra,solution}
+  // Only original project files appear here. The exercise editor keeps its own draft.
+  function mountReading(el,u,index){
+    const root=el.querySelector('.native-reading'),lab=DATA.workshops[u.workshop];
+    if(!root||!lab)return;
+    const selected=/^[1-3]$/.test(index);
+    let current=selected?Number(index)-1:0,full=false;
+    root.innerHTML=`<div class="native-reading-top"><h3>專案讀碼練習</h3>
+      <div role="group" aria-label="切換專案讀碼題">${lab.guide.map(({question},i)=>
+        `<button type="button" data-reading-pick="${i}" aria-label="第 ${i+1} 題　${esc(question)}">第 ${i+1} 題</button>`).join('')}</div></div>
+      <h4 aria-live="polite" class="native-question"></h4>
+      <div class="native-reading-place"><span></span>
+        <div><button type="button" data-reading-wrap aria-pressed="true">自動換行</button>
+          <button type="button" data-reading-context></button></div></div>
+      <pre tabindex="0" aria-label="專案原始碼片段"></pre>
+      <details><summary>對照解說</summary><p></p></details>
+      <div class="native-reading-foot"><button type="button" data-reading-top>回到專案說明</button>
+        <button type="button" data-reading-next>下一題 ${ic('right',15)}</button></div>`;
+    const find=s=>root.querySelector(s),pre=find('pre'),context=find('[data-reading-context]');
+    const questions=Array.from(root.querySelectorAll('[data-reading-pick]'));
+    const back=find('[data-reading-top]'),next=find('[data-reading-next]'),wrap=find('[data-reading-wrap]');
+    function locate(){
+      const mark=find('.reading-mark');
+      pre.scrollLeft=0;
+      pre.scrollTop=mark?Math.max(0,mark.getBoundingClientRect().top-pre.getBoundingClientRect().top+pre.scrollTop-35):0
+    }
+    function showCode(){
+      const {file,start,end}=lab.guide[current],lines=lab.files[file].split('\n');
+      if(lines.at(-1)==='')lines.pop();
+      const first=full?1:start,last=full?lines.length:end;
+      const isCxx=/\.(?:cpp|hpp|h|cu|ino)$/.test(file);
+      const slice=lines.slice(first-1,last);
+      const indent=full?0:Math.min(...slice.filter(s=>s.trim()).map(s=>s.length-s.trimStart().length));
+      pre.innerHTML=slice.map((line,i)=>{
+        const n=i+first,marked=full&&n>=start&&n<=end;
+        const prefix=indent?`<span class="reading-indent">${esc(line.slice(0,indent))}</span>`:'';
+        const rest=line.slice(indent);
+        return `<span data-native-line="${n}" class="${marked?'reading-mark':''}"><span>${prefix}${isCxx?tokens(rest,''):esc(rest)}</span></span>`
+      }).join('\n');
+      pre.classList.toggle('reading-full',full);
+      pre.setAttribute('aria-label',file+(full?' 完整檔案':' 程式片段'));
+      context.textContent=full?'只看這一段':'看完整檔案';
+      context.setAttribute('aria-pressed',String(full));
+      locate()
+    }
+    function pick(i,move){
+      current=i;full=false;
+      questions.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+      const {file,start,end,question,answer}=lab.guide[i];
+      find('.native-question').textContent=question;
+      find('.native-reading-place span').textContent=file+' · 第 '+start+(end===start?'':'–'+end)+' 行';
+      find('details').open=false;
+      find('details p').textContent=answer;
+      next.hidden=i===lab.guide.length-1;
+      showCode();
+      if(move){
+        history.replaceState(history.state,'','#learn/'+u.id+'/native/'+(i+1));
+        questions[i].focus({preventScroll:true});
+        root.scrollIntoView({block:'start'})
+      }
+    }
+    questions.forEach((btn,i)=>btn.onclick=()=>pick(i,true));
+    context.onclick=()=>{full=!full;showCode()};
+    wrap.onclick=()=>{
+      const off=pre.classList.toggle('reading-nowrap');
+      wrap.setAttribute('aria-pressed',String(!off));
+      locate()
+    };
+    next.onclick=()=>pick(current+1,true);
+    back.onclick=()=>{
+      history.replaceState(history.state,'','#learn/'+u.id+'/native');
+      el.querySelector('#native').scrollIntoView({block:'start'});
+      el.querySelector('#native [data-get-native]').focus({preventScroll:true})
+    };
+    pick(current,false);
+    if(selected)root.scrollIntoView({block:'start'})
+  }
+  return {page,catalog,section,number,mount,isExtra,solution,mountReading}
 })();

@@ -2,7 +2,7 @@
 
 **[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)**
 
-先在 [Python 全景](https://gary1033.github.io/codetree-park/python.html#map/panorama) 或 [C++ 全景](https://gary1033.github.io/codetree-park/cpp.html#map/panorama) 選一個方向，點進區內看支線、先修和課程。每門都有 **18 個大區、36 條區內支線**，各自保留 24 章主線和 60 章選修。兩門各有 **252 堂分級課和 18 份整合專題**，C++ 另有 84 份方向專題。可直接開啟 [C++ 課表](https://gary1033.github.io/codetree-park/cpp.html#courses)或 [Python 課表](https://gary1033.github.io/codetree-park/python.html#courses)，兩門進度分開保存。
+先在 [Python 全景](https://gary1033.github.io/codetree-park/python.html#map/panorama) 或 [C++ 全景](https://gary1033.github.io/codetree-park/cpp.html#map/panorama) 選一個方向，點進區內看支線、先修和課程。每門都有 **18 個大區、36 條區內支線**，各自保留 24 章主線和 60 章選修。兩門各有 **252 堂分級課和 18 份整合專題**，C++ 另有 84 份方向專題。可直接開啟 [C++ 課表](https://gary1033.github.io/codetree-park/cpp.html#courses) 或 [Python 課表](https://gary1033.github.io/codetree-park/python.html#courses)，兩門進度分開保存。
 
 [![Python 學習地圖全景，從左側的語言基礎到右側的專題實作](preview/CodeTree-Panorama.png)](https://gary1033.github.io/codetree-park/python.html#map/panorama)
 
@@ -32,9 +32,13 @@
 4. **做出專題。** 每份專題另有 3 組情境和推導。用「專題測試」一次跑原本 3 組、加測 1 組與情境 3 組。再按題意交付作品、保存失敗紀錄，逐項確認 3 個驗收條件。這三個勾選與課堂完成度分開保存。通過 7 組只表示這些輸入的結果符合預期。
 5. **在自己的環境重現。** 到[本機專案](https://gary1033.github.io/codetree-park/cpp.html#courses/native)按大區、工具或課號篩選。102 份專題各有一份對應的實作，能單獨下載。62 份附除錯挑戰，先跑原版，再按提示改動一處，找出是哪個測試擋下錯誤。其餘專案另列工具、相依套件、操作步驟和驗收結果。
 
+每份本機專案都有三題**專案讀碼練習**。先試試[第 1 題，轉帳後哪一份餘額會改變](https://gary1033.github.io/codetree-park/cpp.html#learn/C01D/native/1)。對照目前的程式片段，看完解說可切到完整檔案，核對反白的行號。進階可試[屏障怎麼重現遺失更新](https://gary1033.github.io/codetree-park/cpp.html#learn/CE30D/native/2)，或[怎麼驗證 GPU 的每塊結果](https://gary1033.github.io/codetree-park/cpp.html#learn/CE38D/native/3)。306 題也收在專案的 `README.md` 和配套的 Obsidian 筆記裡。
+
+如果剛接觸多執行緒，可以從[工作執行緒入門的語法清單](https://gary1033.github.io/codetree-park/cpp.html#terms/syntax/C15A)開始。在速查欄輸入課號與寫法，例如 `C15A thread`，即可回到該堂課的實例。
+
 例如 [GPU 運算專題](https://gary1033.github.io/codetree-park/cpp.html#learn/CE38D)在網頁先檢查切塊與合併。要量測實際核心，請依[本機 CUDA 步驟](https://gary1033.github.io/codetree-park/cpp.html#learn/CE38D/native)逐塊比對 CPU 與 GPU。圖形、音訊、網路、行動裝置與嵌入式課程也逐一標明何時需要外部工具、裝置或模擬器。
 
-[看第一堂課畫面](preview/CodeTree-Cpp-Lesson.png)　·　[看專題清單](preview/CodeTree-Cpp-Projects.png)　·　[看本機專案目錄](preview/CodeTree-Cpp-Native.png)
+[看第一堂課畫面](preview/CodeTree-Cpp-Lesson.png)　·　[看專題清單](preview/CodeTree-Cpp-Projects.png)　·　[看本機專案目錄](preview/CodeTree-Cpp-Native.png)　·　[看並行測試的讀碼練習](preview/CodeTree-Cpp-Reading.png)
 
 ### C++ 18 區課表與專題
 

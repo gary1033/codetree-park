@@ -1,4 +1,5 @@
 """Python and C++ graded worksheets. No vault reads are used for public output."""
+from cpp_workshops import guide_excerpt, guide_label, guide_language
 import coursebook as py_book
 import cpp_coursebook as cpp_book
 from coursebook import path_to
@@ -215,7 +216,13 @@ def sheet(d, u, index, land, sequence, sources):
                       '解壓縮後進入 `native/' + name + '`。', '']
             if key == lab['entry']:
                 lines += [f"{j}. {step}" for j, step in enumerate(lab['steps'], 1)]
-                lines += ['', fold('PowerShell 步驟', fence(lab['commands'], 'powershell'), 'example'),
+                lines += ['', '### 專案讀碼練習', '', '行號對應未修改的隨附檔案。先寫下預測，再展開解說。', '']
+                for j, point in enumerate(lab['guide'], 1):
+                    lines += [f"#### {j}. {point['question']}", '',
+                              web(d, guide_label(point), f'learn/{key}/native/{j}'), '',
+                              fence(guide_excerpt(lab, point), guide_language(point)), '',
+                              '**我的推測**', '', fold('對照解說', point['answer']), '']
+                lines += [fold('PowerShell 步驟', fence(lab['commands'], 'powershell'), 'example'),
                           '', '**驗收結果**　' + lab['expected'], '']
                 if 'fault' in lab:
                     fault = lab['fault']

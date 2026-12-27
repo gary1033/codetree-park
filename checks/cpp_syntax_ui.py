@@ -28,10 +28,71 @@ def groups(browser,base,items):
         p.context.close()
 
 
+def unit_index(browser,base,lessons):
+    """Visit every per-lesson syntax index, including cues specific to a solution."""
+    counts=0
+    for p,uid in groups(browser,base,lessons):
+        route(p,'terms/syntax/'+uid)
+        counts+=p.evaluate(r"""id=>{
+          const unit=DATA.coursebook[id];
+          const links=new Map();
+          for(const [list,kind] of [[unit.syntax,'code'],[unit.answerSyntax,'solution']]){
+            for(const [n,key] of list)links.set(key,[n,kind]);
+          }
+          const rows=document.querySelectorAll('[data-syntax-entry]');
+          if(rows.length!==links.size)throw Error(id+' count');
+          for(const el of rows){
+            const key=el.dataset.syntaxEntry;
+            const [n,kind]=links.get(key), anchor=el.querySelector('a'),code=el.querySelector('pre');
+            if(anchor.hash!=='#learn/'+id+'/syntax/'+key || !anchor.textContent.includes('第 '+n+' 行'))
+                throw Error(id+' '+key);
+            if(kind==='solution'?!!code:code?.textContent!==unit.code.split('\n')[n-1].trim())
+                throw Error(id+' '+key+' snippet');
+            links.delete(key)
+          }
+          if(links.size)throw Error(id+' missing entries');
+          return rows.length
+        }""",uid)
+    assert counts==6157
+    print(f'{len(lessons)} course-specific syntax lists, {counts} anchored references.',flush=True)
+
+
+def project_guides(browser,base,points):
+    """Follow the 306 worksheet links. Compare actual displayed lines in both modes."""
+    assert len(points)==306
+    for p,(uid,index) in groups(browser,base,points):
+        route(p,f'learn/{uid}/native/{index+1}')
+        p.evaluate(r"""([uid,i])=>{
+          const root=document.querySelector('.native-reading'), lab=DATA.workshops[DATA.coursebook[uid].workshop];
+          const {start,end,file,question,answer}=lab.guide[i],source=lab.files[file].split('\n');
+          if(source.at(-1)==='')source.pop();
+          const find=s=>root.querySelector(s), pre=find('pre'), buttons=root.querySelectorAll('[data-reading-pick]');
+          const check=(flag,note)=>{if(!flag)throw Error(uid+' '+i+' '+note)};
+          check(buttons.length===3 && buttons[i].getAttribute('aria-pressed')==='true','question');
+          check(find('.native-question').textContent===question && find('details p').textContent===answer,'text');
+          check(!find('details').open && root.getBoundingClientRect().top<innerHeight,'position');
+          check(find('.native-reading-place span').textContent.includes(file),'file');
+          const clip=source.slice(start-1,end).join('\n');
+          check(pre.textContent===clip,'excerpt');
+          find('summary').click();
+          check(find('details').open,'reveal');
+          find('[data-reading-context]').click();
+          const marked=[...pre.querySelectorAll('.reading-mark')];
+          check(marked.map(n=>n.textContent).join('\n')===clip && +marked[0].dataset.nativeLine===start,'mark');
+          check(pre.textContent===source.join('\n'),'full');
+          check(marked[0].getBoundingClientRect().top<pre.getBoundingClientRect().bottom,'focus');
+          check([...pre.children].every((row,j)=>+row.dataset.nativeLine===j+1),'gutter');
+          find('[data-reading-context]').click();
+          check(pre.textContent===clip&&find('details').open,'restore');
+        }""",[uid,index])
+    print('102 native labs, 306 source questions with correct line numbers, excerpts, answers and context.',flush=True)
+
+
 def all_entries(browser,base):
     p, errors = open_page(browser,base,'terms/syntax')
     links = verify_references(p)
     lessons = p.evaluate("Object.keys(DATA.coursebook)")
+    guides = p.evaluate("Object.values(DATA.workshops).flatMap(w=>w.guide.map((_,i)=>[w.entry,i]))")
     assert not errors
     p.context.close()
     for p,(key,uid,n,field) in groups(browser,base,links):
@@ -97,7 +158,9 @@ def all_entries(browser,base):
         }""",uid)
         total = [n+m for n,m in zip(total,result,strict=True)]
     print(f'{len(lessons)} lessons, {total[0]} source and {total[1]} solution annotations, '
-          f'{total[2]} edit blocks. All selections match and all reference solutions reconstructed.')
+          f'{total[2]} edit blocks. All selections match and all reference solutions reconstructed.',flush=True)
+    project_guides(browser,base,guides)
+    unit_index(browser,base,lessons)
 
 
 if __name__=='__main__':

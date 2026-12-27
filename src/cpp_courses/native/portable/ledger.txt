@@ -2,7 +2,8 @@ C01D|把單筆點數轉移擴成可對帳的交易簿
 先在紙上寫下甲有 60 點、乙有 20 點。乙至多存 70 點，依序收到轉入 51、30、20、1 的要求。第一筆超出上限，應該讓第二筆從什麼餘額開始？
 看 transfer 的兩個參數。櫃檯餘額以參考傳入，要讓下一次呼叫看見新值。每張收據裡的前後快照則按值保存。先記錄 before，只有通過所有檢查的交易才動兩邊的餘額。
 逐列讀列印的金額。若遭拒，兩端各自保持原值。成功時要同時符合兩端差額與本次申請量。只檢查兩個餘額加起來是 80，會漏掉「兩端都沒動卻印成功」。
-在 batch 末尾加一筆負數，加上預期餘額和成功欄。再把起始值換成 4 和 0，分別測試申請 5 和 4，將餘額不足與收件端已滿分開測。
+另存一份，把 batch 末尾加上 -1，並在 expected 和 success 末尾分別補 Wallet{10,70} 和 false。三個陣列的長度必須相同，少改一個會在編譯時收到提示。
+接著把 initial 改成 {4,0}，只保留 batch{5,4}、expected{Wallet{4,0},Wallet{0,4}} 和 success{false,true}。總額應為 4。第一筆只會因為來源不足遭拒，第二筆剛好轉完。
 = 依序拒絕、成功、成功、拒絕，結束為 10 與 70。四張收據的前一筆結餘必須等於下一筆起始值，最後一行印 OK 4 receipts。
 ! ["main.cpp","n <= 70 - w.b","n < 70 - w.b","第三筆要把乙從 50 補到 70。改成嚴格小於會拒絕這筆合法交易，第一份錯誤收據應該是第 3 張。"]
 --- main.cpp
@@ -26,21 +27,24 @@ Receipt transfer(Wallet& w, int n) {
 }
 
 int main() {
-    Wallet till{60,20};
+    const Wallet initial{60,20};
+    Wallet till = initial;
     const std::array batch{51,30,20,1};
-    const std::array<Wallet,4> expected{{{60,20},{30,50},{10,70},{10,70}}};
+    const std::array expected{Wallet{60,20},Wallet{30,50},Wallet{10,70},Wallet{10,70}};
     const std::array success{false,true,true,false};
+    static_assert(batch.size()==expected.size() && batch.size()==success.size(),
+                  "Each request needs a balance and a decision");
     std::array<Receipt,batch.size()> ledger{};
     for (std::size_t i=0; i<batch.size(); ++i) ledger[i]=transfer(till,batch[i]);
 
-    Wallet previous{60,20};
+    Wallet previous = initial;
     for (std::size_t i=0; i<ledger.size(); ++i) {
         auto [n,from,to,ok]=ledger[i];
         std::cout << n << " : " << from.a << ',' << from.b << " -> "
                   << to.a << ',' << to.b << (ok?" YES":" NO") << '\n';
         int moved=ok?n:0;
         if (to!=expected[i] || ok!=success[i] || from!=previous ||
-            from.a-to.a!=moved || to.b-from.b!=moved || to.a+to.b!=80) {
+            from.a-to.a!=moved || to.b-from.b!=moved || to.a+to.b!=initial.a+initial.b) {
             std::cerr << "FAIL receipt " << i+1 << '\n';
             return 1;
         }

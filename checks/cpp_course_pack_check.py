@@ -15,6 +15,7 @@ from classroom import attach_lessons
 from coursebook import path_to
 from cpp_coursebook import ARCHIVE, primary_ids
 from course_pack import course_pack
+from cpp_workshops import guide_excerpt,guide_label
 from pathways import make_data
 
 
@@ -93,6 +94,12 @@ def check_archive(source, data, wd):
         folder = root/'native'/key
         readme = (folder/'README.md').read_text('utf-8')
         assert all(s in readme for s in [w['title'], w['commands'], w['tools'], w['expected'], *w['steps']])
+        assert len(w['guide'])==readme.count('<summary>對照解說</summary>')==3
+        for point in w['guide']:
+            assert all(s in readme for s in [point['question'], point['answer'], guide_label(point), guide_excerpt(w,point)])
+            start, end = point['start'], point['end']
+            lines = (folder/point['file']).read_text('utf-8').splitlines()
+            assert guide_excerpt(w,point)=='\n'.join(lines[start-1:end])
         if 'fault' in w:
             assert all(v in readme for v in w['fault'].values()) and 'FAIL' in readme
         for file, content in w['files'].items():
