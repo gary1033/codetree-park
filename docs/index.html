@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#68c9f4">
 <title>CodeTree · 程式冒險樂園</title>
-<meta name="description" content="Python 與 C++ 各有 252 堂分級課、18 個整合專題和 84 個延伸案例。C++ 另有 84 個方向專題。選一座島，沿先修路徑學習，在瀏覽器編輯程式、跑測資和檢查結果。">
+<meta name="description" content="Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://gary1033.github.io/codetree-park/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM5IiBoZWlnaHQ9IjM5IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KPHBhdGggZmlsbD0iIzE3M2IyZCIgZD0iTTIgN2g5djJoNHYzaDNWN2gzVjRoNVYyaDh2OWgtMnY0aC01djJoLTZ2Nmg2djJoNHYzaDJ2NUg0di01aDJ2LTNoNXYtMmg1di01SDl2LTJINXYtM0gyeiIvPgo8cGF0aCBmaWxsPSIjNDliOTUwIiBkPSJNNSA5aDZ2MmgzdjJoMnYzSDl2LTJIN3YtMkg1ek0yMCAxMWgyVjdoNVY1aDV2NmgtM3YyaC01djJoLTR6Ii8+CjxwYXRoIGZpbGw9IiNhN2U2NTYiIGQ9Ik01IDloNnYySDV6TTIyIDdoNVY1aDV2MmgtNXYyaC01ek0xOCAxNmgxdjhoLTF6TTEwIDI3aDV2LTJoOHYyaDN2MkgxMHoiLz4KPHBhdGggZmlsbD0iIzQyYTQ1YiIgZD0iTTcgMjloMjJ2Mkg3eiIvPjwvc3ZnPg==">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CodeTree · 程式冒險樂園">
-<meta property="og:description" content="Python 與 C++ 各有 252 堂分級課、18 個整合專題和 84 個延伸案例。C++ 另有 84 個方向專題。選一座島，沿先修路徑學習，在瀏覽器編輯程式、跑測資和檢查結果。">
+<meta property="og:description" content="Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。">
 <meta property="og:url" content="https://gary1033.github.io/codetree-park/">
 <meta property="og:image" content="https://gary1033.github.io/codetree-park/cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島與 C++ 機械島">
+<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島與數學島">
 <meta name="twitter:card" content="summary_large_image">
 <style>*{box-sizing:border-box}
 :root{--ink:#172e28;--muted:#61736b;--main:#167450;--deep:#11573e;--soft:#e7f5ec;--line:#dde5de;--shadow:0 2px 3px #1f462306,0 5px 20px #1f462303;--bg:#f6f8f5;--sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -406,6 +406,53 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
   .guides .route a{font-size:12px;padding-inline:4px;gap:4px}
   .guides .route span{font-size:11px}
 }
+.course.math-park{--accent:#713ea1;--face:#9855ce;--shadow:#643287}
+.math-park .board-title strong{font-family:var(--park-font);font-size:1.28em;letter-spacing:.015em}
+.archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.57cqw,2.65cqh),26px);gap:.72em}
+.portrait .course .ticket.primary{font-size:clamp(14px,min(4.45vw,2.12cqh),22px);gap:.6em;padding-inline:.96em .69em}
+.portrait .course .hit{height:min(19cqh,var(--hitH))}
+#timetable p a{font-weight:750;color:var(--deep);text-decoration:underline;text-underline-offset:3px}
+.guides .math-park{--main:#7941a4;--deep:#582982;--soft:#f7efff}
+.guides .math-park .course-entry,.guides .math-park .primary{background:#6d3c97}
+.guides .math-park .course-entry:hover,.guides .math-park .primary:hover{background:#4e2872}
+@media(min-width:1120px){
+ #timetable{width:min(1270px,97%);padding-inline:19px}
+ .guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .guides article{padding:12px;display:flex;flex-direction:column}
+ .guides .route a{font-size:14px;gap:6px;padding-inline:8px}
+ .guides .route{flex:1}
+}
+@media(max-width:1119px) and (min-width:766px){
+ #timetable{width:min(680px,95%)}
+ .guides{grid-template-columns:1fr}
+ .guide-choice{display:flex;gap:4px;padding:4px;margin-bottom:9px;border-radius:11px;background:#edf2eb}
+ .guide-choice label{flex:1;font-size:15px;font-weight:700;padding:7px 5px;border-radius:9px;text-align:center;cursor:pointer}
+ .guide-choice label:has(:checked){background:var(--deep);color:white}
+ .guide-choice label:has(:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
+ .guide-choice label input{position:absolute;opacity:0;width:1px;height:1px}
+}
+@media(max-width:1119px){
+ .guide-choice:has([value="cpp"]:checked) + .guides article:not(.cpp),
+ .guide-choice:has([value="python"]:checked) + .guides article:not(.python),
+ .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park){display:none}
+}
+@media(max-width:750px) and (max-height:715px){
+ .archipelago.portrait .hero{top:61px}
+ .archipelago.portrait .hero h1{font-size:clamp(26px,5.1vh,36px)}
+ .archipelago.portrait .hero p{display:none}
+}
+@media(min-width:540px) and (max-height:510px){
+ .archipelago{min-height:320px}
+ .archipelago:not(.portrait) .hero{top:56px}
+ .archipelago:not(.portrait) .hero p{display:none}
+ .archipelago:not(.portrait) .hero h1{font-size:clamp(24px,7.6cqh,34px)}
+ .park-head{padding:8px 13px}
+ .archipelago:not(.portrait) .ticket.primary{font-size:clamp(13px,2cqw,16px);padding-inline:.86em .62em;gap:.5em}
+}
+@media(min-width:540px) and (max-width:620px) and (max-height:510px){
+ .archipelago:not(.portrait) .ticket .go{display:none}
+ .archipelago:not(.portrait) .ticket.primary{padding-inline:.9em}
+}
 #notebooks{width:min(500px,94vw);max-height:90svh;overscroll-behavior:contain;background:white;color:var(--ink);text-align:left;line-height:1.6;overflow-wrap:anywhere}
 #notebooks h2{font-size:21px}
 #notebooks .row{gap:10px}
@@ -455,14 +502,19 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <span class="hit"></span>
 <span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">18 大區 · 252 堂 · 102 專題</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
 </a></article>
+<article class="course math-park"><a class="primary ticket" href="math.html" aria-label="進入數學島學習地圖">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>數學島</strong>星象館</span><span class="board-sub">16 大區 · 144 堂 · 64 專題</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
 <div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-<p>兩門各有 18 大區。選一個專題，依目標和先修排週計畫。原有兩門主線按每週共 10 小時，約 24 週走完。</p>
-<div class="guide-choice" role="group" aria-label="選課語言">
+<p>Python、C++ 各有 18 大區，數學島有 16 大區。選一個目標，接著到<a href="math.html#plan">跨島計畫</a>安排每週共用的 10 小時。</p>
+<div class="guide-choice" role="group" aria-label="選擇島嶼">
 <label><input type="radio" name="quick-lang" value="python" checked>Python</label>
 <label><input type="radio" name="quick-lang" value="cpp">C++</label>
+<label><input type="radio" name="quick-lang" value="math">數學</label>
 </div>
 <div class="guides"><article class="python"><div class="guide-line"><h3>Python</h3>
     <a href="python.html#map/panorama" aria-label="瀏覽 Python 全景">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
@@ -474,11 +526,17 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
     <a class="course-entry" href="cpp.html#courses">C++ 分級課表　252 堂 ＋ 102 專題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><div class="route" role="group" aria-label="C++ 大區"><a href="cpp.html#map/region-basics"><span>01</span>語言基礎<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-tools"><span>02</span>建置與工程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-algorithms"><span>03</span>STL 解題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-modern"><span>04</span>現代 C++<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-objects"><span>05</span>物件與資源<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-quality"><span>06</span>測試與交付<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-contest"><span>07</span>演算法競賽<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-threads"><span>08</span>多執行緒<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-systems"><span>09</span>作業系統<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-parallel"><span>10</span>並行與同步<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-network"><span>11</span>網路與儲存<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-performance"><span>12</span>數值與效能<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-compiler"><span>13</span>編譯器工具<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-compute"><span>14</span>高效能運算<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-graphics"><span>15</span>圖學與遊戲<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-apps"><span>16</span>跨平台開發<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-devices"><span>17</span>嵌入式控制<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpp.html#map/region-project"><span>18</span>專題實作<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
     <a class="express" href="cpp.html#atlas" aria-label="C++ 探索分支">探索 60 個選修方向<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="cpp.html" aria-label="C++ 學習地圖">學習地圖</a>
-    <a class="button light" aria-label="C++ 起點測驗" href="cpp.html#quiz">起點測驗</a></div></article></div>
+    <a class="button light" aria-label="C++ 起點測驗" href="cpp.html#quiz">起點測驗</a></div></article><article class="math-park"><div class="guide-line"><h3>數學島</h3>
+    <a href="math.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="數學大區"><a href="math.html#area/01"><span>01</span>邏輯與證明<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/02"><span>02</span>組合與計數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/03"><span>03</span>圖論與偏序<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/04"><span>04</span>離散最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/05"><span>05</span>數與代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/06"><span>06</span>機率模型<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/07"><span>07</span>統計推論<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/08"><span>08</span>實驗設計<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/09"><span>09</span>函數與極限<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/10"><span>10</span>微積分<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/11"><span>11</span>數值方法<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/12"><span>12</span>連續最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/13"><span>13</span>幾何與三角<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/14"><span>14</span>線性代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/15"><span>15</span>微分方程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/16"><span>16</span>訊號與控制<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="math.html#plan">排三島共用的週計畫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
+    <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article></div>
 <p>進度分開儲存在瀏覽器，可從「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
-<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a> 的課程。</noscript>
+<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a> 的課程。</noscript>
 <script>
 'use strict';
 // CodeTree Park · original, procedurally drawn pixel scenery.
@@ -1213,8 +1271,91 @@ const ParkArt=(()=>{
     }
   }
 
-  function island(blue,id=-1,discovery=false,landmark=null){
-    const big=id===-1,pal=palette[+blue],seed=365+id*537+Number(blue)*187;
+  // The star dome, a brass orrery, and a chalkboard identify the math island.
+  function observatory(a,x,y,pal){
+    const {rect,box,oval,bar,poly,ring,ball,line}=a;
+    const plum='#503779',iris='#845ec3',pink='#cfa1ff',mint='#5ff5eb';
+    oval(x,y+6,67,13,pal.grass[0]);
+    for(let side of [-1,1]){
+      const l=x+side*43;
+      box(l-12,y-37,25,40,'#eab281');
+      box(l-14,y-43,29,9,plum);rect(l-12,y-42,25,2,pink);
+      poly([l-15,y-43,l,y-68,l+15,y-43],iris,ink);
+      poly([l,y-66,l+13,y-44,l,y-44],plum);
+      bar(l-10,y-47,l-3,y-60,pink,2);
+      windowAt(a,l-3,y-28,7,13);
+      rect(l-9,y-6,19,6,plum);
+      star(a,l,y-68,3,yellow);
+    }
+    box(x-41,y-55,83,57,'#f6c784');
+    rect(x-37,y-53,67,51,'#ffecbf');rect(x+28,y-54,8,52,'#d88c72');
+    for(let j=-2;j<=2;j++){
+      const u=x+j*15;
+      box(u-6,y-35,13,33,plum);
+      rect(u-5,y-34,10,26,'#305c8d');
+      rect(u-4,y-32,7,16,mint);rect(u-1,y-32,1,16,plum);
+      rect(u-4,y-24,8,2,plum);
+      box(u-9,y-38,5,37,'#ffdd9c');
+      rect(u-8,y-36,1,33,white);
+    }
+    box(x+36,y-38,5,37,'#df9878');
+    box(x-46,y-51,93,12,plum);rect(x-44,y-49,89,3,iris);rect(x-42,y-45,85,2,yellow);
+    // Set the equator of the shaded dome on the cornice.
+    for(let row=0;row<=42;row++){
+      const r=round(sqrt(43*43-row*row));
+      rect(x-r,y-52-row,r*2+1,1,ink);
+      rect(x-r+2,y-52-row,2*r-3,1,plum);
+      rect(x-r+2,y-52-row,round(r*1.5)-2,1,iris);
+      rect(x-r+3,y-52-row,round(r*.49),1,'#ae86e0');
+      for(let j of [-.66,0,.66])rect(x+round(r*j),y-52-row,2,1,'#674797')
+    }
+    box(x-46,y-57,93,8,plum);rect(x-45,y-56,91,2,yellow);
+    line([x-22,y-74,x-4,y-83,x+11,y-67,x+28,y-72],ivory);
+    for(let [dx,dy] of [[-22,-74],[-4,-83],[11,-67],[28,-72]])star(a,x+dx,y+dy,2,white);
+    box(x-7,y-100,15,8,plum);rect(x-5,y-99,11,2,yellow);
+    flag(a,x,y-119,'#ad6bd3',15);
+    for(let j=0;j<=3;j++)box(x-21-j*3,y+j*3,43+j*6,4,j%2?ivory:'#d4a9bf');
+    ball(x,y-18,15,18,plum);
+    rect(x-14,y-17,29,18,plum);rect(x-10,y-15,20,16,'#2e3159');
+    rect(x-7,y-29,15,3,yellow);
+    for(let d of [-4,4])rect(x+d-1,y-28,3,11,yellow);
+    // A tilted orbit animated over the eastern terrace.
+    const dx=x+83,dy=y-43;
+    poly([dx-19,dy+53,dx-5,dy+14,dx+6,dy+14,dx+19,dy+53],iris,ink);
+    box(dx-21,dy+47,43,7,plum);rect(dx-19,dy+48,39,2,yellow);
+    ring(dx,dy,33,33,ink,5);ring(dx,dy,33,33,gold,3);ring(dx,dy,33,33,yellow);
+    const orbit=t=>[dx+42*cos(t)-5*sin(t),dy+14*cos(t)+14*sin(t)];
+    line(Array.from({length:65},(_,j)=>orbit(j*tau/64)).flat(),ink,4);
+    line(Array.from({length:65},(_,j)=>orbit(j*tau/64)).flat(),yellow,2);
+    ball(dx,dy,17,17,'#644393');oval(dx-3,dy-3,13,13,'#a07ae4');
+    star(a,dx-4,dy-5,6,white);
+    a.motion(t=>{
+      const [p,q]=orbit(t*.93);
+      ball(p,q,6,6,coral);a.rect(p-2,q-3,3,2,ivory);
+      const [u,v]=orbit(t*.93+pi);
+      ball(u,v,5,5,mint)
+    });
+    // A pair of graduated set squares on the west lawn.
+    const u=x-89,v=y-8;
+    for(const [dy,dx,f] of [[-12,6,coral],[2,-5,yellow]]){
+      const l=u+dx,t=v+dy;
+      poly([l-25,t,l-25,t-61,l+17,t],f,ink);
+      poly([l-15,t-11,l-15,t-33,l-1,t-11],pal.grass[1],ink);
+      for(let i=0;i<10;i++)rect(l-24,t-5-i*5,i%2?3:5,1,root);
+      bar(l-23,t-54,l-23,t-4,ivory);
+    }
+    box(u-14,v-20,39,30,root);box(u-12,v-18,35,26,'#155659');
+    bar(u-8,v-5,u+1,v-5,white,2);bar(u-4,v-10,u-4,v,white,2);
+    rect(u+6,v-8,12,2,yellow);rect(u+6,v-3,12,2,yellow)
+  }
+  function island(blue,id=-1,discovery=false,landmark=null,math=false){
+    const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
+    const pal=math?{...palette[1],
+      leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
+      pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
+      grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
+      rock:['#363058','#573769','#794c88','#ad6eab','#d894b9','#f4c1ca']
+    }:palette[+blue];
     const sz=big?[340,264,170,165,151,56,26]:[198,227,99,154,87,34,19];
     const [w,h,x,y,rx,ry,cliff]=sz;
     const pic=picture(w,h,seed,a=>{
@@ -1228,7 +1369,13 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(!blue){
+        if(math){
+          observatory(a,x-3,y,pal);
+          T(-130,7,36);O(-123,13,31,true);H(-60,17,.8,false);
+          T(120,4,41);T(131,10,26);O(104,23,32,true);H(59,19,.76,true);
+          brook(a,x,y,-44,8,outline,pal);R(-55,32,6);
+          person(a,x-5,y+22,red);person(a,x+8,y+26,'#754acc')
+        }else if(!blue){
           treeHouse(a,x+17,y-25,pal,true);
           wheel(a,x-74,y,49);
           windmill(a,x+89,y+1,pal);
@@ -1499,21 +1646,22 @@ const ParkArt=(()=>{
   }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
   function landing(w,h,tall){
-    const isles=[island(false),island(true)],sea=round(h*(tall?.294:.42));
-    const scale=tall?min(w/373,h/775):min(w/700,h/390);
-    const spots=tall?[[.439,.398],[.561,.777]]:[[.247,.577],[.753,.577]];
+    const isles=[island(false),island(true),island(false,-1,false,null,true)],sea=round(h*(tall?.27:.415));
+    const scale=tall?min(w/397,h/1090):min(w/1050,h/445);
+    const spots=tall?[[.396,.343],[.604,.591],[.396,.839]]:[[.17,.573],[.5,.625],[.83,.573]];
     const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B]=bases;
+      const [A,B,C]=bases;
       if(!tall){
-        outcrop(a,w*.508,sea+23,13,true);
+        outcrop(a,w*.336,sea+14,13,true);
+        outcrop(a,w*.662,sea+11,9,false);
         outcrop(a,8,sea+16,24,false);
         outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round(B.x-110*scale),y=round(A.y+12*scale);
+        let x=round(A.x+110*scale),u=round(C.x-110*scale),y=round(A.y+12*scale);
         bridge(a,x,y,u);
         a.motion(t=>{
           const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
@@ -1528,7 +1676,7 @@ const ParkArt=(()=>{
         a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
       }
       a.motion(t=>{
-        for(let j=0;j<2;j++){
+        for(let j of [0,2,1]){
           const u=bases[j],item=isles[j];
           a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
         }
@@ -1544,7 +1692,7 @@ const ParkArt=(()=>{
         const wave=sin(t*1.5)*1.4;
         const s=((t*.023+.46)%1)*(w+130)-65;
         if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,.143*w+sin(t*.13)*.042*w,h*.734+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.511+sin(t*.09)*w*.042,h*.767+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall)boat(a,w*.669+sin(t*.09)*w*.022,h*.824+cos(t*.15)*6+wave,cos(t*.09)<0,t)
       })
     });
     return {art,bases,scale}
@@ -1929,9 +2077,9 @@ const Park=(()=>{
     const buttons=el.querySelectorAll('.course');
     let scene;
     function resize(width,height){
-      const tall=width/height<1.05;
+      const tall=width/height<1.06 || (width<730 && (width<540 || height>510));
       el.classList.toggle('portrait',tall);
-      const pixel=tall?Math.min(width/352,height/674):Math.min(width/690,height/398);
+      const pixel=tall?Math.min(width/360,height/925):Math.min(width/1000,height/510);
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
       ctx.imageSmoothingEnabled=false;
       scene=ParkArt.landing(w,h,tall);
@@ -1948,7 +2096,7 @@ const Park=(()=>{
     function draw(t){if(scene)scene.art.draw(ctx,t)}
     return {draw,resize}
   }
-  return {attach,stop,repaint,request,landing,get paused(){return paused},get time(){return time}}
+  return {attach,stop,repaint,request,landing,motionButton,get paused(){return paused},get time(){return time}}
 })();
 
 const modal=document.querySelector('#timetable');
@@ -1959,6 +2107,17 @@ modal.addEventListener('click',e=>{if(e.target===modal){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
 }});
 function refreshSigns(){
+  const sign=document.querySelector('.course.math-park .board-sub');
+  sign.textContent='16 大區 · 144 堂 · 64 專題';
+  try{
+    const s=JSON.parse(localStorage.getItem('codetree.math.v1'));
+    if(s?.v===1&&s.badges&&Object.keys(s.badges).length){
+      const n=Object.entries(s.badges).filter(([k,v])=>(v&7)===7&&(v&24)&&
+        (!(k.startsWith('MR')||k.endsWith('D'))||s.projects?.[k]===7)).length;
+      sign.textContent=(n===208?'全島完成　★　':'學習進度　')+n+' / 208'
+    }
+  }catch{}
+
   for(let id of ['python','cpp']){
     const label=document.querySelector('.course.'+id+' .board-sub');
     label.textContent=id==='python'?'18 大區 · 252 堂 · 18 專題':'18 大區 · 252 堂 · 102 專題';
@@ -2004,7 +2163,7 @@ try{
   <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
   <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
   <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 887 份筆記與 8 張 Canvas</a>
+  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 1112 份筆記與 9 張 Canvas</a>
   <details>
     <summary>連到自己的筆記庫</summary>
     <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>

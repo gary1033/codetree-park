@@ -1,0 +1,53 @@
+01|清華大學 · 離散數學|https://ocw.nthu.edu.tw/courses/288|中文影音。從命題、邏輯推理開始，替測試條件找反例。
+01|Hammack · Book of Proof|https://richardhammack.github.io/BookOfProof/|英文開放教材。先練直接證明，再用同一命題嘗試逆否證明與反證法。
+01|MIT 6.042J · Mathematics for Computer Science|https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/pages/readings/|英文閱讀。對照歸納法、狀態機與不變量，替二分搜尋寫出完整證明。
+02|清華大學 · 離散數學|https://ocw.nthu.edu.tw/courses/288|中文影音。練習相同物件、可區分物件與是否計順序的差別。
+02|MIT 6.042J · Mathematics for Computer Science|https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/|英文課程。用計數原理重算交錯歷史，再對照遞迴與生成函數。
+02|Hammack · Book of Proof|https://richardhammack.github.io/BookOfProof/|英文教材。從 Counting 章挑一題，用分類計數和補集各算一次。
+03|清華大學 · 離散數學|https://ocw.nthu.edu.tw/courses/288|中文影音。從二元關係、偏序與圖形結構，補強依賴圖的表示。
+03|MIT 6.006 · Introduction to Algorithms|https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/|英文講義。追蹤 BFS、DFS 和有向圖，對照佇列及走訪顏色的用途。
+03|MIT 6.042J · Mathematics for Computer Science|https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/pages/readings/|英文閱讀。把程式事件寫為先後關係，辨認哪兩個事件沒有被排序。
+04|MIT 6.006 · Introduction to Algorithms|https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/|英文影音與講義。對照 Dijkstra、Bellman–Ford 及動態規劃的適用假設。
+04|MIT 6.046J · Design and Analysis of Algorithms|https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2015/|英文進階課程。從最大流、最小割延伸到增廣路徑與配對。
+04|MIT 6.006 · Lecture Notes|https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/|英文閱讀。用講義裡的狀態定義檢查背包每一列能讀取的資料。
+05|OpenStax · Algebra and Trigonometry 2e|https://openstax.org/details/books/algebra-and-trigonometry-2e|英文開放教科書。複習分式、聯立方程、多項式與函數合成。
+05|清華大學 · 線性代數|https://ocw.nthu.edu.tw/courses/89|中文影音。用消去法辨識無解、唯一解與自由變數。
+05|Desmos · 繪圖計算機|https://www.desmos.com/calculator?lang=zh-TW|互動工具。把兩條一次方程畫到同一張圖，改係數觀察交點。
+06|清華大學 · 機率論|https://ocw.nthu.edu.tw/courses/68|中文影音。複習樣本空間、條件機率、獨立性與隨機變數。
+06|Seeing Theory · Basic Probability|https://seeing-theory.brown.edu/basic-probability/index.html|互動教材。重複投擲，分辨短期頻率和理論機率。
+06|MIT 18.05 · Probability and Statistics|https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/|英文課程與習題。用貝氏方法從先驗機率更新到觀測後的判斷。
+07|MIT 18.650 · Statistics for Applications|https://ocw.mit.edu/courses/18-650-statistics-for-applications-fall-2016/|英文影音。深入估計量、抽樣分布與信賴區間的假設。
+07|NIST · Confidence Limits for the Mean|https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm|英文技術手冊。檢查樣本標準差、自由度和平均值區間的計算方式。
+07|NIST · Student’s t 臨界值|https://www.itl.nist.gov/div898/handbook/eda/section3/eda3672.htm|統計表。依樣本數決定自由度，用雙尾 95% 對應的欄位核對 M20C。
+07|Seeing Theory · Frequentist Inference|https://seeing-theory.brown.edu/frequentist-inference/index.html|互動教材。重複抽樣，對照 M20D 的區間涵蓋與自助法。
+08|NIST · Randomized Block Designs|https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm|英文技術手冊。選擇區集以控制機器差異，記錄區集內如何隨機分派。
+08|NIST · Sample Sizes Required|https://www.itl.nist.gov/div898/handbook/prc/section2/prc222.htm|英文技術手冊。對照顯著水準、想辨識的差異與檢定力如何影響樣本數。
+08|MIT 18.650 · Statistics for Applications|https://ocw.mit.edu/courses/18-650-statistics-for-applications-fall-2016/|英文影音。複習假設檢定，將統計顯著性與實務效果門檻分開報告。
+09|OpenStax · Precalculus 2e|https://openstax.org/details/books/precalculus-2e|英文開放教材。由圖形、合成與反函數，補到指數、對數和級數。
+09|清華大學 · 微積分一|https://ocw.nthu.edu.tw/courses/7|中文影音。確認極限和連續的定義，對照可去不連續的例子。
+09|Desmos · 繪圖計算機|https://www.desmos.com/calculator?lang=zh-TW|互動工具。自行畫出原函數與限制後的反函數，檢查是否沿 y=x 對稱。
+10|清華大學 · 微積分一|https://ocw.nthu.edu.tw/courses/7|中文影音。從割線逼近切線，連接導數、面積和微積分基本定理。
+10|MIT 18.01SC · Single Variable Calculus|https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/|英文影音與習題。用乘積法則、鏈鎖律與代換積分做雙向核對。
+10|MIT 18.02SC · Multivariable Calculus|https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/|英文進階課程。練偏導、梯度與多條路徑的鏈鎖律。
+10|3Blue1Brown · Backpropagation calculus|https://www.3blue1brown.com/lessons/backpropagation-calculus|圖解與影音。先畫出依賴邊，再比對反向累加的項目。
+11|FNC · Problems and conditioning|https://fncbook.com/conditioning/|英文開放教材。分清問題對輸入有多敏感，以及計算過程引入的誤差。
+11|FNC · Convergence of finite differences|https://fncbook.com/fd-converge/|英文推導與實驗。比較步長、截斷誤差與相消後的捨入影響。
+11|Goldberg · Floating-Point Arithmetic|https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html|英文專文。用有效位、捨入與消去現象理解加一卻沒有變化。
+11|MIT 18.330 · Introduction to Numerical Analysis|https://ocw.mit.edu/courses/18-330-introduction-to-numerical-analysis-spring-2012/|英文課程。從數值分析方法與作業延伸根的求解與近似。
+12|3Blue1Brown · Gradient descent|https://www.3blue1brown.com/lessons/gradient-descent|圖解與影音。觀察參數、代價函數和梯度方向，再回來測不同的學習率。
+12|Stanford EE364A · Convex Optimization I|https://see.stanford.edu/Course/EE364A|英文影音。由凸集合及函數開始，接到等式和不等式限制。
+12|Boyd 與 Vandenberghe · Convex Optimization|https://web.stanford.edu/~boyd/cvxbook/|英文開放教材。延伸最適條件、對偶觀念和回溯線搜尋。
+13|OpenStax · Algebra and Trigonometry 2e|https://openstax.org/details/books/algebra-and-trigonometry-2e|英文教科書。由單位圓與弧度讀到角度和公式及圓方程。
+13|GeoGebra · Geometry|https://www.geogebra.org/geometry|互動作圖。畫圓與直線，拖曳切點，再判斷從光源出發是否能碰到。
+13|MIT 18.02SC · Multivariable Calculus|https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/|英文影音。複習向量幾何和行列式，核對帶符號面積。
+14|清華大學 · 線性代數|https://ocw.nthu.edu.tw/courses/89|中文影音。完整補上矩陣運算、線性獨立、正交與特徵值。
+14|3Blue1Brown · Dot products and duality|https://www.3blue1brown.com/lessons/dot-products|圖解與影音。把內積看成有向投影，試著旋轉箭頭預測正負。
+14|MIT 18.06SC · Linear Algebra|https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/|英文影音與解題。沿最小平方、正交基底與奇異值分解補強 PCA。
+15|MIT 18.03SC · Differential Equations|https://ocw.mit.edu/courses/18-03sc-differential-equations-fall-2011/|英文影音與習題。從一階方程到二階振子、阻尼和線性系統。
+15|FNC · Euler’s Method|https://fncbook.com/euler/|英文開放教材。跟著初值問題逐步建表，分清局部與整段誤差。
+15|FNC · Absolute Stability|https://fncbook.com/absstab-diffusion/|英文推導。比較熱方程格距與時間步長的穩定限制。
+15|3Blue1Brown · Solving the heat equation|https://www.3blue1brown.com/lessons/heat-equation|圖解與影音。從擴散形狀延伸到以正弦和餘弦分解初始分布。
+16|清華大學 · 數位聲訊分析與合成|https://ocw.nthu.edu.tw/courses/130|中文影音。延伸取樣、頻譜與濾波的實際用途。
+16|3Blue1Brown · Fourier Transform|https://www.3blue1brown.com/lessons/fourier-transforms|圖解與影音。先觀察旋轉平均如何辨別頻率，再對照離散投影的公式。
+16|MIT RES.6-007 · Signals and Systems|https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/|英文影音與習題。補強卷積、線性系統與頻率響應。
+16|MIT 6.302 · Feedback Systems|https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/|英文進階課程。把游標實驗延伸到回授迴路與穩定分析。

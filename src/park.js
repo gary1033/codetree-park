@@ -78,9 +78,9 @@ const Park=(()=>{
     const buttons=el.querySelectorAll('.course');
     let scene;
     function resize(width,height){
-      const tall=width/height<1.05;
+      const tall=width/height<1.06 || (width<730 && (width<540 || height>510));
       el.classList.toggle('portrait',tall);
-      const pixel=tall?Math.min(width/352,height/674):Math.min(width/690,height/398);
+      const pixel=tall?Math.min(width/360,height/925):Math.min(width/1000,height/510);
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
       ctx.imageSmoothingEnabled=false;
       scene=ParkArt.landing(w,h,tall);
@@ -97,5 +97,5 @@ const Park=(()=>{
     function draw(t){if(scene)scene.art.draw(ctx,t)}
     return {draw,resize}
   }
-  return {attach,stop,repaint,request,landing,get paused(){return paused},get time(){return time}}
+  return {attach,stop,repaint,request,landing,motionButton,get paused(){return paused},get time(){return time}}
 })();

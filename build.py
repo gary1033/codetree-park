@@ -46,9 +46,27 @@ def card(data):
     <div class="launch"><a class="button primary" href="{url}" aria-label="{lang} 學習地圖">學習地圖</a>
     <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
 
+def math_card(model):
+    arrow='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
+    links=''.join(f'<a href="math.html#area/{z["id"]}"><span>{z["id"]}</span>{z["name"]}{arrow}</a>'
+                  for z in model['regions'])
+    return f"""<article class="math-park"><div class="guide-line"><h3>數學島</h3>
+    <a href="math.html#map">看全景 {arrow}</a></div>
+    <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題{arrow}</a>
+    <div class="route" role="group" aria-label="數學大區">{links}</div>
+    <a class="express" href="math.html#plan">排三島共用的週計畫{arrow}</a>
+    <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
+    <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article>"""
+
 def build():
     tracks={t:attach_lessons(make_data(t)) for t in LANGUAGES}
-    output={}
+    from maths import page as math_page
+    from maths.links import integration
+    from maths.package import practice
+    math_model=integration(tracks)
+    exercises=practice(math_model)
+    math_model['pack']='' if PUBLIC else base64.b64encode(exercises).decode('ascii')
+    output={'practice/CodeTree-math.zip':exercises}
     page=load('page.html')
     common=dict(CSS=load('site.css'),PARKCSS=load('park.css'),ART=load('park-art.js'),PARK=load('park.js'))
     for track,data in tracks.items():
@@ -73,7 +91,7 @@ def build():
         data['runtime']=runtime(track)
         payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
-                    EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('app.js'),DATA=payload,
+                    EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('icons.js')+load('app.js'),DATA=payload,
                     EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
                     TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('region-art.js')+'\n'+load('regions.js')+'\n'+load('replay.js')+'\n'+(load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js')+'\n'+(load('cpp-syntax.js')+'\n' if track=='cpp' else '')+load('course-plan.js')+'\n'+load('coursebook.js'),
@@ -85,19 +103,22 @@ def build():
               len(data.get('coursebook', {})), 'graded units,',len(data['res']),'resources')
     logo=page[page.index('<a class="logo"'):page.index('<nav id="nav"')]
     arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg>'
+    output['math.html']=math_page(math_model,{k:v['runtime'] for k,v in tracks.items()},load,render,logo)
+    print('math',len(math_model['regions']),'areas,',len(math_model['units']),'units,',
+          sum(len(u['math']) for u in math_model['courses'].values()),'cross-island links')
     landing=render(load('portal.html'),**common,HOME=load('home.css'),
-                   LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,CARDS=''.join(map(card,tracks.values())))
+                   LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,ARROWMATH=arrow,CARDS=''.join(map(card,tracks.values()))+math_card(math_model))
     output['index.html']=landing.replace('@@OBS@@',uri(PORTAL)).encode()
     if PUBLIC:
         from public_site import make_public
-        make_public(tracks,output,load,logo)
+        make_public(tracks,output,load,logo,math_model)
         output['engine/session.html']=load('runtime/session.html').encode()
         output['threads.js']=load('runtime/threads.js').encode()
-    # The three HTML files contain their own art, controls, data and exercises.
+    # The four HTML files contain their own art, controls, data and exercises.
     # Keep the navigation relative for moving the whole park to another device.
     portable=io.BytesIO()
     with zipfile.ZipFile(portable,'w') as z:
-        for name in ('index.html','python.html','cpp.html'):
+        for name in ('index.html','python.html','cpp.html','math.html'):
             info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
             content=output[name]
             if PUBLIC and name in ('python.html','cpp.html'):
@@ -105,6 +126,9 @@ def build():
                 assert content.count(marker)==1, name
                 book=output[f'practice/CodeTree-{Path(name).stem}-coursebook.zip']
                 content=content.replace(marker,b'"coursePack":"'+base64.b64encode(book)+b'"',1)
+            if PUBLIC and name=='math.html':
+                assert content.count(b'"pack":""')==1
+                content=content.replace(b'"pack":""',b'"pack":"'+base64.b64encode(exercises)+b'"',1)
             z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
     output['CodeTree-Park.zip']=portable.getvalue()
     target=ROOT/'docs' if PUBLIC else ROOT
@@ -126,11 +150,15 @@ if __name__=='__main__':
     modes.add_argument('--add-regions',action='store_true',help='Add regional canvases and indexes to a course with station maps.')
     modes.add_argument('--add-courses',action='store_true',help='Add missing Python course notes without changing any existing notes.')
     modes.add_argument('--add-cpp-courses',action='store_true',help='Add missing C++ course notes without changing existing notes.')
+    modes.add_argument('--add-math',action='store_true',help='Add only missing math notes and the math map to an existing course.')
     args=parser.parse_args()
     tracks=build()
     if args.add_courses or args.add_cpp_courses:
         from course_notes import install_courses
         install_courses(tracks, 'cpp' if args.add_cpp_courses else 'python')
+    if args.add_math:
+        from maths.worksheets import install_math
+        install_math(tracks)
     if args.notes:
         from notes import publish
         publish(tracks)

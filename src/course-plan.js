@@ -83,6 +83,7 @@ const CoursePlan=(()=>{
       <p class="unit-plan-help">入門 30 分、實作 45 分、進階 75 分、${bluePark?'方向專題 90 分、':''}整合專題 150 分。這是讀課與改寫的建議時段，延伸作品和額外除錯另計。這裡的每週安排只用於 ${DATA.lang} 分級課，不會改動原主線設定。</p>
       <div class="unit-plan-nav">${land&&goal!==land.key?`<a href="#path/${land.key}">排本區全部課程</a>`:''}
         ${land&&goal!==project?`<a href="#path/${project}">只排「${esc(bluePark?U[project].title:U[project].topic)}」和先修課</a>`:''}
+        <a href="math.html#plan/${isUnit?goal:DATA.track+'-'+(land?.key||'all')}">${ic('calendar',16)}加入跨島計畫</a>
         <a href="#courses">換個方向</a></div>
       <div id="unit-agenda"></div>
     </section>`

@@ -18,8 +18,8 @@ from site_config import SITE,COURSE
 prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
-expected={'index.html','python.html','cpp.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
-expected.update(('practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip','practice/CodeTree-cpp-coursebook.zip'))
+expected={'index.html','python.html','cpp.html','math.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
+expected.update(('practice/CodeTree-math.zip','practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip','practice/CodeTree-cpp-coursebook.zip'))
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
 expected.update({'threads.js','engine/session.html','engine/NOTICES.txt','engine/editor-LICENSE.txt'})
@@ -50,8 +50,11 @@ def audit(name,data):
         assert not re.search(r'([a-zA-Z]:[\\/]Users[\\/]|file:///|/home/[^ ]+/|\.local\.json|## 相關筆記|BEGIN [A-Z ]*PRIVATE KEY)',txt),name
 for k,b in resources.items():audit(k,b)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
-    assert set(z.namelist())=={'index.html','python.html','cpp.html'}
+    assert set(z.namelist())=={'index.html','python.html','cpp.html','math.html'}
     assert z.read('index.html')==resources['index.html']
+    mathpack=base64.b64encode(resources['practice/CodeTree-math.zip'])
+    assert resources['math.html'].count(b'"pack":""')==1 and mathpack not in resources['math.html']
+    assert z.read('math.html')==resources['math.html'].replace(b'"pack":""',b'"pack":"'+mathpack+b'"',1)
     for track in ('cpp','python'):
         page=track+'.html'
         marker=b'"coursePack":""'
@@ -60,7 +63,10 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
         assert z.read(page)==resources[page].replace(marker,b'"coursePack":"'+embedded+b'"',1)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
-    assert sum(k.endswith('.md') for k in worksheets)==887
+    assert sum(k.endswith('.md') for k in worksheets)==1112
+    mathematics=[k for k in worksheets if '/數學島/' in k]
+    assert len(mathematics)==226
+    assert sum(b'math.html#learn/M' in z.read(k) for k in mathematics)==208
     for lang, count in (('Python',270),('C++',354)):
         graded=[k for k in worksheets if f'/{lang}/09 分級課程/' in k]
         assert len(graded)==count+19+(lang=='C++')
@@ -80,7 +86,7 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
             assert sum('PowerShell 步驟' in z.read(k).decode('utf-8') for k in graded)==102
             assert sum('### 除錯挑戰' in z.read(k).decode('utf-8') for k in graded)==62
             assert sum('### 專題測試' in z.read(k).decode('utf-8') for k in graded)==102
-    assert sum(k.endswith('.canvas') for k in worksheets)==8
+    assert sum(k.endswith('.canvas') for k in worksheets)==9
     assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
@@ -137,9 +143,14 @@ def check_portable(browser):
                 p.locator('button[data-get-coursebook]').click()
             assert receipt.value.suggested_filename==book
             assert receipt.value.path().read_bytes()==resources['practice/'+book]
+        p.goto((Path(folder)/'math.html').as_uri()+'#progress')
+        with p.expect_download() as receipt:
+            p.locator('#practice-pack').click()
+        assert receipt.value.suggested_filename=='CodeTree-math.zip'
+        assert receipt.value.path().read_bytes()==resources['practice/CodeTree-math.zip']
         assert not errors,errors
         ctx.close()
-    print('OK: both course downloads from the published offline ZIP without network access.')
+    print('OK: all three course downloads from the published offline ZIP without network access.')
 
 def test(base):
     browser=pw.chromium.launch(headless=True)
@@ -171,7 +182,7 @@ def test(base):
     p.goto(base)
     assert p.title()=='CodeTree · 程式冒險樂園'
     click('.notebook')
-    assert '887 份筆記與 8 張 Canvas' in L('[data-archive="CodeTree-Obsidian.zip"]').inner_text()
+    assert '1112 份筆記與 9 張 Canvas' in L('[data-archive="CodeTree-Obsidian.zip"]').inner_text()
     for name in ['CodeTree-Park.zip','CodeTree-Obsidian.zip']:
         assert download('[data-archive="'+name+'"]')==resources[name]
     q=note_link()
@@ -185,6 +196,15 @@ def test(base):
     assert note_link()['file'][0].startswith('編程課/筆記/')
     p.keyboard.press('Escape')
     assert not L('#notebooks').is_visible()
+    click('.course.math-park .ticket')
+    click('[data-num="13"]')
+    click('#ct-links a')
+    click('.trailhead a[href^="obsidian:"]')
+    q=note_link()
+    assert q['vault']==['Workshop'] and q['file'][0].endswith('/數學島/14 線性代數/00 線性代數'),q
+    click('#book-close')
+    p.goto(base+'math.html#progress')
+    assert download('#practice-pack')==resources['practice/CodeTree-math.zip']
     for lang in ('python','cpp'):
         p.set_viewport_size(dict(width=1280,height=820))
         local=ROOT/(lang+'.html')

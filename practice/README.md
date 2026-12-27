@@ -2,6 +2,23 @@
 
 選擇一個練習包，下載後解壓即可在各自的目錄學習。
 
+## 數學島雙語實作
+
+[下載數學島練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)　·　[線上教學](https://gary1033.github.io/codetree-park/math.html#catalog)　·　[64 個實作專題](https://gary1033.github.io/codetree-park/math.html#projects)
+
+解壓後進入 `CodeTree-math`。每個課號的資料夾都含 `README.md`、`cases.tsv`、兩種語言的起始程式與參考解。先從 [M40B](https://gary1033.github.io/codetree-park/math.html#learn/M40B/lab) 了解內積，修改 `M40B/starter.py` 或 `M40B/starter.cpp`。在含有 `check.py` 的目錄開啟 PowerShell。
+
+```powershell
+python check.py M40B python
+python check.py M40B cpp
+python check.py MR16 python --reference
+python check.py MR16 cpp --compiler cl --reference
+```
+
+檢查工具需要 Python 3.10 以上。C++ 題預設使用支援 C++20 的 g++。最後一行適用於 Visual Studio 的 x64 開發人員 PowerShell。`--reference` 選用隨附的參考解，省略時檢查自己修改的 `starter`。工具會在電腦上執行程式，只執行自己信任的檔案。
+
+每題由一行整數輸入計算一個數值。前 3 組是課堂挑戰，第 4 組是加測。專題另有 2 或 3 組情境，每組都有設計理由。相對誤差容許 5×10⁻¹⁰，絕對誤差容許 5×10⁻¹¹，任一達標即可。完整作品另請依講義記錄推導、獨立驗證及延伸分析。本機結果由自己保留，網站不會從本機讀取執行紀錄。
+
 ## C++ 分級課程
 
 [分級課表](https://gary1033.github.io/codetree-park/cpp.html#courses)包含 84 個方向，各有入門、實作、進階和方向專題。18 個大區各有一份整合專題。可以從[第一堂](https://gary1033.github.io/codetree-park/cpp.html#learn/C01A)開始，或先選[想做的作品](https://gary1033.github.io/codetree-park/cpp.html#courses/projects)安排先修。

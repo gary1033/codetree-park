@@ -7,6 +7,7 @@ const ProgramLab=(()=>{
   const suffix=bluePark?'.cpp':'.py';
   const storageKey=c=>'codetree.editor.v1.'+c;
   function pageURL(c){
+    if(DATA.math)return location.hash;
     const [lesson,mode='run']=c.split('-');
     if(DATA.coursebook&&Object.hasOwn(DATA.coursebook,lesson))return '#learn/'+lesson+'/'+mode;
     return Trails.href(lesson)+'/'+mode
@@ -77,7 +78,7 @@ const ProgramLab=(()=>{
           </div>`:''}
           ${s.suite?`<div class="unit-suite">
             <button data-lab="suite">${ic('list',17)}專題測試 · ${s.suite.length} 組</button>
-            <small>含課堂 3 組、加測和 3 個新情境。只比對核心功能，保留自訂輸入與進度。</small>
+            <small>含課堂 3 組、加測和 ${s.suite.length-4} 個新情境。只比對核心功能，保留自訂輸入與進度。</small>
           </div>`:''}
           <small class="engine-size"></small>
         </div>
@@ -151,7 +152,7 @@ const ProgramLab=(()=>{
     const compare=q('.batch-tabs'),copy=q('[data-lab="copy-output"]'),message=q('.last-run');
     let entries=[],start=null,batch=false,extra=false,suite=false,busy=false,stopping=false;
     const batchSize=()=>suite?s.suite.length:s.inputs.length;
-    const matches=row=>row.result.code===0&&!row.result.fault&&same(row.result.stdout,row.expected);
+    const matches=row=>row.result.code===0&&!row.result.fault&&(s.compare||same)(row.result.stdout,row.expected);
     function clear(){
       entries=[];start=null;
       box.dataset.state='idle';status.textContent='尚未執行';
@@ -277,6 +278,7 @@ const ProgramLab=(()=>{
         if(!suite&&state==='ok'&&s.challenge&&root.isConnected)s.onPass?.();
       }else if(result.stderr){text='完成，含診斷訊息';state='notice'}
       if(batch&&entries.length<batchSize())text+=' · 跑完 '+entries.length+' / '+batchSize()+' 組';
+      if(batch&&!suite&&root.isConnected&&!cancelled)s.onBatch?.(state==='ok',entries,start.source);
       status.textContent=text;box.dataset.state=state;
       const diff=entries.findIndex(row=>!matches(row));
       select(cancelled?entries.length-1:failed>=0?failed:diff>=0?diff:0);

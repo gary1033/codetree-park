@@ -53,7 +53,7 @@ def menu_layout(page):
                 if(x>1&&y>1)result.push([i,'overlap',x,y])
              }
           });
-          for(const s of ['python','cpp']){
+          for(const s of ['python','cpp','math-park']){
             const spot=r('.course.'+s+' .hit');
             const target=document.elementFromPoint(spot.left+.5*spot.width,spot.top+.59*spot.height);
             if(!target?.closest('a.ticket')?.closest('.'+s))result.push([s,'art not clickable'])
@@ -77,7 +77,7 @@ def desktop(browser):
     hit('[data-motion]')
     assert not contains_motion(page,'.sea')
     hit('#guide')
-    assert L('#timetable').is_visible() and L('#timetable .route a').count()==36
+    assert L('#timetable').is_visible() and L('#timetable .route a').count()==52
     page.keyboard.press('Escape')
     hit('.python .hit')
     assert L('h1').inner_text().startswith("Python")
@@ -182,8 +182,8 @@ def desktop(browser):
 
 def offline(browser):
     with ZipFile(ROOT/'CodeTree-Park.zip') as bundle:
-        assert bundle.testzip() is None and len(bundle.namelist())==3
-        for name in ('index.html','python.html','cpp.html'):
+        assert bundle.testzip() is None and len(bundle.namelist())==4
+        for name in ('index.html','python.html','cpp.html','math.html'):
             assert bundle.read(name)==(ROOT/name).read_bytes()
     ctx=browser.new_context(offline=True,reduced_motion='reduce')
     ctx.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage blocked','SecurityError')}})")

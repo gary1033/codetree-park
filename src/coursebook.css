@@ -527,23 +527,6 @@
   .cpp .unit-native li{font-size:15px}
 }
 
-.unit-suite{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:13px;padding-top:13px;border-top:1px solid var(--u-border)}
-.unit-suite [data-lab]{display:flex;align-items:center;gap:6px;background:#214f82;color:white;min-height:42px;font-weight:700;padding:10px 14px;border-radius:9px}
-.unit-suite [data-lab]:hover{background:#193d69}
-.unit-suite [data-lab]:disabled{opacity:.6}
-.unit-suite small{flex:1 1 215px;line-height:1.65;font-size:14px;color:#425e77}
-.unit-book .suite-input{margin:9px 0 15px}
-.unit-book .suite-input b{font-size:15px;line-height:1.65;color:#224d79}
-.unit-book :is(.suite-input,.unit-scenarios) pre{font:500 15px/1.5 var(--u-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:#153659;background:#e9f1fc;border:1px solid #d1dff0;border-radius:8px;padding:8px 12px;margin:5px 0;min-width:0}
-.unit-scenarios ol{margin:12px 0;padding-left:1.6em}
-.unit-scenarios li{margin-bottom:12px}
-.unit-scenarios li::marker{color:#285c93;font-weight:700}
-.cpp .unit-book .batch-tabs button{min-height:36px}
-@media(max-width:465px){
- .unit-suite [data-lab]{width:100%;justify-content:center}
- .unit-book .batch-tabs button{min-width:65px;padding:6px}
-}
-
 .native-area{border:1px solid #c7d8eb;border-radius:14px;margin:12px 0;background:#fff;min-width:0}
 .native-area>summary{display:grid;grid-template-columns:76px minmax(0,1fr) auto auto;align-items:center;gap:14px;cursor:pointer;background:#f1f6fd;padding:12px 19px;border-radius:14px;color:#1c446d;list-style:none}
 .native-area>summary::-webkit-details-marker{display:none}
@@ -572,3 +555,6 @@
  .cpp .unit-book .native-debug{padding:12px}
  .cpp [data-native-directory] .unit-count{flex-wrap:wrap;gap:6px}
 }
+.unit-prior .math-bridges{background:#f3faf7;padding:7px 10px;border-inline-start:3px solid #58ad92;border-radius:4px}
+.unit-prior .math-bridges a,.unit-prior .math-bridges strong{color:#125f50}
+.unit-prior .math-bridges a:hover{color:#083e34;text-decoration:underline}

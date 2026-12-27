@@ -7,10 +7,10 @@ import zipfile
 from site_config import PUBLIC, ROOT, REPO, SITE, COURSE, VAULT, RELATED
 from notes import artifacts
 
-def make_public(tracks, output, load, logo):
+def make_public(tracks, output, load, logo, math_model):
     if not PUBLIC or RELATED or VAULT.name!='CodeTree':
         raise RuntimeError('Public builds must have a clean configuration.')
-    notes=artifacts(tracks)
+    notes=artifacts(tracks,math_model)
     # Rebuild blank worksheets from course sources. Never copy files from a vault.
     pack=io.BytesIO()
     with zipfile.ZipFile(pack,'w',compression=zipfile.ZIP_DEFLATED) as z:
@@ -27,7 +27,8 @@ def make_public(tracks, output, load, logo):
     tools=tools.replace('@@NOTE_COUNT@@',str(sum(path.endswith('.md') for path in notes)))
     tools=tools.replace('@@CANVAS_COUNT@@',str(sum(path.endswith('.canvas') for path in notes)))
     for page,subtitle,desc in [
-        ('index.html','程式冒險樂園','Python 與 C++ 各有 252 堂分級課、18 個整合專題和 84 個延伸案例。C++ 另有 84 個方向專題。選一座島，沿先修路徑學習，在瀏覽器編輯程式、跑測資和檢查結果。'),
+        ('index.html','程式冒險樂園','Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。'),
+        ('math.html','數學島','16 大區、48 個方向、144 堂分級課和 64 個專題。逐步推導公式、調參數做實驗，用 Python 與 C++ 編輯程式和驗證測資，搭配診斷、複習與跨島計畫。'),
         ('python.html','Python 森林島','Python 18 個大區，252 堂繁中分級課、18 個整合專題與 84 個延伸案例。從變數和函式走到後端、並行、機器學習與生成式 AI。依先修排週計畫，逐行推演、執行程式與挑戰改寫。'),
         ('cpp.html','C++ 機械島','18 個大區，252 堂分級課、84 個方向專題、18 個整合專題與 102 份本機實作。用可直接執行的 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
     ]:
@@ -44,7 +45,7 @@ def make_public(tracks, output, load, logo):
 <meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島與 C++ 機械島">
+<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島與數學島">
 <meta name="twitter:card" content="summary_large_image">"""
         html=output[page].decode().replace('<meta name="referrer" content="no-referrer">','')
         html=re.sub(r'<title>.*?</title>',lambda _:meta,html,count=1)
@@ -54,7 +55,7 @@ def make_public(tracks, output, load, logo):
         output[page]=html.encode('utf-8')
     output['sitemap.xml']=(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html'))+
+        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html','math.html'))+
         '</urlset>\n').encode()
     output['404.html']=f"""<!doctype html>
 <html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -62,5 +63,5 @@ def make_public(tracks, output, load, logo):
 <style>body{{font:17px/1.7 system-ui;text-align:center;color:#173b2d;background:#f6f8f5;padding:14vh 18px}}
 img{{width:116px}}a{{display:inline-block;background:#167450;color:white;border-radius:10px;padding:8px 20px;text-decoration:none;margin:4px}}a:last-child{{background:#285eaa}}</style>
 <main><img src="{icon}" alt=""><h1>找不到這個景點</h1><p>回到地圖，從島嶼或分支樹重新選課。</p>
-<a href="{SITE}">樂園首頁</a><a href="{SITE}python.html#atlas">Python 森林島</a><a href="{SITE}cpp.html#atlas">C++ 機械島</a></main></html>
+<a href="{SITE}">樂園首頁</a><a href="{SITE}python.html#atlas">Python 森林島</a><a href="{SITE}cpp.html#atlas">C++ 機械島</a><a href="{SITE}math.html#map">數學島</a></main></html>
 """.encode()

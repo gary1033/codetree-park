@@ -1,0 +1,126 @@
+:root{
+ --paper:#fffdf7;--ink:#152e37;--quiet:#47606a;--rule:#d4e3de;
+ --lagoon:#d6f1f0;--lagoon2:#bde6e7;--foam:#f0fffc;
+ --forest:#145b4c;--leaf:#86cf83;--gold:#ffc44b;--milk:#fffefa;
+ --flag:#dc6c47;--hull:#465d67;--current:#0a604e;--active:#095544;
+ --route:#12795f;--road:#7cbebd;--gum:#e4f1e8;
+ --panel:#f1f6f2;--panel2:#fdf5e4;--orange:#914319;
+ --purple:#47408d;--sky:#185da4;--pink:#a74636;
+ --shadow:#1d617522;--inkart:#254b55;
+ --a0:#d8b3fb;--a1:#ffcc79;--a2:#82d7b0;--a3:#82c3f5;
+}
+#ct-math-island{
+ color:var(--ink);background:var(--paper);font:14px/1.45 "Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+ container:cti / inline-size;border:1px solid var(--rule);border-radius:18px;overflow:hidden;isolation:isolate;text-align:left;
+}
+#ct-math-island *{box-sizing:border-box}
+#ct-math-island h2,#ct-math-island h3{padding:0;margin:0;font:inherit;font-weight:750;color:inherit;line-height:1.32}
+#ct-math-island button,#ct-math-island select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#ct-math-island button{border:0;background:none;appearance:none;margin:0;padding:0}
+#ct-math-island :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+#ct-math-island header,#ct-math-island .ct-brand,#ct-math-island .ct-picker,#ct-math-island .ct-heading,#ct-math-island .ct-experiment,#ct-math-island .ct-steps,#ct-math-island .ct-prior{display:flex;align-items:center;gap:10px}
+#ct-math-island header{padding:14px 72px 14px 20px;justify-content:space-between;flex-wrap:wrap}
+#ct-math-island .ct-kicker{font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--current);line-height:1.6}
+#ct-math-island h2{font-size:22px;letter-spacing:2px}
+#ct-math-island .ct-picker{font-size:13px;color:var(--quiet);gap:8px;min-width:0}
+#ct-math-island .ct-picker select{min-width:0;max-width:100%;padding:8px 24px 8px 12px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;font-size:14px;font-weight:650}
+#ct-math-island .ct-sea{position:relative;background:linear-gradient(145deg,var(--lagoon),var(--lagoon2));overflow:hidden;border-block:1px solid var(--rule)}
+#ct-math-island .ct-water,#ct-math-island .ct-routes{position:absolute;inset:0;pointer-events:none}
+#ct-math-island .ct-routes path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ct-math-island .ct-grid{display:grid;position:relative;grid-template-columns:repeat(4,1fr);padding:9px 2.5% 15px;gap:1px 0}
+#ct-math-island .ct-stop{position:relative;flex-flow:column;align-items:center;justify-content:center;display:flex;min-width:0;height:clamp(82px,11.7cqw,98px);border-radius:20px}
+#ct-math-island .ct-stop:nth-child(4n+2){top:5px}
+#ct-math-island .ct-stop:nth-child(4n+3){top:-4px}
+#ct-math-island .ct-stop:nth-child(4n){top:3px}
+#ct-math-island .ct-stop:nth-child(8n+5),#ct-math-island .ct-stop:nth-child(8n+8){left:1.4%}
+#ct-math-island .ct-stop:nth-child(8n+6){left:5%}
+#ct-math-island .ct-stop:nth-child(8n+7){left:-3%}
+#ct-math-island .ct-stop .ct-isle{width:clamp(74px,12.6cqw,109px);max-width:100%;display:block;overflow:visible;transition:transform .18s ease;filter:drop-shadow(0 0 1.1px transparent) drop-shadow(0 3px 1px var(--shadow))}
+#ct-math-island .ct-stop[aria-pressed="true"] .ct-isle{transform:translateY(-3px) scale(1.05)}
+#ct-math-island .ct-stop .ct-label{z-index:1;font-size:14px;line-height:1.15;white-space:nowrap;font-weight:700;color:var(--ink);background:var(--paper);margin-top:-6px;padding:5px 10px;border-radius:9px;box-shadow:0 2px 0 var(--shadow)}
+#ct-math-island .ct-stop.ct-linked .ct-label{color:var(--current);box-shadow:0 0 0 1.5px var(--route)}
+#ct-math-island .ct-stop[aria-pressed="true"] .ct-label{color:var(--milk);background:var(--active);box-shadow:0 0 0 2px var(--milk)}
+#ct-math-island .ct-stop[aria-pressed="true"] .ct-label:before{content:'◆';font-size:9px;display:inline-block;margin-right:5px;vertical-align:2px;color:var(--gold)}
+#ct-math-island .ct-stop .ct-pin{display:none}
+#ct-math-island .ct-stop[aria-pressed="true"] .ct-pin{display:block}
+#ct-math-island .ct-ship{position:absolute;left:49%;top:47%;pointer-events:none;animation:ctbob 4s ease-in-out infinite}
+@keyframes ctbob{0%,100%{transform:translate(-4px,0) rotate(-5deg)}50%{transform:translate(3px,-3px) rotate(2deg)}}
+@keyframes ctflow{to{stroke-dashoffset:-28}}
+#ct-math-island .ct-flow{animation:ctflow 2s linear infinite}
+#ct-math-island .ct-steps{flex-wrap:wrap;padding:10px 20px;gap:5px 14px;border-bottom:1px solid var(--rule);color:var(--quiet);font-size:12px;font-weight:600}
+#ct-trip{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;color:var(--current);font-size:13px;font-weight:650}
+#ct-trip a:hover,#ct-plan:hover{text-decoration:underline;text-underline-offset:3px}
+#ct-plan{margin-left:auto;color:var(--current)}
+#ct-trip i{font-style:normal;color:var(--quiet)}
+#ct-math-island #ct-zone{display:grid;grid-template-columns: minmax(0,.88fr) minmax(0,1.25fr);gap:18px;padding:16px 20px 19px}
+#ct-math-island .ct-meta{min-width:0}
+#ct-math-island .ct-heading{margin:2px 0 8px;gap:8px;flex-wrap:wrap}
+#ct-math-island .ct-heading h3{font-size:19px}
+#ct-math-island #ct-discipline{font-size:11px;border-radius:4px;color:var(--current);font-weight:650;padding:2px 6px;background:var(--gum)}
+#ct-math-island #ct-curr{font-size:14px;line-height:1.8;font-weight:550}
+#ct-math-island .ct-prior{font-size:13px;line-height:1.65;color:var(--quiet);margin-top:6px;align-items:baseline}
+#ct-math-island .ct-prior b{white-space:nowrap;font-weight:650}
+#ct-math-island .ct-examples{background:var(--panel);border-top:1px solid var(--rule);font-size:13px}
+#ct-math-island .ct-examples summary{padding:12px 18px;cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;font-weight:700}
+#ct-math-island .ct-examples summary>span:first-child:before{content:'＋';font-weight:800;color:var(--current);margin-right:7px}
+#ct-math-island .ct-examples[open] summary>span:first-child:before{content:'−'}
+#ct-math-island .ct-examples summary::-webkit-details-marker{display:none}
+#ct-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 18px 16px}
+#ct-pair>div{background:var(--paper);padding:12px;border-radius:9px}
+#ct-pair b{display:block;margin-bottom:8px;font-weight:700}
+#ct-pair label{display:grid;grid-template-columns:60px minmax(0,1fr);font-size:12px;color:var(--quiet);align-items:baseline;margin-top:4px}
+#ct-pair code{font:13px/1.5 Consolas,monospace;user-select:all;color:var(--ink);overflow-wrap:anywhere}
+#ct-pair div:first-child b{color:var(--current)}
+#ct-pair div+div b{color:var(--sky)}
+#ct-refs{display:flex;flex-wrap:wrap;gap:5px 11px}
+#ct-refs span{color:var(--current);font-weight:650}
+#ct-refs span+span{color:var(--sky)}
+#ct-math-island .ct-play{background:var(--panel);border:1px solid var(--rule);border-radius:13px;align-self:stretch;padding:13px 14px;min-width:0}
+#ct-math-island .ct-experiment{gap:9px}
+#ct-math-island .ct-experiment>span{font-size:11px;color:var(--current);font-weight:750;white-space:nowrap;border-bottom:2px solid var(--route)}
+#ct-math-island .ct-experiment h3{font-size:15px}
+#ct-math-island #ct-control{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;align-items:center}
+#ct-math-island #ct-control button{font-size:13px;font-weight:600;line-height:1.25;padding:6px 8px;min-height:32px;background:var(--paper);border:1px solid var(--rule);border-radius:7px;flex:1 0 max-content;max-width:100%}
+#ct-math-island #ct-control button[aria-pressed="true"]{background:var(--active);border-color:var(--active);color:var(--milk)}
+#ct-feedback{margin-top:9px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--quiet);line-height:1.55}
+#ct-feedback strong{color:var(--current);font-weight:720}
+#ct-feedback strong.ct-warn{color:var(--orange)}
+#ct-feedback .ct-out{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px}
+#ct-feedback .ct-history{display:flex;gap:4px;margin:5px 0 6px;align-items:center;flex-wrap:wrap}
+#ct-feedback .ct-history span{border-radius:5px;background:var(--paper);color:var(--purple);font-size:12px;font-weight:650;padding:3px 6px}
+#ct-feedback .ct-history .ct-b{color:var(--sky)}
+#ct-feedback svg{width:100%;height:54px;margin:3px 0 4px;display:block}
+#ct-math-island #ct-scheduler:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;border-top:1px solid var(--rule);margin-top:9px;padding-top:9px;font-size:12px;color:var(--quiet)}
+#ct-math-island #ct-schedule-rule{background:var(--paper);border:1px solid var(--rule);border-radius:7px;padding:5px 8px;font-size:13px;min-width:0;max-width:100%;flex:1 1 210px;color:var(--ink)}
+#ct-math-island #ct-risk{flex-basis:100%;font-variant-numeric:tabular-nums;line-height:1.6}
+#ct-math-island #ct-risk strong{font-size:14px;color:var(--current)}
+@media(hover:hover){#ct-math-island .ct-stop:hover .ct-isle{transform:translateY(-4px)}#ct-math-island #ct-control button:hover{border-color:var(--route)}}
+@media(prefers-reduced-motion:reduce){#ct-math-island .ct-flow,#ct-math-island .ct-ship{animation:none}#ct-math-island .ct-isle{transition:none}}
+@container cti (max-width:670px){
+ #ct-math-island #ct-zone{grid-template-columns:1fr;gap:11px;padding:13px 15px 15px}
+ #ct-pair{grid-template-columns:1fr;padding:0 12px 12px}
+ #ct-math-island .ct-examples summary{padding:12px 14px}
+ #ct-math-island .ct-heading{margin:0 0 4px}
+ #ct-math-island .ct-heading h3{font-size:17px}
+ #ct-math-island .ct-grid{padding-inline:1.2%}
+ #ct-math-island .ct-stop .ct-label{font-size:13px;padding:5px 7px}
+ #ct-math-island .ct-steps{padding:10px 15px}
+ #ct-math-island .ct-ship{width:23px;left:48%}
+}
+@container cti (max-width:530px){
+ #ct-math-island header{padding:11px 13px;gap:8px}
+ #ct-math-island .ct-picker{width:100%}
+ #ct-math-island .ct-picker span{flex-shrink:0}
+ #ct-math-island .ct-picker select{flex:1;font-size:16px;min-height:42px}
+ #ct-math-island .ct-grid{padding:7px 1% 12px}
+ #ct-math-island .ct-stop{height:74px}
+ #ct-math-island .ct-stop .ct-isle{width:67px}
+ #ct-math-island .ct-stop .ct-label{font-size:12px;padding:5px}
+ #ct-math-island .ct-stop[aria-pressed="true"] .ct-label:before{display:none}
+ #ct-math-island .ct-ship{display:none}
+ #ct-trip{gap:3px 5px;font-size:12px}
+ #ct-math-island .ct-steps{padding:8px 12px}
+ #ct-math-island .ct-play{padding:11px}
+ #ct-math-island #ct-control button{flex:1 0 26%;min-height:40px}
+}
+@media(pointer:coarse){#ct-math-island #ct-control button,#ct-math-island .ct-picker select,#ct-math-island #ct-schedule-rule{min-height:44px}}

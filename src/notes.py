@@ -264,7 +264,7 @@ def portal(data):
 
 {wiki('01 橫向學習地圖','從 18 大區出發，查看各站先備與跨域作品')}
 
-每門課都有自己的進度、教材、測驗、練習包和專題。從任一門開始即可。
+三座島分開保存進度。數學島的 208 個單元約需 232 小時，另有跨島週計畫可以安排三座島的分級課與先修。以下週數只估算 Python 與 C++ 的 24 章主線，選修與分級課另計。
 
 - **分開專攻**　每週 10 小時專心學一門，約 12 週修完。再接續另一門，兩門合計約 24 週。
 - **同時學習**　每週 Python 和 C++ 各 5 小時，各完成一個單元，約 24 週修完兩門。
@@ -288,7 +288,7 @@ def portal(data):
 """
     return text
 
-def artifacts(tracks):
+def artifacts(tracks,math_model=None):
     from discovery_notes import write_atlas
     from trail_notes import addenda
     from course_notes import BOOKS, course_files
@@ -311,13 +311,19 @@ def artifacts(tracks):
         for name in (PORTAL,track['names']['home']):
             path=name+'.md'
             files[path]=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+graded,files[path],count=1)
+    from maths.worksheets import worksheets, MAP, INDEX, href
+    files.update(worksheets(tracks,math_model))
+    math=wiki(INDEX,'數學島')+'　·　'+wiki(MAP,'分支地圖')+'　·　'+href('map','動態地圖')+'　·　'+href('projects','實作專題')+'　·　'+href('plan','跨島計畫')
+    files[PORTAL+'.md']=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+math,files[PORTAL+'.md'],count=1)
     verify(files,tracks)
     return files
 
 def verify(files,tracks):
     from trail_notes import DIRECTORY
     from course_notes import BOOKS
-    assert len(files)==895 and sum(name.endswith('.md') for name in files)==887
+    math_files=[k for k in files if k.startswith('數學島/')]
+    assert len(files)==895+226 and sum(name.endswith('.md') for name in files)==887+225
+    assert len(math_files)==226 and sum(s.endswith('.canvas') for s in math_files)==1
     for key, count in (('python',289),('cpp',374)):
         book = tracks[key]['coursebook']
         syllabus = BOOKS[key]
@@ -389,12 +395,14 @@ def verify(files,tracks):
             if p.is_relative_to(DEST.resolve()):
                 assert p in planned,(name,key)
                 if heading:assert ('## '+heading+'\n') in files[p.relative_to(DEST.resolve()).as_posix()],heading
-                if name not in (PORTAL+'.md',DIRECTORY+'.md') and p.name!=PORTAL+'.md':
+                if name.startswith('數學島/') and p.relative_to(DEST.resolve()).parts[0]!='數學島':
+                    assert any(p.relative_to(DEST.resolve()).as_posix().startswith(book.FOLDER+'/') for book in BOOKS.values()),(name,key)
+                elif name not in (PORTAL+'.md',DIRECTORY+'.md') and p.name!=PORTAL+'.md':
                     assert p.relative_to(DEST.resolve()).parts[0]==name.split('/')[0],(name,key)
             else:
                 assert not PUBLIC and p.is_relative_to(CS.resolve()) and p.is_file(), (name,key)
             refs+=1
-    print(f"{len(files)} files, {refs} internal links and 8 Canvas graphs verified.")
+    print(f"{len(files)} files, {refs} internal links and 9 Canvas graphs verified.")
 
 def publish(data):
     files=artifacts(data)

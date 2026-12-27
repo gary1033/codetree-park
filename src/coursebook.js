@@ -223,6 +223,7 @@ const Courses=(()=>{
       ${target?`<a href="${Plan.href(target)}">${ic('flag',16)}我的目標 · ${esc(Plan.title(target))}</a>`:''}
       ${(!d&&target==='all')||(d&&d.key===target)?'':`<a href="${Plan.href(d?.key||'all')}">${ic('calendar',16)}${d?'排本區與先修課':'排全部大區'} · 每週 ${Plan.pace()} 小時</a>`}
       ${d&&project(d)!==target?`<a href="${Plan.href(project(d))}" title="${esc(U[project(d)].title)}">${ic('route',16)}${bluePark?'只排整合專題與先修':'只排專題「'+esc(U[project(d)].topic)+'」與先修課'}</a>`:''}
+      <a href="math.html#map">${ic('compass',16)}數學島</a><a href="math.html#plan">${ic('calendar',16)}跨島計畫</a>
       <a href="#terms${d?'/'+d.key:''}">${ic('book',16)}${d?'本區名詞':'名詞速查'}</a>
       ${bluePark?`<a href="#courses/projects">${ic('flag',16)}專題清單 · 已驗收 ${totalsForBuilds()}</a>
         <a href="${libraryLink(d)}">${ic('code',16)}${d?'本區實作':'本機專案'} · ${d?nativeFor(d).length:Object.keys(libraries).length}</a>`:''}
@@ -395,11 +396,20 @@ const Courses=(()=>{
     drawIsles();fill()
   }
 
+  function mathHref(k,id){
+    const hash=location.hash.split('/');
+    const mode=hash[0]==='#learn'&&hash[1]===id?hash.slice(2).filter(t=>/^[A-Za-z0-9_.-]+$/.test(t)):[];
+    return 'math.html#learn/'+k+'/read/'+DATA.track+'/from/'+[id,...mode].join('/')
+  }
   function prereqs(u,d){
+    const math=DATA.mathLinks?.[u.id]||[];
     const jumps=u.prior.map(id=>`<a href="${link(id)}">${finished(id)?ic('check',15):''}${id} ${esc(U[id].title)}</a>`).join('');
     return `<div class="unit-prior"><div><strong>${ic('tree',16)}${u.parent?'建議先修':'先練過這幾題'}</strong>
       ${jumps||'<span>從這一堂開始即可。</span>'}</div>
+      ${math.length?`<div class="math-bridges"><strong>${ic('compass',16)}數學先修 · 選讀</strong>
+        ${math.map(([k,title])=>`<a data-math="${k}" href="${mathHref(k,u.id)}">${k} ${esc(title)}</a>`).join('')}</div>`:''}
       <div class="unit-plan-nav">${u.workshop||(bluePark&&!u.parent)?`<a href="${link(u.id)}/native">${ic('code',16)}本機專案與原始碼</a>`:''}<a href="${Plan.href(u.id)}">${ic('calendar',16)}排到這一課的完整路線</a>
+      <a href="math.html#plan/${u.id}">${ic('route',16)}跨島計畫</a>
       ${bluePark&&u.parent&&u.level<3?`<a href="${Plan.href(u.parent+'D')}">${ic('flag',16)}排到本方向專題</a>`:''}
       ${bluePark&&u.parent&&u.level===3?`<a href="${link(project(d))}">${ic('flag',16)}本區整合專題 · ${esc(U[project(d)].title)}</a>`:''}
       ${state.courseGoal&&state.courseGoal!==u.id?`<a href="${Plan.href(state.courseGoal)}">${ic('flag',16)}我的目標 · ${esc(Plan.title(state.courseGoal))}</a>`:''}</div></div>`
@@ -679,6 +689,7 @@ const Courses=(()=>{
         if(task)$('[data-unit-download]').onclick=()=>download(u.solution,id+'-answer'+ext,'text/plain;charset=utf-8')
       }
       if(remember)history.replaceState(null,'',link(id)+'/'+mode);
+      el.querySelectorAll('[data-math]').forEach(a=>a.href=mathHref(a.dataset.math,id));
       if(scroll)$('#unit-practice').scrollIntoView({block:'start'})
     }
     el.querySelectorAll('[data-pick-mode],[data-mode-unit]').forEach(b=>b.onclick=e=>{

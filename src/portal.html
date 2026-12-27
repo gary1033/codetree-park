@@ -32,20 +32,25 @@
 <span class="hit"></span>
 <span class="plaque"><span class="board-title"><strong>C++</strong>機械島</span><span class="board-sub">18 大區 · 252 堂 · 102 專題</span></span><span class="go">/*ARROWCPP*/</span>
 </a></article>
+<article class="course math-park"><a class="primary ticket" href="math.html" aria-label="進入數學島學習地圖">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>數學島</strong>星象館</span><span class="board-sub">16 大區 · 144 堂 · 64 專題</span></span><span class="go">/*ARROWMATH*/</span>
+</a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
 <div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-<p>兩門各有 18 大區。選一個專題，依目標和先修排週計畫。原有兩門主線按每週共 10 小時，約 24 週走完。</p>
-<div class="guide-choice" role="group" aria-label="選課語言">
+<p>Python、C++ 各有 18 大區，數學島有 16 大區。選一個目標，接著到<a href="math.html#plan">跨島計畫</a>安排每週共用的 10 小時。</p>
+<div class="guide-choice" role="group" aria-label="選擇島嶼">
 <label><input type="radio" name="quick-lang" value="python" checked>Python</label>
 <label><input type="radio" name="quick-lang" value="cpp">C++</label>
+<label><input type="radio" name="quick-lang" value="math">數學</label>
 </div>
 <div class="guides">/*CARDS*/</div>
 <p>進度分開儲存在瀏覽器，可從「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
-<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a> 的課程。</noscript>
+<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a> 的課程。</noscript>
 <script>
 'use strict';
 /*ART*/
@@ -58,6 +63,17 @@ modal.addEventListener('click',e=>{if(e.target===modal){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
 }});
 function refreshSigns(){
+  const sign=document.querySelector('.course.math-park .board-sub');
+  sign.textContent='16 大區 · 144 堂 · 64 專題';
+  try{
+    const s=JSON.parse(localStorage.getItem('codetree.math.v1'));
+    if(s?.v===1&&s.badges&&Object.keys(s.badges).length){
+      const n=Object.entries(s.badges).filter(([k,v])=>(v&7)===7&&(v&24)&&
+        (!(k.startsWith('MR')||k.endsWith('D'))||s.projects?.[k]===7)).length;
+      sign.textContent=(n===208?'全島完成　★　':'學習進度　')+n+' / 208'
+    }
+  }catch{}
+
   for(let id of ['python','cpp']){
     const label=document.querySelector('.course.'+id+' .board-sub');
     label.textContent=id==='python'?'18 大區 · 252 堂 · 18 專題':'18 大區 · 252 堂 · 102 專題';

@@ -174,3 +174,21 @@ body.editor-open{overflow:hidden}
 }
 .run-notices,.run-notices a{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:6px}
 .run-notices a,.run-notices button{font-size:13px;color:var(--main);gap:4px}
+
+/* Project suites for the C++ and mathematics courses. */
+.unit-suite{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:13px;padding-top:13px;border-top:1px solid var(--u-border,var(--line))}
+.unit-suite [data-lab]{display:flex;align-items:center;gap:6px;background:#214f82;color:white;min-height:42px;font-weight:700;padding:10px 14px;border-radius:9px}
+.unit-suite [data-lab]:hover{background:#193d69}
+.unit-suite [data-lab]:disabled{opacity:.6}
+.unit-suite small{flex:1 1 215px;line-height:1.65;font-size:14px;color:#425e77}
+:is(.unit-book,.math) .suite-input{margin:9px 0 15px}
+:is(.unit-book,.math) .suite-input b{font-size:15px;line-height:1.65;color:#224d79}
+:is(.unit-book,.math) :is(.suite-input,.unit-scenarios) pre{font:500 15px/1.5 var(--u-mono,var(--mono));white-space:pre-wrap;overflow-wrap:anywhere;color:#153659;background:#e9f1fc;border:1px solid #d1dff0;border-radius:8px;padding:8px 12px;margin:5px 0;min-width:0}
+.unit-scenarios ol{margin:12px 0;padding-left:1.6em}
+.unit-scenarios li{margin-bottom:12px}
+.unit-scenarios li::marker{color:#285c93;font-weight:700}
+:is(.cpp .unit-book,.math) .batch-tabs button{min-height:36px}
+@media(max-width:465px){
+ .unit-suite [data-lab]{width:100%;justify-content:center}
+ :is(.unit-book,.math) .batch-tabs button{min-width:65px;padding:6px}
+}

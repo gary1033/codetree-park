@@ -67,6 +67,16 @@ for name,d in tracks.items():
         valid.update(p+'/project' for p in classes)
     fragments[name]=valid
     assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
+from maths import catalog
+zones, math_units=catalog()
+available={'map','guide','projects','catalog','diagnosis','diagnosis/review','progress','plan'}
+available.update(path+z['id'] for z in zones for path in ('area/','plan/area-','diagnosis/','projects/','guide/','catalog/','map/'))
+available.update('learn/'+k+suffix for k in math_units for suffix in
+                 ('','/read','/proof','/lab','/run','/quiz','/task','/project','/run/python','/run/cpp','/task/python','/task/cpp'))
+available.update('guide/'+u['area']+'/'+k[1:3] for k,u in math_units.items() if u['group'])
+available.update('plan/route-'+str(i).zfill(2) for i in range(1,9))
+available.update('plan/'+k for k in ['all',*math_units])
+fragments['math']=available
 def validate(href):
     link=urlsplit(href)
     assert link.scheme in ('','file') and not link.netloc,href
@@ -84,7 +94,7 @@ archive=root/'CodeTree-Park.zip'
 cache=root/'.checks'/('extract-'+hashlib.sha256(archive.read_bytes()).hexdigest()[:12])/'離線 樂園'
 cache.mkdir(exist_ok=True,parents=True)
 with ZipFile(archive) as z:
-    assert sorted(z.namelist())==['cpp.html','index.html','python.html']
+    assert sorted(z.namelist())==['cpp.html','index.html','math.html','python.html']
     for file in z.namelist():
         expected=z.read(file)
         assert expected==(root/file).read_bytes()

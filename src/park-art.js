@@ -730,8 +730,91 @@ const ParkArt=(()=>{
     }
   }
 
-  function island(blue,id=-1,discovery=false,landmark=null){
-    const big=id===-1,pal=palette[+blue],seed=365+id*537+Number(blue)*187;
+  // The star dome, a brass orrery, and a chalkboard identify the math island.
+  function observatory(a,x,y,pal){
+    const {rect,box,oval,bar,poly,ring,ball,line}=a;
+    const plum='#503779',iris='#845ec3',pink='#cfa1ff',mint='#5ff5eb';
+    oval(x,y+6,67,13,pal.grass[0]);
+    for(let side of [-1,1]){
+      const l=x+side*43;
+      box(l-12,y-37,25,40,'#eab281');
+      box(l-14,y-43,29,9,plum);rect(l-12,y-42,25,2,pink);
+      poly([l-15,y-43,l,y-68,l+15,y-43],iris,ink);
+      poly([l,y-66,l+13,y-44,l,y-44],plum);
+      bar(l-10,y-47,l-3,y-60,pink,2);
+      windowAt(a,l-3,y-28,7,13);
+      rect(l-9,y-6,19,6,plum);
+      star(a,l,y-68,3,yellow);
+    }
+    box(x-41,y-55,83,57,'#f6c784');
+    rect(x-37,y-53,67,51,'#ffecbf');rect(x+28,y-54,8,52,'#d88c72');
+    for(let j=-2;j<=2;j++){
+      const u=x+j*15;
+      box(u-6,y-35,13,33,plum);
+      rect(u-5,y-34,10,26,'#305c8d');
+      rect(u-4,y-32,7,16,mint);rect(u-1,y-32,1,16,plum);
+      rect(u-4,y-24,8,2,plum);
+      box(u-9,y-38,5,37,'#ffdd9c');
+      rect(u-8,y-36,1,33,white);
+    }
+    box(x+36,y-38,5,37,'#df9878');
+    box(x-46,y-51,93,12,plum);rect(x-44,y-49,89,3,iris);rect(x-42,y-45,85,2,yellow);
+    // Set the equator of the shaded dome on the cornice.
+    for(let row=0;row<=42;row++){
+      const r=round(sqrt(43*43-row*row));
+      rect(x-r,y-52-row,r*2+1,1,ink);
+      rect(x-r+2,y-52-row,2*r-3,1,plum);
+      rect(x-r+2,y-52-row,round(r*1.5)-2,1,iris);
+      rect(x-r+3,y-52-row,round(r*.49),1,'#ae86e0');
+      for(let j of [-.66,0,.66])rect(x+round(r*j),y-52-row,2,1,'#674797')
+    }
+    box(x-46,y-57,93,8,plum);rect(x-45,y-56,91,2,yellow);
+    line([x-22,y-74,x-4,y-83,x+11,y-67,x+28,y-72],ivory);
+    for(let [dx,dy] of [[-22,-74],[-4,-83],[11,-67],[28,-72]])star(a,x+dx,y+dy,2,white);
+    box(x-7,y-100,15,8,plum);rect(x-5,y-99,11,2,yellow);
+    flag(a,x,y-119,'#ad6bd3',15);
+    for(let j=0;j<=3;j++)box(x-21-j*3,y+j*3,43+j*6,4,j%2?ivory:'#d4a9bf');
+    ball(x,y-18,15,18,plum);
+    rect(x-14,y-17,29,18,plum);rect(x-10,y-15,20,16,'#2e3159');
+    rect(x-7,y-29,15,3,yellow);
+    for(let d of [-4,4])rect(x+d-1,y-28,3,11,yellow);
+    // A tilted orbit animated over the eastern terrace.
+    const dx=x+83,dy=y-43;
+    poly([dx-19,dy+53,dx-5,dy+14,dx+6,dy+14,dx+19,dy+53],iris,ink);
+    box(dx-21,dy+47,43,7,plum);rect(dx-19,dy+48,39,2,yellow);
+    ring(dx,dy,33,33,ink,5);ring(dx,dy,33,33,gold,3);ring(dx,dy,33,33,yellow);
+    const orbit=t=>[dx+42*cos(t)-5*sin(t),dy+14*cos(t)+14*sin(t)];
+    line(Array.from({length:65},(_,j)=>orbit(j*tau/64)).flat(),ink,4);
+    line(Array.from({length:65},(_,j)=>orbit(j*tau/64)).flat(),yellow,2);
+    ball(dx,dy,17,17,'#644393');oval(dx-3,dy-3,13,13,'#a07ae4');
+    star(a,dx-4,dy-5,6,white);
+    a.motion(t=>{
+      const [p,q]=orbit(t*.93);
+      ball(p,q,6,6,coral);a.rect(p-2,q-3,3,2,ivory);
+      const [u,v]=orbit(t*.93+pi);
+      ball(u,v,5,5,mint)
+    });
+    // A pair of graduated set squares on the west lawn.
+    const u=x-89,v=y-8;
+    for(const [dy,dx,f] of [[-12,6,coral],[2,-5,yellow]]){
+      const l=u+dx,t=v+dy;
+      poly([l-25,t,l-25,t-61,l+17,t],f,ink);
+      poly([l-15,t-11,l-15,t-33,l-1,t-11],pal.grass[1],ink);
+      for(let i=0;i<10;i++)rect(l-24,t-5-i*5,i%2?3:5,1,root);
+      bar(l-23,t-54,l-23,t-4,ivory);
+    }
+    box(u-14,v-20,39,30,root);box(u-12,v-18,35,26,'#155659');
+    bar(u-8,v-5,u+1,v-5,white,2);bar(u-4,v-10,u-4,v,white,2);
+    rect(u+6,v-8,12,2,yellow);rect(u+6,v-3,12,2,yellow)
+  }
+  function island(blue,id=-1,discovery=false,landmark=null,math=false){
+    const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
+    const pal=math?{...palette[1],
+      leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
+      pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
+      grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
+      rock:['#363058','#573769','#794c88','#ad6eab','#d894b9','#f4c1ca']
+    }:palette[+blue];
     const sz=big?[340,264,170,165,151,56,26]:[198,227,99,154,87,34,19];
     const [w,h,x,y,rx,ry,cliff]=sz;
     const pic=picture(w,h,seed,a=>{
@@ -745,7 +828,13 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(!blue){
+        if(math){
+          observatory(a,x-3,y,pal);
+          T(-130,7,36);O(-123,13,31,true);H(-60,17,.8,false);
+          T(120,4,41);T(131,10,26);O(104,23,32,true);H(59,19,.76,true);
+          brook(a,x,y,-44,8,outline,pal);R(-55,32,6);
+          person(a,x-5,y+22,red);person(a,x+8,y+26,'#754acc')
+        }else if(!blue){
           treeHouse(a,x+17,y-25,pal,true);
           wheel(a,x-74,y,49);
           windmill(a,x+89,y+1,pal);
@@ -1016,21 +1105,22 @@ const ParkArt=(()=>{
   }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
   function landing(w,h,tall){
-    const isles=[island(false),island(true)],sea=round(h*(tall?.294:.42));
-    const scale=tall?min(w/373,h/775):min(w/700,h/390);
-    const spots=tall?[[.439,.398],[.561,.777]]:[[.247,.577],[.753,.577]];
+    const isles=[island(false),island(true),island(false,-1,false,null,true)],sea=round(h*(tall?.27:.415));
+    const scale=tall?min(w/397,h/1090):min(w/1050,h/445);
+    const spots=tall?[[.396,.343],[.604,.591],[.396,.839]]:[[.17,.573],[.5,.625],[.83,.573]];
     const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B]=bases;
+      const [A,B,C]=bases;
       if(!tall){
-        outcrop(a,w*.508,sea+23,13,true);
+        outcrop(a,w*.336,sea+14,13,true);
+        outcrop(a,w*.662,sea+11,9,false);
         outcrop(a,8,sea+16,24,false);
         outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round(B.x-110*scale),y=round(A.y+12*scale);
+        let x=round(A.x+110*scale),u=round(C.x-110*scale),y=round(A.y+12*scale);
         bridge(a,x,y,u);
         a.motion(t=>{
           const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
@@ -1045,7 +1135,7 @@ const ParkArt=(()=>{
         a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
       }
       a.motion(t=>{
-        for(let j=0;j<2;j++){
+        for(let j of [0,2,1]){
           const u=bases[j],item=isles[j];
           a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
         }
@@ -1061,7 +1151,7 @@ const ParkArt=(()=>{
         const wave=sin(t*1.5)*1.4;
         const s=((t*.023+.46)%1)*(w+130)-65;
         if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,.143*w+sin(t*.13)*.042*w,h*.734+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.511+sin(t*.09)*w*.042,h*.767+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall)boat(a,w*.669+sin(t*.09)*w*.022,h*.824+cos(t*.15)*6+wave,cos(t*.09)<0,t)
       })
     });
     return {art,bases,scale}
