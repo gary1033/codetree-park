@@ -62,12 +62,69 @@ def build(uid, name, source, args):
     return target
 
 
+def input_rules(unit):
+    """The human-readable input caption is the contract for the editor and handout."""
+    fields = unit['format'].split('以空白分隔，依序讀取 ')[-1].removesuffix('。').split(', ')
+    rules = {}
+    for part in fields:
+        name, spec = part.split(' ', 1)
+        assert name.isidentifier() and name not in rules, (unit['id'], part)
+        if spec == '(1 至 256 位元組)':
+            rules[name] = None
+        else:
+            assert spec.startswith('= '), (unit['id'], part)
+            lo, hi = map(int, spec[2:].split(' 至 '))
+            assert lo <= hi
+            rules[name] = lo, hi
+    return rules
+
+
+def probe_inputs(exe, unit):
+    """Probe the generated extraction guard separately from grading the algorithm."""
+    rules = input_rules(unit)
+    example = unit['inputs'][0].split()
+    assert len(example) == len(rules)
+    low, high = example.copy(), example.copy()
+    rejected = ['']
+    expected = []
+    for j, (name, limits) in enumerate(rules.items()):
+        if limits is None:
+            expected.append(f'{name} (1..256 bytes)')
+            outside = ['x' * 257]
+        else:
+            a, b = limits
+            expected.append(f'{name} = {a}..{b}')
+            low[j], high[j] = str(a), str(b)
+            outside = [str(a - 1), str(b + 1)]
+        for value in outside:
+            one = example.copy()
+            one[j] = value
+            rejected.append(' '.join(one))
+    diagnostic = 'Expected ' + ', '.join(expected) + '\n'
+    for stdin in rejected:
+        result = subprocess.run([str(exe)], cwd=OUT, input=stdin+'\n', capture_output=True,
+                                encoding='utf8', errors='replace', timeout=12, creationflags=NO_WIN)
+        if result.returncode != 1 or result.stdout or result.stderr != diagnostic:
+            raise ValueError(f'{exe.name} expected rejection for {stdin!r}, got {result!r}')
+    # Keep valid sample strings. The two rows coincide for string-only examples.
+    accepted = {' '.join(low), ' '.join(high)}
+    for stdin in accepted:
+        out, err = run([str(exe)], exe.name, stdin=stdin+'\n')
+        if not out or err:
+            raise ValueError(f'{exe.name} unexpected stream for {stdin!r}: {out!r}, {err!r}')
+    return len(accepted), len(rejected)
+
+
 def execute(unit, args):
     uid = unit['id']
     traces = [cxx.signature(unit)]
-    total = 0
+    total = accepted = rejected = 0
     for mode, code in [('demo', unit['code']), ('answer', unit['solution']), ('trace', instrument(unit))]:
         exe = build(uid, mode, code, args)
+        if args.bounds and mode != 'trace':
+            good, bad = probe_inputs(exe, unit)
+            accepted += good
+            rejected += bad
         pairs = list(zip(unit['inputs'], unit['answers' if mode == 'answer' else 'sample']))
         if mode == 'answer':
             pairs.extend((case['stdin'], case['stdout'])
@@ -92,7 +149,7 @@ def execute(unit, args):
             assert len(walk) >= 2 and len(walk) <= 150, (uid, stdin, walk[:2])
             walk.append([0,'主程式',len(expected.splitlines()),{},0])
             traces.append(walk)
-    return total, traces
+    return total, traces, accepted, rejected
 
 
 def main():
@@ -105,6 +162,7 @@ def main():
     cli.add_argument('--partial', action='store_true', help='Allow an unfinished area while authoring')
     cli.add_argument('--fresh', action='store_true')
     cli.add_argument('--assertions', action='store_true')
+    cli.add_argument('--bounds', action='store_true', help='Also check input limits, empty input and diagnostics')
     args = cli.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     args.msvc = Path(args.compiler).stem.lower() == 'cl'
@@ -121,23 +179,28 @@ def main():
     if args.only:
         units = {uid: units[uid] for uid in args.only}
     results, total, errors = {}, 0, []
+    accepted = rejected = 0
     print(args.version, len(units), 'units', flush=True)
     with ThreadPoolExecutor(args.jobs) as pool:
         work = {pool.submit(execute, u, args): uid for uid, u in units.items()}
         for future in as_completed(work):
             uid = work[future]
             try:
-                count, traces = future.result()
+                count, traces, good, bad = future.result()
             except Exception as e:
                 errors.append(uid)
                 print('FAIL', uid, str(e)[:1250], flush=True)
             else:
                 results[uid] = traces
                 total += count
+                accepted += good
+                rejected += bad
                 if len(results) % 10 == 0:
                     print(len(results), 'units OK,', total, 'runs', flush=True)
     expected = sum(7 + len(u.get('scenarios', [])) for u in units.values())
     print(f'{len(results)}/{len(units)} units, {total}/{expected} runs, {len(results)*3} traces, failed: {errors}')
+    if args.bounds:
+        print(f'Input contract: {accepted} accepted, {rejected} rejected with exact diagnostics.')
     if errors or not results or total != expected:
         raise SystemExit(1)
     output = cxx.RECORDINGS

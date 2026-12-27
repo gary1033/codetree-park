@@ -60,7 +60,8 @@ def build():
         from course_pack import course_pack,workshop_pack
         package = course_pack(data)
         output[f'practice/CodeTree-{track}-coursebook.zip']=package
-        data['coursePack']=base64.b64encode(package).decode('ascii')
+        # On Pages the download already has its own URL. Embed it only for portable use.
+        data['coursePack']='' if PUBLIC else base64.b64encode(package).decode('ascii')
         if track=='cpp':
             data['workshopPacks']={name:base64.b64encode(workshop_pack(name,w)).decode('ascii')
                                    for name,w in data['workshops'].items()}
@@ -98,7 +99,13 @@ def build():
     with zipfile.ZipFile(portable,'w') as z:
         for name in ('index.html','python.html','cpp.html'):
             info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
-            z.writestr(info,output[name],compress_type=zipfile.ZIP_DEFLATED)
+            content=output[name]
+            if PUBLIC and name in ('python.html','cpp.html'):
+                marker=b'"coursePack":""'
+                assert content.count(marker)==1, name
+                book=output[f'practice/CodeTree-{Path(name).stem}-coursebook.zip']
+                content=content.replace(marker,b'"coursePack":"'+base64.b64encode(book)+b'"',1)
+            z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
     output['CodeTree-Park.zip']=portable.getvalue()
     target=ROOT/'docs' if PUBLIC else ROOT
     for name,content in output.items():

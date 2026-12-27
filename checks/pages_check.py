@@ -2,11 +2,12 @@
 """Verify Pages at the project subpath or against the actual public origin.
 Only fresh browser contexts and synthetic answers are used. No external study sites are opened.
 """
-import gzip,hashlib,io,json,re,sys,threading,zipfile
+import base64,gzip,hashlib,io,json,re,sys,threading,zipfile
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote,urlsplit,parse_qs
 from playwright.sync_api import sync_playwright
 
@@ -50,7 +51,13 @@ def audit(name,data):
 for k,b in resources.items():audit(k,b)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
     assert set(z.namelist())=={'index.html','python.html','cpp.html'}
-    assert all(z.read(k)==resources[k] for k in z.namelist())
+    assert z.read('index.html')==resources['index.html']
+    for track in ('cpp','python'):
+        page=track+'.html'
+        marker=b'"coursePack":""'
+        embedded=base64.b64encode(resources[f'practice/CodeTree-{track}-coursebook.zip'])
+        assert resources[page].count(marker)==1 and embedded not in resources[page]
+        assert z.read(page)==resources[page].replace(marker,b'"coursePack":"'+embedded+b'"',1)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
     assert sum(k.endswith('.md') for k in worksheets)==887
@@ -113,11 +120,37 @@ def server():
         try:yield 'http://127.0.0.1:'+str(s.server_port)+prefix
         finally:s.shutdown();thread.join()
 
+def check_portable(browser):
+    # Open the exact Pages ZIP without a server, in a clean profile with the network disabled.
+    with TemporaryDirectory() as folder, zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
+        z.extractall(folder)
+        ctx=browser.new_context(offline=True,accept_downloads=True,reduced_motion='reduce')
+        p=ctx.new_page()
+        errors=[]
+        p.on('request',lambda r:errors.append(r.url) if r.url.startswith('http') else None)
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        for lang in ('cpp','python'):
+            path=(Path(folder)/(lang+'.html')).as_uri()
+            p.goto(path+'#courses')
+            book='CodeTree-'+lang+'-coursebook.zip'
+            with p.expect_download() as receipt:
+                p.locator('button[data-get-coursebook]').click()
+            assert receipt.value.suggested_filename==book
+            assert receipt.value.path().read_bytes()==resources['practice/'+book]
+        assert not errors,errors
+        ctx.close()
+    print('OK: both course downloads from the published offline ZIP without network access.')
+
 def test(base):
     browser=pw.chromium.launch(headless=True)
     ctx=browser.new_context(accept_downloads=True,reduced_motion='reduce',viewport={'width':1366,'height':820})
     p=ctx.new_page()
+    requested=[]
+    p.on('request',lambda r:requested.append(r.url))
     p.set_default_timeout(5500)
+    if base == SITE:
+        # A cold navigation transfers the full lesson text and embedded editor.
+        p.set_default_navigation_timeout(45000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('request',lambda r:errors.append(r.url) if r.url.startswith('http') and not r.url.startswith(base) else None)
@@ -180,6 +213,11 @@ def test(base):
         assert q['vault']==['Workshop'] and q['file'][0].startswith('編程課/筆記/')
         assert 'CodeTree/'+COURSE+'/'+q['file'][0].split('/',2)[2]+'.md' in worksheets
         click('#book-close')
+        p.goto(url+'#courses')
+        book='practice/CodeTree-'+lang+'-coursebook.zip'
+        link='a[data-get-coursebook]'
+        assert L(link).get_attribute('href')==book and base+book not in requested
+        assert download(link)==resources[book]
         if lang=='cpp':
             for dest,expected in [('courses','00 C++ 分級課程索引'),('terms/syntax','01 C++ 語法速查'),
                                   ('learn/C01D','C01D 值與參考 · 方向專題')]:
@@ -210,6 +248,8 @@ def test(base):
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         print('OK:',lang,'map, downloads, Obsidian target, local JSON import and persistence, self-check and mobile routes.')
     assert not errors,errors
+    ctx.close()
+    check_portable(browser)
     browser.close()
 
 with sync_playwright() as pw, server() as url:

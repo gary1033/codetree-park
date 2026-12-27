@@ -223,7 +223,7 @@ python check.py P01 --answer
 
 [![C++ 第 17 章，以提早送達的通知說明等待條件，附驗證方法及教學影片](preview/CodeTree-Case.png)](https://gary1033.github.io/codetree-park/cpp.html#week/17)
 
-地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
+線上課表會在點選「下載練習包」時才取得整包檔案。下載離線網站後，三個網頁已內含兩門課的完整練習包。地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
 
 ## 從一個目標開始
 
@@ -385,7 +385,7 @@ python -X utf8 -B checks/classroom_media.py
 [專題測資](src/cpp_courses/projects.psv)每份作品另列三組輸入、預期輸出和推導。[本機專案](src/cpp_workshops.py)使用獨立原始碼，例如 [CUDA](src/cpp_courses/native/cuda-sum.txt) 和 [C++20 交易簿](src/cpp_courses/native/portable/ledger.txt)。後者的 `!` 行記錄除錯用的檔名、修改前後片段和原因。修改範例、輸入或觀察欄位後，先檢查原始碼，再用 `python -X utf8 -B checks/cpp_course_check.py --only C01A --record` 只更新指定課號的回放。
 
 ```powershell
-python -X utf8 -B checks/cpp_course_check.py --assertions --fresh
+python -X utf8 -B checks/cpp_course_check.py --assertions --fresh --bounds
 python -X utf8 -B checks/cpp_workshop_check.py
 python -X utf8 -B build.py --pages
 python -X utf8 -B checks/cpp_course_pack_check.py --pages --all
@@ -394,7 +394,7 @@ python -X utf8 -B checks/cpp_syntax_ui.py
 python -X utf8 -B checks/course_readings.py --cpp --pages
 ```
 
-第一行驗證 1,062 組範例、1,062 組改寫解答、354 組加測、306 組專題情境與 1,062 次範例回放。第二行在暫存目錄編譯 62 份專案的原版和刻意修改版，分別預期成功與測試失敗。其他 40 份專案按各自的說明另行驗證。這兩項和練習包檢查都可加 `--compiler cl` 改用 MSVC。瀏覽器測試可用 `--area 8` 指定多執行緒區，或用 `--live --all` 檢查公開版。專題測試會重跑前三組與加測，整套共比對 3,192 次輸出，其中 408 次屬於重複檢查。
+第一行驗證 1,062 組範例、1,062 組改寫解答、354 組加測、306 組專題情境與 1,062 次範例回放。`--bounds` 另以範例和解答檢查數值上下限、個別欄位超出範圍、超長字串與空白輸入。這一輪只檢查輸入處理、結束碼與錯誤訊息，演算法的輸出另依題目測資驗證。第二行在暫存目錄編譯 62 份專案的原版和刻意修改版，分別預期成功與測試失敗。其他 40 份專案按各自的說明另行驗證。在 Visual Studio 開發人員 PowerShell 可將第一行的 `--assertions` 換成 `--compiler cl`，第二行和練習包檢查則直接加上 `--compiler cl`。瀏覽器測試可用 `--area 8` 指定多執行緒區，或用 `--live --all` 檢查公開版。專題測試會重跑前三組與加測，整套共比對 3,192 次輸出，其中 408 次屬於重複檢查。
 
 ### 維護 Python 分級課與專題
 

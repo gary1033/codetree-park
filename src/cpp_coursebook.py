@@ -36,7 +36,7 @@ def references(data):
 
 def input_block(spec):
     """Generate visible declarations and range checks for the editable program."""
-    lines, names, tests, labels = [], [], [], []
+    lines, names, tests, labels, captions = [], [], [], [], []
     for entry in spec.split(','):
         var, *bounds = entry.split(':')
         assert var.isidentifier() and var not in names
@@ -47,18 +47,20 @@ def input_block(spec):
             lines.append(f'int {var}{{}};')
             tests.extend([f'{var} < {low}', f'{var} > {high}'])
             labels.append(f'{var} = {low}..{high}')
+            captions.append(f'{var} = {low} 至 {high}')
         else:
             assert not bounds
             lines.append(f'std::string {var};')
             tests.append(f'{var}.size() > 256')
             labels.append(var + ' (1..256 bytes)')
+            captions.append(var + ' (1 至 256 位元組)')
     stream = '!(std::cin >> ' + ' >> '.join(names) + ')'
     lines.append('if (' + stream + ' ||')
     for i in range(0, len(tests), 2):
         lines.append('    ' + ' || '.join(tests[i:i+2]) + (' ||' if i+2 < len(tests) else ') {'))
     lines += [r'    std::cerr << "Expected ' + ', '.join(labels) + r'\n";',
               '    return 1;', '}']
-    return lines, names, ', '.join(labels)
+    return lines, names, ', '.join(captions)
 
 
 def program(spec, source):
@@ -177,7 +179,7 @@ def parse(text, refs, scenarios):
     body = program(spec, code)
     if challenges:
         body['scenarios'] = challenges
-    fmt = hint + '。以空白分隔，依序讀取 ' + body.pop('bounds').replace('..', ' 至 ').replace('bytes', '位元組') + '。'
+    fmt = hint + '。以空白分隔，依序讀取 ' + body.pop('bounds') + '。'
     return dict(id=uid, level=level, parent=parent, title=title, prior=prior, format=fmt,
                 minutes=BLOCKS[level], lead=lead, term=term, sections=sections, error=error,
                 quiz=dict(question=q, choices=choices, correct=correct, reason=reason),

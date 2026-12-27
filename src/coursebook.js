@@ -4,6 +4,13 @@ const Courses=(()=>{
   const Plan=CoursePlan,T=Trails,U=DATA.coursebook,ids=Object.keys(U),levels=DATA.courseLevels;
   const lang=DATA.lang,ext=bluePark?'.cpp':'.py';
   const {inline,tokens}=Classroom;
+  const packName='CodeTree-'+DATA.track+'-coursebook.zip';
+  function fullDownload(label,style=''){
+    const body=ic('download',style?17:16)+label;
+    return DATA.coursePack
+      ? `<button class="${style}" data-get-coursebook>${body}</button>`
+      : `<a class="${style}" data-get-coursebook href="practice/${packName}" download="${packName}">${body}</a>`
+  }
   const has=id=>typeof id==='string'&&Object.hasOwn(U,id);
   const stages=c=>[...(bluePark?'ABCD':'ABC')].map(s=>c+s).filter(has);
   const project=d=>(bluePark?'CR':'PR')+two(d.index+1);
@@ -127,7 +134,7 @@ const Courses=(()=>{
         <div><div class="unit-kicker">C++　/　18 個大區　·　${Object.keys(libraries).length} 份實作</div>
           <h1 class="zh">本機專案</h1>
           <p>每份專題都有獨立專案。先選大區，或用手邊的工具篩選。其中 62 份只需 C++20 編譯器，附可重現的除錯挑戰。套件與硬體需另備。</p></div>
-        <button class="button primary" data-get-coursebook>${ic('download',17)}下載全套練習包</button>
+        ${fullDownload('下載全套練習包','button primary')}
       </header>
       <div class="unit-controls native-controls">
         <label>${ic('search',18)}<input id="native-search" type="search" placeholder="輸入課號或工具，例如 Qt、CUDA" aria-label="查詢本機專案與工具"></label>
@@ -219,7 +226,7 @@ const Courses=(()=>{
       <a href="#terms${d?'/'+d.key:''}">${ic('book',16)}${d?'本區名詞':'名詞速查'}</a>
       ${bluePark?`<a href="#courses/projects">${ic('flag',16)}專題清單 · 已驗收 ${totalsForBuilds()}</a>
         <a href="${libraryLink(d)}">${ic('code',16)}${d?'本區實作':'本機專案'} · ${d?nativeFor(d).length:Object.keys(libraries).length}</a>`:''}
-      <button data-get-coursebook>${ic('download',16)}下載 ${lang} 練習包</button></div>`
+      ${fullDownload('下載 '+lang+' 練習包')}</div>`
   }
   function islandShelf(){
     return T.lands.map(d=>{
@@ -539,7 +546,7 @@ const Courses=(()=>{
       ${Object.entries(w.files).map(([name,code])=>`<details><summary>${esc(name)}</summary><pre><code>${esc(code)}</code></pre></details>`).join('')}
       <p><b>怎麼驗收</b>　${inline(w.expected)}</p>
       ${debugChallenge(w.fault)}
-      <button class="button light" data-get-coursebook>${ic('download',17)}下載含本機專案的 C++ 練習包</button>${u.parent?'':related}</section>`
+      ${fullDownload('下載含本機專案的 C++ 練習包','button light')}${u.parent?'':related}</section>`
   }
   function rubric(u){
     if(!u.milestones.length)return '';
@@ -714,8 +721,8 @@ const Courses=(()=>{
         download(Uint8Array.from(atob(DATA.workshopPacks[key]),c=>c.charCodeAt(0)),'CodeTree-cpp-'+key+'.zip','application/zip')
       }
     });
-    el.querySelectorAll('[data-get-coursebook]').forEach(button=>button.onclick=()=>{
-      download(Uint8Array.from(atob(DATA.coursePack),c=>c.charCodeAt(0)),'CodeTree-'+DATA.track+'-coursebook.zip','application/zip')
+    el.querySelectorAll('button[data-get-coursebook]').forEach(button=>button.onclick=()=>{
+      download(Uint8Array.from(atob(DATA.coursePack),c=>c.charCodeAt(0)),packName,'application/zip')
     })
   }
   return {page,mount,valid,merge,md,stats,districtLink,mapLink,subtitle,tally,rungs,find}

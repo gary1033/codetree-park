@@ -17,6 +17,7 @@ from cpp_coursebook import ARCHIVE, primary_ids
 from course_pack import course_pack
 from cpp_workshops import guide_excerpt,guide_label
 from pathways import make_data
+from cpp_course_check import input_rules
 
 
 def check_content(data):
@@ -46,6 +47,17 @@ def check_content(data):
             if u['level'] == 4:
                 assert sum(k.endswith('D') and k in keys for k in u['prior']) >= 2
             assert 'TODO' in u['stub'] and u['solution'] != u['code']
+            # Field names (including "bytes"), types and bounds must match the C++ source.
+            rules = input_rules(u)
+            for kind in ('code', 'stub', 'solution'):
+                fields = re.search(r'std::cin >> ([\w >]+)\)', u[kind])[1].split(' >> ')
+                assert fields == list(rules), (key, kind, fields, rules)
+                for name, limits in rules.items():
+                    if limits is None:
+                        assert f'std::string {name};' in u[kind] and f'{name}.size() > 256' in u[kind]
+                    else:
+                        a, b = limits
+                        assert re.search(rf'\b{name} < {a} \|\|\s+{name} > {b}\b', u[kind]), (key, name)
             assert u['term']['readings'] and len(data['courseWalks'][key]) == 3
             assert u['steps'][-1][0] == len(u['code'].splitlines())
     print('18 regions, 84 full progressions, 354 paths, 102 project checklists and 102 native labs.',flush=True)

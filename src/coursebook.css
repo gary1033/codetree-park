@@ -273,7 +273,7 @@
 .unit-plan-nav,.unit-plan-nav a,.unit-plan-nav button,.unit-plan-tools,.unit-plan-tools label,.unit-week summary,.unit-extension h2{display:flex;align-items:center}
 .unit-plan-nav{flex-wrap:wrap;gap:8px 24px;padding-top:14px}
 .unit-plan-nav a,.unit-plan-nav button{gap:6px;color:#125d44;font-size:14px;font-weight:650;text-align:left;min-height:30px}
-.unit-plan-nav button{margin-left:auto}
+.unit-plan-nav [data-get-coursebook]{margin-left:auto}
 .unit-plan-nav a:hover,.unit-plan-nav button:hover{text-decoration:underline;text-underline-offset:4px}
 .unit-prior>.unit-plan-nav{padding-top:0;gap:2px 18px}
 .unit-prior>.unit-plan-nav a{border:none;background:none;padding:0}
@@ -302,7 +302,7 @@
 .unit-read small{display:block;margin:0 0 4px 21px;line-height:1.6}
 .unit-read+.unit-read{border-top:1px solid var(--u-border);padding-top:13px}
 @media(max-width:920px){
- .unit-plan-nav button,.unit-plan-tools .primary{margin-left:0}
+ .unit-plan-nav [data-get-coursebook],.unit-plan-tools .primary{margin-left:0}
 }
 @media(max-width:660px){
  .unit-plan-nav{gap:3px 14px;padding:12px 0 0}
