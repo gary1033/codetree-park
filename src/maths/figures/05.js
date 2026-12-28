@@ -32,7 +32,8 @@ if(u.area==='05'){
   },1);
   figure('M15A',([x],v)=>{
     const a=2*x-3,b=x*a+4;
-    return rack([['讀入 2',2],['乘 x 減 3',a,sky],['乘 x 加 4',b,sky],['乘 x 減 5',v,orange]],'把上一步的整個結果乘以 '+x+'，再加下一個係數。四個係數只需三輪乘加。')
+    return traces([['多項式',teal,sweep([x],0,21)]],x+10,'黑框圓點是目前的輸出。',['x = −10','x = 10'])+
+      rack([['讀入 2',2],['乘 x 減 3',a,sky],['乘 x 加 4',b,sky],['乘 x 減 5',v,orange]],'把上一步的整個結果乘以 '+x+'，再加下一個係數。四個係數只需三輪乘加。')
   });
   figure('M15B',([a],v)=>{
     const seq=list(17,j=>valueAt(u,[j-8]));
@@ -41,8 +42,11 @@ if(u.area==='05'){
   figure('M15C',([x,b],v)=>{
     const chain=(y,name,first,out,c)=>word(20,y+21,name,ink,'start')+tile(89,y,60,32,x,c)+word(170,y+21,'→')+
       tile(193,y,70,32,first,c)+word(283,y+21,'→')+tile(303,y,70,32,out,c);
-    return panel('對調倍增與平移的次序',chain(14,'g ∘ f',2*x,v,teal)+chain(64,'f ∘ g',x+b,2*(x+b),sky),114,
-      '上排先乘 2 再加 '+b+'，下排先平移再倍增。下排減上排等於 '+b+'，這裡只有 b=0 時相同。')
+    return panel('對調倍增與平移的次序',chain(14,'g ∘ f',2*x,v,teal)+chain(64,'f ∘ g',x+b,2*(x+b),sky)+
+      line(28,125,364,125,muted)+line(196,114,196,136,dim,1)+
+      dot(196+6*v,120,5,teal)+dot(196+12*(x+b),130,5,sky)+
+      word(28,146,'−28')+word(196,146,'0')+word(364,146,'28'),158,
+      '數線上兩個點是各排輸出。上排先乘 2 再加 '+b+'，下排先平移再倍增。下排減上排等於 '+b+'，這裡只有 b=0 時相同。')
   },1);
   figure('M15D',([x,n],v)=>{
     const seq=sweep([x,n],1,11);

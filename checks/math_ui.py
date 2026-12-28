@@ -60,9 +60,12 @@ def sweep(b,base):
                 check(all('.ask').length===2&&all('[data-answer]').length===6,'questions');
                 check(all('.eq:not([hidden])').length===1,'initial proof');
                 $('#next-step').click();
-                check(all('.eq:not([hidden])').length===2,'step');
+                check(all('.eq:not([hidden])').length===1&&+$('.eq:not([hidden])').dataset.page===1 &&
+                  $('.eq:not([hidden]) h3').textContent.endsWith(u.steps[1].title),'step');
                 $('#show-steps').click();
                 check(all('.eq:not([hidden])').length===u.steps.length,'proof');
+                check(!$('.katex-error')&&all('.eq .calc .tex-scroll annotation').length===u.steps.flatMap(s=>s.lines).length,'LaTeX');
+                check(all('.eq .proof-example svg').length>=u.steps.length,'illustrations');
                 check(all('[data-item]').length===u.milestones.length,'milestones');
                 check(knobs.length===u.params.length,'params');
                 check(all('#live-steps li').length>=2&&$('#live-result').textContent===$('#reading').textContent,'live work');
@@ -97,7 +100,7 @@ def sweep(b,base):
             report.extend(part[1])
             if b.browser_type.name=='webkit':
                 # WebKit enforces at most 100 history changes per 10 s per document.
-                p.wait_for_timeout(max(1,1720-1000*(monotonic()-since)))
+                p.wait_for_timeout(max(1,3150-1000*(monotonic()-since)))
         assert len(set(report))==len(report)==208,report
         print(f'PASS {width}px, all 208 lessons, derivations, endpoints, 832 inputs, {len(report)} custom figures')
     finish(p,errors)
@@ -500,7 +503,9 @@ def guides(b,base):
     assert L('[data-guide]').count()==48
     assert p.evaluate("""all('[data-guide]').every((e,i)=>{
       const id=e.dataset.guide,g=MATH.guides[id];
-      return +id===i+1&&e.querySelector('details').textContent.includes(g.solution)&&
+      const answer=e.querySelector('details p').cloneNode(true);
+      answer.querySelectorAll('.katex').forEach(node=>node.replaceWith('$'+node.querySelector('annotation').textContent+'$'));
+      return +id===i+1&&answer.textContent===g.solution&&e.querySelector('.math-line annotation').textContent===g.tex&&
         [...e.querySelectorAll('.bridge-list a')].every((a,j)=>a.hash==='#learn/M'+id+'ABCD'[j]+'/lab')
     })""")
     for w in [320,390,768,870,1050,1440]:
@@ -518,7 +523,7 @@ def guides(b,base):
     assert L('.guide-snippet.selected details p').is_visible()
     L('.guide-snippet.selected a[href="#learn/M40B/lab"]').click()
     L('.guide-inline summary').first.click()
-    assert L('.guide-inline .math-line').text_content()==p.evaluate('MATH.guides["40"].notation')
+    assert L('.guide-inline .math-line annotation').text_content()==p.evaluate('MATH.guides["40"].tex')
     assert p.evaluate('Object.keys(state.badges).length===0')
     finish(p,errors)
     print('PASS 48 guides, 192 linked labs, 6 viewports, one-step lookup and answer reveal')
@@ -536,9 +541,11 @@ def gallery(b,base):
     L('#pj-reset').click()
     assert L('.project-card').count()==64 and p.url.endswith('#projects')
     assert p.evaluate("""all('.project-card').every(card=>{
-        const k=card.dataset.project,u=U[k];
+        const k=card.dataset.project,u=U[k],brief=card.querySelector('.pj-output').cloneNode(true);
+        brief.querySelector('b').remove();
+        brief.querySelectorAll('.katex').forEach(node=>node.replaceWith('$'+node.querySelector('annotation').textContent+'$'));
         return card.querySelector('h2 a').hash==='#learn/'+k&&
-          card.querySelector('.pj-output').textContent.includes(u.milestones[0])&&
+          brief.textContent===u.milestones[0]&&
           card.querySelector('.pj-info').textContent.includes((4+u.scenarios.length)+' 組測資')&&
           card.querySelectorAll('details a[href^="#learn/"]').length===itinerary([k]).length-1&&
           [...card.querySelectorAll('details a')].every(a=>own(U,a.hash.slice(7))||own(C,a.hash.slice(7).split('/')[0]))
@@ -590,7 +597,11 @@ def suites(b,base):
             L('[data-result-case]').nth(i).click()
             assert s['title'] in L('.suite-input').inner_text() and L('.suite-input pre').text_content()==s['stdin']
             L('.reference-out summary').click()
-            assert L('.unit-extra-why').text_content()==s['why']
+            assert L('.unit-extra-why').evaluate("""e=>{
+                const copy=e.cloneNode(true);
+                copy.querySelectorAll('.katex').forEach(node=>node.replaceWith('$'+node.querySelector('annotation').textContent+'$'));
+                return copy.textContent
+            }""")==s['why']
         assert L('#program-stdin').input_value()=='37' and p.evaluate('k=>!state.badges[k]',k)
         if k=='MR16':
             L('[data-code=task]').click()

@@ -34,7 +34,7 @@ function workbench(g,u,setPoint){
     if(start<u.params[i].lo||start+n-1>u.params[i].hi)throw RangeError(u.id+' figure axis '+i);
     return list(n,j=>{const q=p.slice();q[i]=start+j;return valueAt(u,q)})
   };
-  function plane(scale=10,ox=196,oy=135,maxX=17,maxY=12){
+  function plane(scale=10,ox=196,oy=135,maxX=17,maxY=12,showAxes=true){
     const screen=([x,y])=>[ox+x*scale,oy-y*scale];
     const mark=(a,c=teal,r=5)=>dot(...screen(a),r,c);
     const seg=(a,b,c=teal,w=2.5)=>line(...screen(a),...screen(b),c,w);
@@ -50,7 +50,7 @@ function workbench(g,u,setPoint){
     for(let i=-maxY;i<=maxY;i++)if(i)grid+=seg([-maxX,i],[maxX,i],pale,.7);
     grid+=seg([-maxX,0],[maxX,0],dim,1.5)+seg([0,-maxY],[0,maxY],dim,1.5);
     const axes=word(ox+maxX*scale+10,oy+4,'x')+word(ox,Math.max(14,oy-maxY*scale-5),'y');
-    return {screen,mark,seg,path,arrow,grid:grid+axes,scale,ox,oy}
+    return {screen,mark,seg,path,arrow,grid:showAxes?grid+axes:grid,scale,ox,oy}
   }
   function drawing(p,v){
     const [x,y,k]=p,O=[0,0],P=[x,y];
@@ -99,6 +99,7 @@ function workbench(g,u,setPoint){
   }
   const dragging=['M37A','M37B','M37C','M37D','M39A','M39B','M39C','M40B','M40C'];
   if(dragging.includes(id)){
+    if(!setPoint)return {update(p,v){g.innerHTML=drawing(p,v).replace(/拖動[^<]*/g,'')}};
     g.innerHTML='<div class="drag-canvas" role="group" tabindex="0" aria-label="拖動座標，亦可用方向鍵或下方滑桿調整"></div>';
     const canvas=g.firstElementChild;
     const [sx,sy,scale]=id==='M39C'?[124,199,24]:id==='M37C'||id==='M37D'?[183,135,11]:[196,134,10];
@@ -134,7 +135,7 @@ function polar(p){
     const offset=id==='M41D'?[10,3]:id==='M38D'?[0,12]:A;
     const orig=id==='M41D'?[a-10,b-3]:id==='M38B'?[a,0]:id==='M38D'?[10,0]:[a,b];
     const end=rot(orig),size=id==='M41B'?10.5:id==='MR13'?11:Math.max(4,Math.hypot(...orig)+1);
-    const view=plane(106/size,196,125,Math.floor(size*1.57),Math.floor(size));
+    const view=plane(106/size,196,125,Math.floor(size*1.57),Math.floor(size),id!=='M38D');
     const {grid,screen,seg,arrow,mark,path,scale}=view;
     let body=grid,info='';
     if(id==='MR13'){
@@ -152,6 +153,14 @@ function polar(p){
       const R=Math.hypot(...orig);
       body+=disk(...screen(A),R*scale,'#6eaa9c');
       if(id==='M38D'){
+        const [X,Y]=screen(end);
+        const y0=screen([0,-12])[1];
+        body+=line(339,y0,339,20,dim,1.5)+
+          [2,12,22].map(h=>{
+            const ht=screen([0,h-12])[1];
+            return line(334,ht,344,ht,ink,1.4)+word(350,ht+4,h+' m',ink,'start')
+          }).join('')+line(339,y0,339,Y,orange,3.4)+dot(339,Y,4.5,orange)+
+          curve([[X,Y],[338,Y]],orange,1.6,'4 4');
         body+=seg([-4,-12],A,ink,3)+seg([4,-12],A,ink,3)+seg([-7,-12],[7,-12],ink,2);
         body+=times(12,j=>{
           const theta=angle+(j-a)*Math.PI/6,seat=[10*Math.cos(theta),10*Math.sin(theta)];
@@ -163,6 +172,7 @@ function polar(p){
       else body+=path([A,[end[0],0],end],orange,1.7,'4 4')+arrow(A,end,ink)+mark(A,ink,3.6);
       if(id!=='M38D')body+=mark(end,orange,5);
       info='中心 '+xy(...offset)+' · 旋轉後 '+xy(end[0]+offset[0],end[1]+offset[1]);
+      if(id==='M38D')info+='。橘色標尺從地面量到第 '+a+' 號座艙，高 '+pretty(12+end[1])+' 公尺。'
     }
     return diagram('繞指定中心旋轉的軌跡',body,253)+detail(info)
   }
@@ -191,7 +201,8 @@ function polar(p){
       const y=13+j*42;
       return word(53,y+16,a*500+[0,b,c][j],ink,'end')+box(65,y,238,22,pale)+
         box(65,y,238*x/sum,22,j?teal:orange)+word(384,y+16,pretty(x/sum*100)+'%',ink,'end')
-    }).join(''),138)+detail('左側是原分數。三個權重同除以總和，橘色為第一類。')
+    }).join('')+line(65,148,303,148,pale,3)+times(7,i=>line(65+i*238/6,142,65+i*238/6,154,dim,1))+
+      dot(184+a*238/6,148,5,ink)+word(184,173,'共同基準 '+500*a),186)+detail('左側是原分數。三個權重同除以總和，橘色為第一類。')
   }
   function quantize([e,k],v){
     const gap=2**(e-23),step=Math.max(1,gap),limit=Math.max(32,gap);
@@ -307,7 +318,42 @@ function pcm([a,b],v){
   };
   // @FIGURES@
   if(own(viewers,id)){
-    const [render,animate]=viewers[id];
-    return {animate,update(p,v){g.innerHTML=render(p,v)}}
+    const [render,animate,probe]=viewers[id];
+    if(!probe)return {animate,update(p,v){g.innerHTML=render(p,v)}};
+    // A second, independent scale illustrates a limit without changing the program inputs.
+    const {name,key,values}=probe;
+    const step=Number(g.closest('[data-page]')?.dataset.page);
+    const begin=probe.steps[step]??0,initialFill=probe.fillAt===step;
+    let row=begin,current,result,filled=initialFill;
+    g.innerHTML=`<div class="probe-plot"></div>
+      <div class="probe-strip" role="group" aria-label="${esc(name)}">
+        <span>${esc(name)} ${typeset(key)}</span>
+        ${values.map((h,n)=>`<button type="button" data-probe="${n}" aria-pressed="${n===begin}">${h}</button>`).join('')}
+      </div>
+      ${probe.fillAt!=null?`<div class="probe-strip" role="group" aria-label="缺口處的定義">
+        <span>切換函數</span>
+        <button type="button" data-fill="0">原函數</button>
+        <button type="button" data-fill="1">補點後</button>
+      </div>`:''}`;
+    const switches=[...g.querySelectorAll('[data-fill]')];
+    const choices=[...g.querySelectorAll('[data-probe]')];
+    function paint(){
+      g.firstElementChild.innerHTML=render(current,result,values[row],filled);
+      switches.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(Boolean(j)===filled)));
+      choices.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===row)))
+    }
+    choices.forEach((btn,j)=>btn.onclick=()=>{
+      row=j;paint()
+    });
+    switches.forEach((btn,j)=>btn.onclick=()=>{filled=Boolean(j);paint()});
+    return {animate,
+      update(p,v){current=p;result=v;paint()},
+      snapshot:()=>({row,filled}),
+      restore(settings){row=settings.row;filled=settings.filled;paint()},
+      describe:()=>name+' '+values[row]+(switches.length?'，'+(filled?'補點後':'原函數'):''),
+      adjusted:()=>row!==begin||filled!==initialFill,
+      reset(){row=begin;filled=initialFill;paint()},
+      original:()=>name+' '+values[begin]+(switches.length?'，'+(initialFill?'補點後':'原函數'):'')
+    }
   }
 }

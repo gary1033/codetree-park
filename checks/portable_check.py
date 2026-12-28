@@ -69,10 +69,11 @@ for name,d in tracks.items():
     assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
 from maths import catalog
 zones, math_units=catalog()
-available={'map','guide','projects','catalog','diagnosis','diagnosis/review','progress','plan'}
+available={'map','guide','symbols','projects','catalog','diagnosis','diagnosis/review','progress','plan'}
 available.update(path+z['id'] for z in zones for path in ('area/','plan/area-','diagnosis/','projects/','guide/','catalog/','map/'))
 available.update('learn/'+k+suffix for k in math_units for suffix in
                  ('','/read','/proof','/lab','/run','/quiz','/task','/project','/run/python','/run/cpp','/task/python','/task/cpp'))
+available.update(f'learn/{k}/proof/{n}' for k,u in math_units.items() for n in range(1,len(u['steps'])+1))
 available.update('guide/'+u['area']+'/'+k[1:3] for k,u in math_units.items() if u['group'])
 available.update('plan/route-'+str(i).zfill(2) for i in range(1,9))
 available.update('plan/'+k for k in ['all',*math_units])
@@ -174,5 +175,25 @@ with sync_playwright() as p:
             page.reload()
             assert L('[data-build-check="1"]').is_checked()
         print('OK:',name,'offline downloads, graded lessons, saved state, 15 deep links and returns on narrow and wide screens.')
+    math_url=(cache/'math.html').as_uri()
+    page.goto(math_url+'#learn/M38D/proof/2')
+    L('.proof-drawing svg').first.wait_for()
+    assert L('#step-label').text_content()=='2 / 3'
+    assert L('.calc .katex-mathml math[display="block"]').count()==3
+    assert L('.proof-out b').text_content()=='2'
+    assert page.evaluate("""async()=>{
+      const fonts=[...document.fonts].filter(f=>f.family.includes('KaTeX'));
+      await Promise.all(fonts.map(f=>f.load()));
+      return fonts.length>=20&&fonts.every(f=>f.status==='loaded')
+    }""")
+    L('#play-proof').click()
+    L('#next-line').click()
+    assert L('.current-line .line-reason').is_visible()
+    page.goto(math_url+'#symbols')
+    L('#symbol-query').fill('∂')
+    assert L('.symbol-card h2').all_text_contents()==['偏微分']
+    page.goto(math_url+'#progress')
+    download('#practice-pack','CodeTree-math.zip')
+    print('OK: math proof bookmarks, offline fonts, MathML, follow mode, symbols and exercise download.')
     assert not errors,errors
     browser.close()

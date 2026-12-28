@@ -119,7 +119,7 @@ function badge(id){
 function row(id,desc='',href=hrefFor(id)){
   const u=topicOf(id),m=own(U,id);
   return `<a class="m-row" href="${esc(href)}" data-row="${id}"><span class="rank ${m?'lv'+u.level:u.track}">${m?levels[u.level]:label(id)}</span>
-    <span><strong>${esc(u.title)}</strong><small>${id} · ${esc(desc||u.topic)}</small></span>
+    <span><strong>${esc(u.title)}</strong><small>${id} · ${m?prose(desc||u.topic):esc(desc||u.topic)}</small></span>
     <span class="m-time">${badge(id)} ${u.minutes} 分</span>${ic('right',17)}</a>`
 }
 function hero(title,sub,kicker='數學島',right=''){

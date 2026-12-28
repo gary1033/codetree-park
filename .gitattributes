@@ -8,5 +8,6 @@
 *.gz binary
 *.mp4 binary
 *.png binary
+*.woff2 binary
 # This negative test uses an intentionally empty last TSV field.
 practice/data/dirty.tsv whitespace=-blank-at-eol

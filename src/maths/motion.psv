@@ -1,0 +1,208 @@
+M01A|n=2 n=6 n=4
+M01B|k=6 n=2 n=5
+M01C|n=5 n=0 n=8
+M01D|r=4 r=0 r=1
+M02A|a=-3 b=-2 a=1
+M02B|k=3 k=0 k=2
+M02C|p=3 p=5 q=9
+M02D|n=21 n=24 n=33
+M03A|n=4 n=0 n=2
+M03B|n=4 n=0 n=4
+M03C|x=-1 x=7 x=0
+M03D|n=10 n=5 n=6
+MR01|n=6 n=10 n=15 n=19
+M04A|a=3 b=0 a=0
+M04B|n=4 n=4 n=0
+M04C|n=8 n=11 n=15
+M04D|n=0 n=5 n=10
+M05A|n=4 n=0 n=1
+M05B|k=0 k=0 k=3
+M05C|a=3 a=0 b=0
+M05D|n=3 n=0 n=1
+M06A|n=4 n=0 n=4
+M06B|n=0 k=0 n=6
+M06C|n=5 n=0 n=2 n=3
+M06D|n=0 n=3 n=5
+MR02|k=0 k=0 n=7 k=1
+M07A|n=6 n=1 n=2
+M07B|n=0 n=2 n=6
+M07C|n=6 n=2 n=4
+M07D|s=0 s=5 s=4
+M08A|a=1 a=5 b=1
+M08B|k=0 k=0 k=3
+M08C|a=9 a=2 b=2
+M08D|b=6 b=10 a=4
+M09A|a=4 a=0 b=0
+M09B|k=3 k=5 k=1
+M09C|k=0 k=5 k=0
+M09D|n=3 n=1 n=1 n=2
+MR03|t=0 t=4 n=1
+M10A|d=10 d=2 d=3
+M10B|t=9 b=8 t=1
+M10C|r=7 r=6 r=3
+M10D|k=3 k=1 k=1
+M11A|x=7 x=8 x=4
+M11B|x=14 x=15 x=6
+M11C|c=5 c=0 c=2
+M11D|c=4 c=1 c=4
+M12A|a=5 a=1 b=0
+M12B|b=0 k=6 b=1
+M12C|c=5 c=0 d=9
+M12D|x=6 x=1 x=2
+MR04|d=1 d=2 k=0 d=6
+M13A|b=8 a=2 b=4
+M13B|a=8 b=10 b=6
+M13C|k=2 k=8 k=10
+M13D|b=10 b=0 b=2
+M14A|p=27 p=12 p=27
+M14B|r=40 r=30 r=46
+M14C|a=2 a=2 a=5
+M14D|r=14 r=15 n=4
+M15A|x=-3 x=-2 x=3
+M15B|a=-3 a=-4 a=4
+M15C|b=-2 b=4 b=0
+M15D|n=4 n=0 n=0 x=1
+MR05|a=8 b=9 a=1
+M16A|s=7 s=2 s=12
+M16B|s=8 s=2 s=5
+M16C|r=1 r=5 r=8
+M16D|r=5 r=0 r=8
+M17A|m=0 f=0 m=10
+M17B|k=0 k=10 k=25
+M17C|k=3 k=0 k=0
+M17D|k=40 k=10 k=25
+M18A|k=0 k=2 k=3
+M18B|a=5 a=0 a=5
+M18C|n=5 n=0 n=0
+M18D|k=5 k=0 a=1
+MR06|k=4 k=0 k=2
+M19A|k=10 k=0 k=5
+M19B|k=0 k=5 k=5
+M19C|a=-3 a=3 a=-3
+M19D|d=0 d=10 d=4 d=0
+M20A|n=9 n=1 n=4
+M20B|n=9 n=1 n=9
+M20C|d=5 d=4 d=1 d=2
+M20D|s=6 s=3 s=6
+M21A|k=40 k=45 k=72
+M21B|t=2 t=-3 t=-2
+M21C|k=5 k=3 k=5
+M21D|k=75 k=20 k=55
+MR07|d=5 d=14 d=10 d=14
+M22A|n=5 n=4 n=1
+M22B|b=4 b=1 b=1
+M22C|k=8 k=2 k=5
+M22D|n=10 n=1 n=10
+M23A|x=34 x=28 x=34
+M23B|a=6 a=6 a=1
+M23C|n=4 n=75 n=90
+M23D|k=5 k=2 k=10
+M24A|n=9 n=1 n=4
+M24B|d=8 d=4 d=4
+M24C|a=18 b=10 a=19
+M24D|m=10 m=2 m=30
+MR08|r=1 r=5 b=2
+M25A|h=0 h=-2 h=2
+M25B|a=1 a=5 a=4
+M25C|y=9 y=1 y=10
+M25D|y=0 y=20 y=14
+M26A|n=4 n=0 n=0
+M26B|n=14 n=60 n=12
+M26C|n=0 n=5 n=0
+M26D|a=-6 a=-1 b=24
+M27A|k=6 k=1 k=80
+M27B|a=0 a=3 a=-4 a=0
+M27C|n=1 n=6 b=8 n=6
+M27D|d=3 d=3 d=7 k=3
+MR09|b=-4 a=3 c=-4 b=3
+M28A|k=7 k=8 k=1
+M28B|t=4 t=0 t=1
+M28C|y=1 y=12 y=1
+M28D|k=0 a=4 k=1 k=0
+M29A|n=8 n=1 n=9 n=1
+M29B|t=0 t=6 t=2
+M29C|t=5 t=4 t=0 t=0
+M29D|a=30 b=10 b=20
+M30A|x=-3 x=-4 y=-6
+M30B|t=4 t=5 t=0
+M30C|w=-2 w=2 w=3 w=-2
+M30D|w=-1 w=4 w=2
+MR10|w=0 t=6 w=3 w=4
+M31A|d=1 b=1 b=1
+M31B|k=6 e=20 k=0
+M31C|e=10 e=0 e=10
+M31D|n=6 n=0 n=0
+M32A|n=8 n=1 n=5
+M32B|n=6 n=6 n=1
+M32C|e=8 e=1 e=15 e=46
+M32D|n=5 n=6 n=1
+M33A|d=10 d=65 d=25
+M33B|n=3 a=4 n=0
+M33C|n=6 n=4 n=0
+M33D|a=14 k=8 a=9
+MR11|e=8 e=0 e=15 e=5
+M34A|y=0 y=3 y=12
+M34B|k=0 k=0 a=-4
+M34C|q=2 p=4 q=-5 p=-4
+M34D|k=1 k=4 k=2
+M35A|w=3 k=0 k=5
+M35B|k=2 n=0 k=12
+M35C|k=1 k=15 k=50 k=30
+M35D|k=1 c=5 k=9
+M36A|z=-4 z=5 z=4
+M36B|n=0 a=5 a=0
+M36C|b=0 b=15 b=0 b=12
+M36D|q=8 q=10 b=2 p=12
+MR12|n=6 n=0 y=3 k=1
+M37A|x=2 y=1 y=6
+M37B|x=0 y=4 y=0
+M37C|x=-4 x=6 x=-4
+M37D|y=-1 x=0 y=5
+M38A|d=0 d=0 d=0
+M38B|d=-90 d=0 d=0
+M38C|k=0 k=0 k=4 k=-4
+M38D|j=6 t=0 t=0
+M39A|y=6 y=5 y=-1
+M39B|h=0 h=5 s=0
+M39C|x=6 y=-2 x=5 x=1
+M39D|w=3 h=3 d=-6 h=8
+MR13|k=4 k=0 k=0 k=0
+M40A|b=3 a=-3 b=0
+M40B|x=0 y=-4 y=4
+M40C|y=4 x=-2 y=4 x=8
+M40D|c=5 b=-2 c=0
+M41A|x=-2 y=-2 x=-3
+M41B|k=0 k=0 a=1
+M41C|y=-4 k=10 k=9
+M41D|x=15 k=0 k=6
+M42A|b=-4 b=-4 b=0
+M42B|n=6 n=5 n=0
+M42C|k=4 k=-3 k=0 k=4
+M42D|b=9 b=1 a=7 b=10
+MR14|a=1 b=6 a=8 b=3
+M43A|t=20 t=30 t=35
+M43B|a=60 t=0 t=0 t=0
+M43C|t=15 q=6 t=0 t=0
+M43D|m=0 b=5 m=0
+M44A|t=5 t=7 t=0
+M44B|k=12 k=0 k=0
+M44C|k=20 k=15 k=35 k=20
+M44D|v=5 v=1 c=6
+M45A|n=8 n=7 n=1
+M45B|k=1 n=0 k=5
+M45C|n=6 n=5 n=1 n=1
+M45D|n=12 n=0 n=8 n=0
+MR15|n=6 n=0 k=0 k=2
+M46A|n=6 n=0 n=0
+M46B|f=0 f=4 f=16
+M46C|b=0 k=1 k=3 a=5
+M46D|m=0 m=2 k=4 m=8
+M47A|n=0 n=0 n=1
+M47B|b=0 n=0 n=0
+M47C|k=16 k=0 k=16
+M47D|k=1 n=0 n=0
+M48A|k=0 n=0 k=10
+M48B|d=8 n=0 n=2 n=0
+M48C|n=0 n=0 n=0 n=0
+M48D|k=1 k=8 x=15 x=1
+MR16|d=0 d=5 k=3 k=12

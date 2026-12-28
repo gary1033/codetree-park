@@ -40,8 +40,10 @@ if(u.area==='12'){
   figure('M36B',([a,n])=>traces([['投影後',teal,sweep([a,n],1,13)],['無限制',sky,list(13,i=>a+(2-a)/2**i),'5 3'],
     ['上限',orange,list(13,()=>6),'4 3'],['下限',ink,list(13,()=>0),'4 3']],n,
     '比較每一步的兩條路徑。若無限制的解在外側，投影之後會停在最接近的邊界。',['第 0 步','第 12 步']),1);
-  figure('M36C',([b],v)=>panel('依最佳比例分配兩台工作量',b?box(22,24,232,37,teal)+box(254,24,116,37,sky)+
-    word(138,48,pretty(v),'white')+word(312,48,pretty(b-v),'white'):center(45,'零工作量，兩台都不必分配'),88,'合計 '+b+'。第一台的邊際成本 2x 為 '+pretty(2*v)+'，與第二台的 4y 相同。'));
+  figure('M36C',([b],v)=>panel('依最佳比例分配兩台工作量',
+    box(22,24,348,30,muted)+box(22,24,b*58/15,30,teal,0)+box(22+b*58/15,24,b*29/15,30,sky,0)+
+    word(22,16,'0',ink,'start')+word(370,16,'總量刻度 60',ink,'end')+
+    (b?word(99,78,'第一台　'+pretty(v),teal)+word(293,78,'第二台　'+pretty(b-v),sky):center(78,'零工作量，兩台都不必分配')),94,'合計 '+b+'。第一台的邊際成本 2x 為 '+pretty(2*v)+'，與第二台的 4y 相同。'));
   figure('M36D',([b,p,q],v)=>{
     const l=Math.max(0,b-q),r=Math.min(p,b),x=t=>26+14*t;
     return panel('容量限制下第一台的合法範圍',line(26,80,362,80)+(v>=0?line(x(l),80,x(r),80,teal,7):'')+

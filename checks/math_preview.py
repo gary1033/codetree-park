@@ -19,6 +19,9 @@ def main():
         for name,target,w,h,selector in [
             ('Park','index.html',1366,768,'.math-park .ticket'),
             ('Math','math.html#map/14',1440,920,'#ct-links a'),
+            ('Math-Proof','math.html#learn/M38D/proof/2',1376,1200,'#proof'),
+            ('Math-Follow','math.html#learn/M28B/proof/1',1376,1080,'#proof'),
+            ('Math-Limit','math.html#learn/M27B/proof/3',1376,1080,'#proof'),
             ('Math-Lab','math.html#learn/M40B/lab',1376,1250,'#live-steps li'),
             ('Math-Project','math.html#learn/MR16/lab',1376,1250,'#live-steps li'),
             ('Math-Guide','math.html#guide/03',1376,1016,'[data-guide]'),
@@ -30,6 +33,10 @@ def main():
             p.goto(base+target)
             p.locator(selector).first.wait_for()
             p.evaluate('document.fonts.ready')
+            if name=='Math-Follow':
+                p.locator('#play-proof').click()
+                p.locator('#next-line').click()
+                p.locator('#next-line').click()
             if name in ('Math-Lab','Math-Project'):
                 p.locator('#show-steps').click()
                 if name=='Math-Lab':
@@ -42,7 +49,11 @@ def main():
             p.wait_for_timeout(350)
             assert not errors and p.evaluate('document.documentElement.scrollWidth<=innerWidth'),errors
             path=out/('CodeTree-'+name+'.png')
-            p.screenshot(path=path)
+            if name in ('Math-Proof','Math-Follow','Math-Limit'):
+                p.evaluate('document.fonts.ready')
+                p.locator('#proof').screenshot(path=path)
+            else:
+                p.screenshot(path=path)
             print(path.name,path.stat().st_size)
             p.context.close()
         b.close()

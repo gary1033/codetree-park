@@ -14,16 +14,35 @@
 
 ## 數學島
 
-[動態地圖](https://gary1033.github.io/codetree-park/math.html#map)　·　[起點診斷](https://gary1033.github.io/codetree-park/math.html#diagnosis)　·　[符號與解題速查](https://gary1033.github.io/codetree-park/math.html#guide)　·　[專題選擇](https://gary1033.github.io/codetree-park/math.html#projects)　·　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)　·　[雙語練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)
+[動態地圖](https://gary1033.github.io/codetree-park/math.html#map)　·　[起點診斷](https://gary1033.github.io/codetree-park/math.html#diagnosis)　·　[符號字典](https://gary1033.github.io/codetree-park/math.html#symbols)　·　[方向速查](https://gary1033.github.io/codetree-park/math.html#guide)　·　[專題選擇](https://gary1033.github.io/codetree-park/math.html#projects)　·　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)　·　[雙語練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)
 
 從左到右探索四條主線，點一座地標才打開區內課表。每區三個方向，每個方向依序有基礎、應用、進階、方向專題。再加一份大區整合專題，合計 **16 區、48 個方向、144 堂分級課、64 個實作專題**。全部 208 個單元都能在頁內閱讀、推導、做實驗與改寫程式。
 
 [![點選線性代數地標，練習車廂旋轉與座標變換](preview/CodeTree-Math.png)](https://gary1033.github.io/codetree-park/math.html#map/14)
 
-### 第一堂可以從一陣風開始
+### 第一次讀推導，先試試摩天輪
 
-1. 打開[內積與帶符號的投影長度](https://gary1033.github.io/codetree-park/math.html#learn/M40B)。軌道方向是 (3,4)，長度為 5。風向量 (5,0) 的內積是 15，除以 5 才得到沿軌道的長度 3。
-2. 在[實驗室](https://gary1033.github.io/codetree-park/math.html#learn/M40B/lab)按「固定比較點」，把橘點拖到 (−4,3)。內積變為 −12+12=0，整陣風都朝側面。再試 (−3,−4)，看看負號代表什麼。
+[開啟第 3 號座艙的推導](https://gary1033.github.io/codetree-park/math.html#learn/M38D/proof/2)。這座摩天輪每分鐘轉一圈，半徑 10 公尺，中心離地 12 公尺。座艙從最高點出發，半分鐘後會離地多高？
+
+1. 按「播放推導」，看上一行如何變成目前這一行。用「上一行」「下一行」自己換行，或選每行 4、8、15 秒。想先自己推一遍可切換到「只看公式」。
+2. 按「看 t 從 0 到 30」。轉過半圈時，座艙從圓心上方 10 公尺移到下方 10 公尺。離地高度從 $12+10=22$ 變成 $12-10=2$ 公尺。再試 15 秒，看看橘色標尺是否指向圓心的高度。
+3. 讀不懂 $\omega$，展開「符號怎麼讀？」就能知道它代表角頻率。「查看 LaTeX」可複製公式。想再試一組數字，拖曳滑桿並按「帶入實驗室」。這個操作會保留程式編輯器裡的輸入。
+
+[![摩天輪的角速度、座艙位置與高度標尺](preview/CodeTree-Math-Proof.png)](https://gary1033.github.io/codetree-park/math.html#learn/M38D/proof/2)
+
+| 想弄懂的問題 | 可以怎麼試 |
+| --- | --- |
+| [哪一張票能推翻規則？](https://gary1033.github.io/codetree-park/math.html#learn/M01A/proof/1) | 先看 7 號為何無法反駁「每個偶數都能被 4 整除」，再換到 6 號。 |
+| [缺口處沒定義，為什麼極限仍存在？](https://gary1033.github.io/codetree-park/math.html#learn/M27B/proof/3) | 把左右距離縮到 0.01，在[局部放大圖](preview/CodeTree-Math-Limit.png)切換「原函數」與「補點後」，比較兩側座標。 |
+| [面積成長率為什麼有兩項？](https://gary1033.github.io/codetree-park/math.html#learn/M28B/proof/1) | [逐行看新增的三塊面積](preview/CodeTree-Math-Follow.png)。把時間間隔 $h$ 從 1 縮到 0.01 秒，觀察橘色角落每秒貢獻的 $3h$ 如何趨近零。 |
+| [起點、終點都為零，中間發生了什麼？](https://gary1033.github.io/codetree-park/math.html#learn/M47A/proof/3) | 把觀察時刻從 1 拉到 5，沿途記錄濾波器怎樣回應一次脈衝。 |
+
+點步驟列可直接切換推導，網址會停在目前步驟。鍵盤聚焦在步驟時，用左右鍵、Home、End 移動。跟讀時可聚焦在播放或換行按鈕，用左右鍵換行、Esc 結束。若裝置設定減少動態效果，圖解仍可手動播放。
+
+### 從向量投影接到程式實作
+
+1. 打開[內積與帶符號的投影長度](https://gary1033.github.io/codetree-park/math.html#learn/M40B)。軌道方向是 $(3,4)$，長度為 5。風向量 $(5,0)$ 與軌道方向的內積是 $5\cdot3+0\cdot4=15$，除以 5 才得到沿軌道的投影長度 3。
+2. 在[實驗室](https://gary1033.github.io/codetree-park/math.html#learn/M40B/lab)按「固定比較點」，把橘點拖到 $(-4,3)$。內積變為 $-12+12=0$，整陣風都朝側面。再試 $(-3,-4)$，看看負號代表什麼。
 3. 按「送到程式」，用 [Python](https://gary1033.github.io/codetree-park/math.html#learn/M40B/run/python) 或 [C++](https://gary1033.github.io/codetree-park/math.html#learn/M40B/run/cpp) 執行同一組輸入。按「雙語對照」看兩種寫法，再到「動手挑戰」補完 `solve`。
 4. 試做[用正交化拆掉重複特徵](https://gary1033.github.io/codetree-park/math.html#learn/M40D/project)，把投影用在兩欄感測資料上。[看同區四個作品](https://gary1033.github.io/codetree-park/math.html#projects/14)，先比對缺少的先修和所需時間。
 
@@ -32,7 +51,7 @@
 ### 三座島一起學
 
 - **跨島先修**　97 個 Python 和 91 個 C++ 單元有對應的數學建議，共 306 條連結。從程式課進入能循原路回到同一課與練習方式。數學課也會列出可以接著做的程式題。
-- **逐步推導**　669 個推導步驟各有理由。每課附條件、例題和常見誤解，另有 [48 張符號速查與延伸練習](preview/CodeTree-Math-Guide.png)。可從課內展開，也能[依符號或名稱查找](https://gary1033.github.io/codetree-park/math.html#guide)。
+- **逐步推導**　669 個步驟包含 1,685 行 LaTeX 公式，每行都附變形或判斷的理由。各步驟有對應的範例、圖解、參數比較和代入計算。另附 [154 條符號解釋](https://gary1033.github.io/codetree-park/math.html#symbols)和 [48 張方向速查與延伸練習](preview/CodeTree-Math-Guide.png)。
 - **互動實驗**　每個單元都附主題圖解、整數輸入範圍、即時代入、逐格播放、比較點、參數曲線與數值表。能匯出 CSV 和 Markdown 實驗紀錄。可先試[抽樣區間](https://gary1033.github.io/codetree-park/math.html#learn/M20D/lab)、[學習率](https://gary1033.github.io/codetree-park/math.html#learn/M35B/lab)、[矩陣次序](https://gary1033.github.io/codetree-park/math.html#learn/M41B/lab)或[閉迴路追蹤器](https://gary1033.github.io/codetree-park/math.html#learn/MR16/lab)。
 - **雙語實作**　兩種語言各有範例、挑戰和獨立草稿，可自訂標準輸入，檢查執行輸出與錯誤。每課 3 組課堂測資和第 4 組加測，64 個專題另有 191 組追加情境。共 1,023 組，每種語言都能核對。「專題測試」一次跑 6 或 7 組，保留目前輸入與進度。
 - **診斷複習**　先做全島 16 題，也可選一區做 9 題。診斷只提供建議。課堂另有 416 道觀念與推導檢查題。[複習清單](https://gary1033.github.io/codetree-park/math.html#diagnosis/review)把觀念、推導、實驗、Python、C++ 分開記錄。答錯後隔 1 天重做，按期通過後隔 3 天、7 天再做。
@@ -453,12 +472,17 @@ python -X utf8 -B checks/classroom_media.py
 
 [大區與分支](src/maths/areas.psv)對應 16 份 `.ctm` 課稿。[課程編譯器](src/maths/__init__.py)核對先修、取值範圍與解答，再產生兩種語言的程式和互動格點。每個方向在[符號速查](src/maths/guides.psv)有一份延伸練習。[專題情境](src/maths/project-cases.psv)保存獨立的輸入、預期值和理由。[對照表](src/maths/bridges.txt)把程式課連回數學先修，[導讀](src/maths/readings.psv)補充延伸影音和閱讀章節。
 
+在課稿中，以 `標題|本步理由|圖解參數|讀圖提示` 開始一個步驟。接著寫 2 至 6 行，每行用兩個空格縮排，格式為 `LaTeX|這一行的理由`。段落內的公式用 `$...$`。用 `\lvert`、`\rvert` 或 `\mid` 表示數學中的豎線，欄位分隔符號固定是 `|`。[符號對照](src/maths/symbols.psv)可按課號區分相同字形的用途。[動畫起點](src/maths/motion.psv)逐步指定要改變的參數及起始值。其他參數固定，每格都使用課堂允許的輸入。
+
+[網頁](src/maths/proof.js)、[Obsidian](src/maths/worksheets.py) 和[練習包](src/maths/package.py)共用原稿。網頁將數學式排成可見公式並附 MathML，[KaTeX 與字型](THIRD_PARTY.md)直接內嵌，離線讀課文不需連線載入公式資源。
+
 ```powershell
 python -X utf8 -B build.py --pages
 python -X utf8 -B checks/math_check.py
 python -X utf8 -B checks/math_grid.py
 python -X utf8 -B checks/math_work.py
 python -X utf8 -B checks/math_figures.py --all
+python -X utf8 -B checks/math_proofs.py --widths 320 390 861 1366
 python -X utf8 -B checks/math_ui.py
 python -X utf8 -B checks/math_engine.py
 python -X utf8 -B checks/math_check.py --run both --all
@@ -466,7 +490,9 @@ python -X utf8 -B checks/math_check.py --run both --all
 
 `math_grid.py` 比對 Python 與 C++，`math_work.py` 需要 Node.js，會重新計算每一個實驗輸入的代入步驟。`math_figures.py` 使用 Playwright 瀏覽器檢查圖形和標籤，`--all` 會逐一測試 182,429 組輸入。`math_engine.py` 用網站執行器核對各課的兩種參考程式。`math_check.py --run both --all` 會解壓並實際執行本機產生的練習程式，只在已信任的建置上使用。
 
-可加 `--browser firefox` 或 `--browser webkit` 檢查數學頁操作。更新公開預覽時，先在最新的公開建置上執行 `python -X utf8 -B checks/math_preview.py --write`，再重新建置確保分享封面一致。
+`math_proofs.py` 逐課逐步核對公式來源、行間理由、符號連結、實驗數字和版面。在第一個測試寬度還會操作每一個滑桿、比較動畫的起點與終點、逐行跟讀。`math_work.py` 會同時用嚴格模式排版代入式。這些檢查涵蓋教材一致性與指定輸入的數值行為，推理的數學有效性仍需審閱。
+
+可加 `--browser firefox` 或 `--browser webkit` 檢查數學頁操作。發佈後用 `python -X utf8 -B checks/math_proofs.py --live` 檢查線上版本。更新公開預覽時，先在最新的公開建置上執行 `python -X utf8 -B checks/math_preview.py --write`，再重新建置確保分享封面一致。
 
 ### 維護 C++ 分級課與專題
 

@@ -54,9 +54,9 @@ function choose(n,k){
 }
 function gcd(x,y){while(y){const r=x%y;x=y;y=r}return Math.abs(x)}
 function needle(x,y,c=orange,h=24){return line(x,y-h,x,y,c,2)+dot(x,y,4,c)}
-function figure(id,draw,axis=0){
+function figure(id,draw,axis=0,probe=null){
   if(own(viewers,id))throw Error('duplicate figure '+id);
-  viewers[id]=[draw,axis]
+  viewers[id]=[draw,axis,probe]
 }
 function blend(a,b,A,B,v,title){
   const x=n=>32+328*(n-Math.min(A,B))/Math.abs(B-A);

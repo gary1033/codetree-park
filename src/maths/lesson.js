@@ -7,18 +7,8 @@ function routeOrigin(){
   <a href="#plan/${id}">排到原課程 ${ic('calendar',17)}</a></div>`
 }
 const choice=(q,kind)=>`<section class="ask" data-kind="${kind}"><div class="eyebrow">${kind==='idea'?'觀念檢查':'推導檢查'} · 三選一</div>
-  <h3>${esc(q.q)}</h3><div class="choices">${q.options.map((answer,i)=>`<button data-answer="${i}"><b>${'ABC'[i]}</b>${esc(answer)}</button>`).join('')}</div>
+  <h3>${prose(q.q)}</h3><div class="choices">${q.options.map((answer,i)=>`<button data-answer="${i}"><b>${'ABC'[i]}</b><span>${prose(answer)}</span></button>`).join('')}</div>
   <div role="status" class="reason"></div></section>`;
-function formula(u){
-  return `<div class="derive">
-    ${u.steps.map(([math,why],i)=>`<div class="eq" ${i?'hidden':''}>
-      <span>${i+1}</span><div><div class="math-line" lang="zh-Hant">${esc(math)}</div><p>${esc(why)}</p></div></div>`).join('')}
-    <div class="actions">
-      <button id="next-step" class="button primary">下一步 ${ic('arrow',15)}</button>
-      <button class="link" id="show-steps">展開所有推導</button>
-      <span id="step-label" role="status">1 / ${u.steps.length}</span>
-    </div></div>`
-}
 function project(u){
   if(!u.milestones.length)return '';
   return `<section class="sheet" id="project"><h2>${ic('flag',20)} 專題交付</h2>
@@ -29,10 +19,10 @@ function project(u){
       ${u.scenarios.map((t,i)=>`<article><div><strong>${i+5} · ${esc(t.title)}</strong>
         <span>輸入 <code>${esc(t.stdin)}</code></span></div>
         <button type="button" class="button light" data-scenario="${i}" aria-label="用${esc(t.title)}的測資做實驗">載入實驗 ${ic('arrow',14)}</button>
-        <details><summary>核對輸出與理由</summary><p><code>${esc(t.stdout)}</code>　${esc(t.why)}</p></details></article>`).join('')}
+        <details><summary>核對輸出與理由</summary><p><code>${esc(t.stdout)}</code>　${prose(t.why)}</p></details></article>`).join('')}
     </div>
     ${u.milestones.map((line,i)=>`<label class="milestone"><input type="checkbox" data-item="${i}" ${(state.projects[u.id]||0)&(1<<i)?'checked':''}>
-      <span><b>${['完成作品','獨立驗證','延伸挑戰'][i]}</b>${esc(line)}</span></label>`).join('')}
+      <span><b>${['完成作品','獨立驗證','延伸挑戰'][i]}</b>${prose(line)}</span></label>`).join('')}
     <label class="worknote">實作紀錄<textarea id="worknote" maxlength="4096" rows="4" placeholder="檔名、反例、測試結果，以及下一步要改進的地方。">${esc(state.memo[u.id]||'')}</textarea></label>
     <button id="export-project" class="button light">${ic('download',17)} 下載專題紀錄</button>
   </section>`
@@ -58,17 +48,20 @@ function lesson(u,lang){
   </div>
   <div class="lesson-title">
     <div><div class="eyebrow">${u.id}　/　${u.topic}　·　${levels[u.level]}　·　${u.minutes} 分</div><h1>${esc(u.title)}</h1>
-    <p>${esc(u.lead)}</p></div>${island(+u.area-1)}</div>
+    <p>${prose(u.lead)}</p></div>${island(+u.area-1)}</div>
   <div class="bridge-list"><b>建議先修</b>${u.prior.map(k=>`<a href="${mathLink(k)}">${done(k)?'✓ ':''}${esc(U[k].title)}</a>`).join('')||'這堂可以直接開始。'}
     <a href="#plan/${u.id}">${ic('calendar',15)} 排到這一課</a></div>
   <div id="credits" data-unit="${u.id}">${creditLine(u)}</div>
+  <article class="sheet reading intro" id="read">
+    <div><h2><span>01</span>先讀懂問題</h2><p class="teach">${prose(u.teach)}</p></div>
+    <div class="assume"><strong>條件與符號</strong>${prose(u.assume)}</div>
+  </article>
+  ${formula(u)}
   <div class="lesson-grid">
-    <article class="sheet reading" id="read">
-      <h2><span>01</span>先讀懂問題</h2><p class="teach">${esc(u.teach)}</p>
-      <div class="assume"><strong>條件與符號</strong>${esc(u.assume)}</div>
-      <h2 id="proof"><span>02</span>一步步推導</h2>${formula(u)}
-      <div class="example"><strong>跟著算一次</strong>${esc(u.example)}</div>
-      <div class="trap"><strong>容易出錯的地方</strong>${esc(u.trap)}</div>
+    <article class="sheet reading examples">
+      <h2>練習與提示</h2>
+      <div class="example"><strong>跟著算一次</strong>${prose(u.example)}</div>
+      <div class="trap"><strong>容易出錯的地方</strong>${prose(u.trap)}</div>
       <details class="guide-inline"><summary>${u.group?'方向速查與延伸練習':'整理本區三個方向的重點'}</summary>
         ${Object.values(MATH.guides).filter(g=>u.group?+g.key===u.group:g.area===u.area).map(g=>`
           <div class="guide-snippet"><h3>${esc(g.topic)}</h3>${guideBody(g)}</div>`).join('')}
@@ -85,7 +78,7 @@ function lesson(u,lang){
     </div>
     <div class="code-format"><strong>輸入</strong>用空白分開整數，依序為 ${esc(formatParams(u))}。<br>
      <strong>輸出</strong>${esc(u.result)}。只輸出一個數值。<br>
-     <small>容許絕對誤差 5×10⁻¹¹ 或相對誤差 5×10⁻¹⁰。數值相同仍須自行檢查計算過程。</small></div>
+     <small>容許絕對誤差 ${typeset('5\\times10^{-11}')} 或相對誤差 ${typeset('5\\times10^{-10}')}。數值相同仍須自行檢查計算過程。</small></div>
     <div class="actions practice-bar">
       <div class="language" role="group" aria-label="選擇程式模式"><button data-code="run">執行範例</button><button data-code="task">動手挑戰</button></div>
       <button id="use-point" class="link">${ic('down',16)} 載入實驗測資</button>
@@ -107,17 +100,6 @@ function lesson(u,lang){
 }
 const formatParams=u=>u.params.map(p=>p.var+' '+p.label+'（'+p.lo+'～'+p.hi+'）').join('、');
 function bindReading(u){
-  const eq=all('.eq');
-  let visible=1;
-  function reveal(n){
-    visible=n;
-    eq.forEach((el,i)=>el.hidden=i>=n);
-    $('#next-step').hidden=n>=eq.length;
-    $('#show-steps').textContent=n===eq.length?'重新推導':'展開所有推導';
-    $('#step-label').textContent=visible+' / '+eq.length
-  }
-  $('#next-step').onclick=()=>reveal(visible+1);
-  $('#show-steps').onclick=()=>reveal(visible===eq.length?1:eq.length);
   $('#star').onclick=e=>{
     const active=!state.stars.includes(u.id);
     state.stars=active?[...state.stars,u.id]:state.stars.filter(k=>k!==u.id);
@@ -129,7 +111,7 @@ function bindReading(u){
       const yes=+button.dataset.answer===q.answer;
       el.querySelectorAll('[data-answer]').forEach(b=>b.removeAttribute('data-right'));
       button.dataset.right=yes;
-      el.querySelector('.reason').textContent=(yes?'答對了。':'再想一想。')+q.why;
+      el.querySelector('.reason').innerHTML=(yes?'答對了。':'再想一想。')+prose(q.why);
       mark(u.id,el.dataset.kind,yes)
     })
   });
@@ -193,14 +175,14 @@ function bindDesk(u,initial,mode){
   $('#to-editor').onclick=()=>{$('#use-point').click();$('#work').scrollIntoView()};
   mount(false)
 }
-function bindUnit(u,page,lang){
+function bindUnit(u,page,lang,start){
   state.last=u.id;save();refreshUnit(u.id);bindReading(u);
   bindDesk(u,lang,page);
-  const dispose=bindExperiment(u);
+  const lab=bindExperiment(u);
+  const detach=bindProof(u,page==='proof'?Number(start):1,lab.applyExample);
   if(page!=='read'){
-    if(page==='proof')$('#show-steps').click();
     const target=page==='task'||page==='run'?'work':page;
     requestAnimationFrame(()=>{if($('#credits')?.dataset.unit===u.id)$('#'+target)?.scrollIntoView()})
   }
-  return ()=>{currentDesk?.lab.detach();dispose?.()}
+  return ()=>{currentDesk?.lab.detach();detach();lab.destroy()}
 }

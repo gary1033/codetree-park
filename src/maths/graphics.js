@@ -106,9 +106,8 @@ function weighted([k]){
         box(48,y,2.85*w*a,24,sea,0)+box(48+2.85*w*a,y,2.85*(1-w)*b,24,sun,0)+word(362,y+16,fmt(w*a+(1-w)*b)+'%')
     }).join('')+word(196,112,'綠色為簡單題的成功占比，橘色為困難題的成功占比'),125)
 }
-function makeGraphic(u,setPoint){
-  const g=$('#special');
-  if(u.id==='M20D')return intervals(g);
+function makeGraphic(u,setPoint,g=$('#special')){
+  if(u.id==='M20D')return intervals(g,!!setPoint);
   const views={
     M23D:runOrder,M01D:pointStrip,M03C:binaryStrip,M05C:mergePaths,M09A:mergePaths,
     M09B:p=>crossing(u.id,p),M09C:p=>crossing(u.id,p),
@@ -120,9 +119,9 @@ function makeGraphic(u,setPoint){
   if(own(views,u.id))return {update(p,v){g.innerHTML=views[u.id](p,v)}}
   return workbench(g,u,setPoint)
 }
-function intervals(root){
+function intervals(root,interactive){
   let seed=57,draw;
-  root.innerHTML='<div class="ci"></div><button class="link" id="rerun-ci">換一批 100 次抽樣</button>';
+  root.innerHTML=interactive?'<div class="ci"></div><button class="link" id="rerun-ci">換一批 100 次抽樣</button>':'<div class="proof-ci"></div>';
   function normals(){
     let z=seed;
     const rand=()=>{z=(1664525*z+1013904223)>>>0;return (z+.5)/4294967296};
@@ -132,11 +131,11 @@ function intervals(root){
   draw=()=>{
     const h=1.96*scale/6,count=centers.filter(z=>Math.abs(z)<=h).length;
     const plot=centers.map((z,i)=>line(196+(z-h)*22,8+i*2.7,196+(z+h)*22,8+i*2.7,Math.abs(z)<=h?sea:'#cb4229',1.8)).join('');
-    root.querySelector('.ci').innerHTML=diagram('100 組區間，紅線未涵蓋母體真值，直線為固定真平均',
+    root.firstElementChild.innerHTML=diagram('100 組區間，紅線未涵蓋母體真值，直線為固定真平均',
       plot+line(196,1,196,280,'#152d3f',2)+word(196,298,'垂直線為真平均 · 橫軸以真實標準誤為單位'),310)+
       `<strong>這批有 ${count} / 100 條涵蓋真值</strong><small>　種子 ${seed}</small><p>每條的中心獨立模擬自標準化的樣本平均。滑動時只改區間寬度，紅線未涵蓋真值。</p>`
   };
-  $('#rerun-ci').onclick=()=>{seed+=37;centers=normals();draw()};
+  if(interactive)root.querySelector('#rerun-ci').onclick=()=>{seed+=37;centers=normals();draw()};
   return {update([s]){scale=s;draw()}}
 }
 function runOrder([k,h]){

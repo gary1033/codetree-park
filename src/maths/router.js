@@ -6,10 +6,10 @@ function route(){
   const [ref,...suffix]=origin.split('/');
   if(own(C,ref)&&origin.length<128&&suffix.every(part=>/^[a-zA-Z0-9_.-]+$/.test(part)))originTag='/from/'+origin;
   let [page,id,step,t]=path.split('/');
-  if(page==='learn'&&!own(U,id)||page==='area'&&!findRegion(id)||!['area','learn','guide',...tabs.map(row=>row[0])].includes(page))page='map';
-  const selected=page==='area'?'map':page==='learn'||page==='guide'?'catalog':page;
+  if(page==='learn'&&!own(U,id)||page==='area'&&!findRegion(id)||!['area','learn','guide','symbols',...tabs.map(row=>row[0])].includes(page))page='map';
+  const selected=page==='area'?'map':['learn','guide','symbols'].includes(page)?'catalog':page;
   $('#tabs').innerHTML=tabs.map(([k,name,icon])=>`<a href="#${k}" ${selected===k?'aria-current="page"':''}>${ic(icon,17)}${name}</a>`).join('');
-  document.title=(page==='guide'?'符號與解題速查':page==='learn'?U[id].title:page==='area'?findRegion(id).name:tabs.find(r=>r[0]===selected)[1])+' · 數學島 · CodeTree';
+  document.title=(page==='symbols'?'符號字典':page==='guide'?'符號與解題速查':page==='learn'?U[id].title:page==='area'?findRegion(id).name:tabs.find(r=>r[0]===selected)[1])+' · 數學島 · CodeTree';
   main.dataset.view=page;main.replaceChildren();window.scrollTo(0,0);
   if(page==='map')leave=mapPage(id);
   if(page==='area'){
@@ -19,9 +19,10 @@ function route(){
   if(page==='catalog'){main.innerHTML=catalogPage(id);bindCatalog()}
   if(page==='learn'){
     const lang=languages.includes(t)?t:originTag?C[ref].track:state.language;
-    main.innerHTML=lesson(U[id],lang);leave=bindUnit(U[id],modes.includes(step)?step:'read',lang)
+    main.innerHTML=lesson(U[id],lang);leave=bindUnit(U[id],modes.includes(step)?step:'read',lang,t)
   }
   if(page==='guide')showGuides(id,step);
+  if(page==='symbols')showSymbols();
   if(page==='projects')showProjects(id);
   if(page==='plan')showPlan(id);
   if(page==='diagnosis')showDiagnosis(id);

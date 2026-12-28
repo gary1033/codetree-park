@@ -42,7 +42,7 @@ function sources(id){
     <strong>${esc(name)} ${ic('out',16)}</strong><small>${esc(why)}</small></a>`).join('')
 }
 function catalogPage(code){
-  return hero('課程索引','用主題、應用、公式或編號找課。每個方向含三堂分級課和一個專題。','16 大區　/　48 方向',`<div class="actions"><a class="button light" href="#guide${findRegion(code)?'/'+code:''}">${ic('books',17)} 符號速查</a><a class="button light" href="#projects${findRegion(code)?'/'+code:''}">${ic('flag',17)} 依作品選課</a></div>`)+
+  return hero('課程索引','用主題、應用、公式或編號找課。每個方向含三堂分級課和一個專題。','16 大區　/　48 方向',`<div class="actions"><a class="button light" href="#guide${findRegion(code)?'/'+code:''}">${ic('books',17)} 方向速查</a><a class="button light" href="#symbols">符號字典</a><a class="button light" href="#projects${findRegion(code)?'/'+code:''}">${ic('flag',17)} 依作品選課</a></div>`)+
   `<div class="filters">
     <label>搜尋<input type="search" id="query" placeholder="例如 反證、矩陣、M01A"></label>
     <label>大區<select id="zone"><option value="">全部大區</option>${regions.map(r=>`<option value="${r.id}" ${r.id===code?'selected':''}>${r.name}</option>`).join('')}</select></label>
@@ -52,8 +52,10 @@ function catalogPage(code){
   </div><div id="hitcount" role="status"></div><div id="results"></div>`
 }
 function bindCatalog(){
+  const index=notationIndex();
+  const tokens=new Map(keys.map(k=>[k,[...new Set(U[k].steps.flatMap(s=>s.terms))].map(i=>index[i].match)]));
   const update=()=>{
-    const query=$('#query').value.toLowerCase().trim(),zone=$('#zone').value,grade=$('#grade').value,stage=$('#stage').value;
+    const needle=spelling($('#query').value),query=$('#query').value.toLowerCase().trim(),zone=$('#zone').value,grade=$('#grade').value,stage=$('#stage').value;
     let n=0;
     $('#results').innerHTML=regions.map(r=>{
       if(zone&&r.id!==zone)return '';
@@ -62,7 +64,7 @@ function bindCatalog(){
         if(grade&&grade!==u.level&&!(grade==='projects'&&u.milestones.length))return false;
         if(stage==='stars'&&!state.stars.includes(id)||stage==='pending'&&done(id)||stage==='done'&&!done(id)||
           stage==='ready'&&(done(id)||!u.prior.every(done)))return false;
-        return !query||[id,r.name,u.topic,u.title,u.teach,u.lead,u.assume,u.task,u.example,u.steps.flat().join(' '),...u.milestones,...(u.scenarios||[]).map(s=>s.title)].join(' ').toLowerCase().includes(query)
+        return !query||tokens.get(id).some(s=>s.includes(needle))||[id,r.name,u.topic,u.title,u.teach,u.lead,u.assume,u.task,u.example,u.steps.map(s=>[s.title,...s.lines,...s.notes,s.why,s.look].join(' ')).join(' '),...u.milestones,...(u.scenarios||[]).map(s=>s.title)].join(' ').toLowerCase().includes(query)
       });
       n+=hits.length;
       return hits.length?`<section class="sheet"><h2><a href="#area/${r.id}">${island(+r.id-1)} ${r.name} ${ic('arrow',17)}</a></h2>${hits.map(k=>row(k)).join('')}</section>`:''
@@ -103,8 +105,8 @@ function showProjects(code){
         <div class="pj-meta"><span class="rank lv${u.level}">${levels[u.level]}</span> ${k} · ${u.minutes} 分</div></div>
         ${island(+zone.id-1)}</header>
       <h2><a href="${mathLink(k)}">${esc(u.title.replace(/^(整合|專題)・/,''))}</a></h2>
-      <p>${esc(u.lead)}</p>
-      <div class="pj-output"><b>${regional?'整合目標':'完成作品'}</b>${esc(u.milestones[0])}</div>
+      <p>${prose(u.lead)}</p>
+      <div class="pj-output"><b>${regional?'整合目標':'完成作品'}</b>${prose(u.milestones[0])}</div>
       <details><summary>${prep.length?'待修 '+prep.length+' 堂 · '+displayTime(minutes):'已具備建議先修'}　/　延伸應用</summary>
         ${prep.length?`<div>${prep.map(id=>`<a href="${mathLink(id)}">${id} · ${esc(U[id].title)}</a>`).join('')}</div>`:''}
         <b>接到程式島</b>${applications.map(id=>`<a href="${courseLink(id)}">${label(id)}　${id} · ${esc(C[id].title)}</a>`).join('')}
@@ -133,15 +135,15 @@ function showProjects(code){
   update()
 }
 function guideBody(g){
-  return `<div class="math-line">${esc(g.notation)}</div><p>${esc(g.meaning)}</p>
-    <p><b>使用時留意　</b>${esc(g.scope)}</p>
-    <div class="explain"><strong>試著解釋</strong>${esc(g.question)}
-      <details><summary>看解法</summary><p>${esc(g.solution)}</p></details></div>`
+  return `<div class="math-line">${equation(g.tex)}</div><p>${prose(g.meaning)}</p>
+    <p><b>使用時留意　</b>${prose(g.scope)}</p>
+    <div class="explain"><strong>試著解釋</strong>${prose(g.question)}
+      <details><summary>看解法</summary><p>${prose(g.solution)}</p></details></div>`
 }
 function showGuides(zone,topic){
   const index=Object.values(MATH.guides).sort((a,b)=>+a.key-+b.key),focus=own(MATH.guides,topic)&&MATH.guides[topic].area===zone;
   main.innerHTML=hero('符號與解題速查','從一個符號讀懂使用條件。先寫下自己的推理，再展開解法，或從下方回到相關實驗。','數學島 ／ 48 個方向',
-    `<a class="button light" href="#catalog${findRegion(zone)?'/'+zone:''}">${ic('books',17)}回到課程索引</a>`)+
+    `<div class="actions"><a class="button light" href="#symbols">符號字典</a><a class="button light" href="#catalog${findRegion(zone)?'/'+zone:''}">${ic('books',17)}回到課程索引</a></div>`)+
     `<div class="filters">
       <label>找符號或觀念<input type="search" id="guide-search" placeholder="例如 ∀、共變異數、向量、誤差"></label>
       <label>大區<select id="guide-zone"><option value="">全部大區</option>${regions.map(z=>`<option value="${z.id}" ${zone===z.id?'selected':''}>${z.id} · ${z.name}</option>`).join('')}</select></label>

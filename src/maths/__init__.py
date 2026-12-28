@@ -60,9 +60,20 @@ def parse(text):
         prior = [key[:-1]+chr(ord(level)-1)]
     desc = rows[:3]
     rows = rows[3:]
+    from .typesetting import identify
     steps=[]
     while rows and not rows[0].startswith('>'):
-        steps.append(split(rows.pop(0),2))
+        name,why,point,look = split(rows.pop(0),4)
+        lines,notes=[],[]
+        while rows and rows[0].startswith('  '):
+            tex,note=split(rows.pop(0),2)
+            required('$' not in tex and len(note)>=10 and note.count('$')%2==0,key,tex,note)
+            lines.append(tex)
+            notes.append(note)
+        required(2<=len(lines)<=6,key,name,lines)
+        required(len(why)>=36 and len(look)>=9 and all(t.count('$')%2==0 for t in (why,look)),key,name)
+        steps.append(dict(title=name, lines=lines, notes=notes, why=why, point=list(map(int,point.split())), look=look,
+                          terms=identify(key,lines,why,look,notes)))
     required(len(steps)>=3, key, 'at least three justified steps')
     fields={}
     for mark in ('>', '!', '?', '?', ':', '%'):
@@ -92,6 +103,10 @@ def parse(text):
         var,label,lo,hi=field.split(':')
         required(re.fullmatch('[a-z][a-z0-9]*',var) and int(lo)<int(hi), key, field)
         params.append(dict(var=var, label=label, lo=int(lo), hi=int(hi)))
+    for step in steps:
+        point=step['point']
+        required(len(point)==len(params) and all(p['lo']<=x<=p['hi'] for p,x in zip(params,point)),key,point)
+    required(len({tuple(s['point']) for s in steps})>=3,key,'choose distinct illustrated examples')
     cases=[]
     for case in fields['%'].split():
         values, expected=case.split(':')
@@ -214,6 +229,14 @@ def materialize(unit):
 def read_file(file):
     return [materialize(parse(s)) for s in re.split(r'(?m)^@',file.read_text('utf8')) if s.strip()]
 
+def value_at(u, point):
+    index=0
+    for x,p in zip(point,u['params'],strict=True):
+        required(p['lo']<=x<=p['hi'],u['id'],p['var'],x)
+        index=index*(p['hi']-p['lo']+1)+(x-p['lo'])
+    return u['grid'][index]
+
+
 def attach_scenarios(units):
     """Keep extra project cases distinct from the three scored inputs and one extra."""
     seen=set()
@@ -223,17 +246,30 @@ def attach_scenarios(units):
         point=list(map(int,stdin.split()))
         required(u['milestones'] and len(title)>=3 and len(why)>10,key,title)
         required(stdin==' '.join(map(str,point)) and stdin not in u['inputs'] and (key,stdin) not in seen,key,stdin)
-        index=0
-        for x,p in zip(point,u['params'],strict=True):
-            required(p['lo']<=x<=p['hi'],key,p['var'],x)
-            index=index*(p['hi']-p['lo']+1)+(x-p['lo'])
-        required(math.isfinite(float(stdout)) and equal(stdout,u['grid'][index]),key,stdin,stdout)
+        required(math.isfinite(float(stdout)) and equal(stdout,value_at(u,point)),key,stdin,stdout)
         u.setdefault('scenarios',[]).append(dict(stdin=stdin,stdout=stdout,title=title,why=why))
         seen.add((key,stdin))
     for key,u in units.items():
         if u['milestones']:
             size=math.prod(p['hi']-p['lo']+1 for p in u['params'])
             required(4+len(u.get('scenarios',[]))==min(size,7),key,'project case count')
+
+def attach_motion(units):
+    """A deliberate starting point for the animated comparison on each proof step."""
+    rows=(ROOT/'motion.psv').read_text('utf8').splitlines()
+    for (key,unit),row in zip(units.items(),rows,strict=True):
+        name,changes=split(row,2)
+        required(name==key,key,'motion key',name)
+        names=[p['var'] for p in unit['params']]
+        for s,change in zip(unit['steps'],changes.split(),strict=True):
+            var,initial=change.split('=')
+            index=names.index(var)
+            source=s['point'].copy()
+            source[index]=int(initial)
+            required(source!=s['point'],key,s['title'],'unchanged parameter')
+            value_at(unit,source)
+            s['motion']=[index,source[index]]
+
 
 def catalog():
     regions=list(areas())
@@ -250,6 +286,7 @@ def catalog():
             units[u['id']]=u
     check_graph(units)
     attach_scenarios(units)
+    attach_motion(units)
     return regions,units
 
 def check_graph(units):
@@ -268,7 +305,10 @@ def working_source(selected=range(1,17)):
 
 def page(model, runners, load, render, logo):
     data={**model,'runners':runners,'uri':uri(INDEX),'online':SITE+'math.html'}
-    modules='state art ocean directory experiment graphics workbench lesson plan diagnosis progress router'
+    from .typesetting import assets, glossary
+    data['symbols']=glossary()
+    fonts, typesetter=assets()
+    modules='state art ocean directory notation experiment graphics workbench proof lesson plan diagnosis progress router'
     def module(name):
         script=load('maths/'+name+'.js')
         if name=='workbench':
@@ -277,7 +317,8 @@ def page(model, runners, load, render, logo):
         return script
     payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     return render(load('maths/page.html'), LOGO=logo, CONTENT=payload, OCEAN=load('maths/ocean.html'),
-                  CSS='\n'.join(load(name+'.css') for name in ['site','playground','maths/ocean','maths/math']),
+                  KATEX=typesetter,
+                  CSS=fonts+'\n'+'\n'.join(load(name+'.css') for name in ['site','playground','maths/ocean','maths/math','maths/proof']),
                   ICONS=load('icons.js'),PARK=load('park.js'),EDITOR=load('runtime/editor.min.js'),
                   ENGINE=load('engine.js'),LAB=load('playground.js'),
                   MODULES=working_source()+'\n'+'\n'.join(module(name) for name in modules.split())).encode('utf8')

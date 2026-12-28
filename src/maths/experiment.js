@@ -9,7 +9,7 @@ const coords=s=>s.split(' ').map(Number);
 function currentPoint(u){return (state.samples[u.id]||coords(u.inputs[0])).slice()}
 function experiment(u){
   const p=currentPoint(u);
-  return `<p>${esc(u.task)}</p>
+  return `<p>${prose(u.task)}</p>
     <div class="lab-values"><div><small>${esc(u.result)}</small><strong id="reading" aria-live="polite"></strong></div><div id="difference"></div></div>
     <div id="special"></div>
     <div class="animate-row"><button id="animate" aria-pressed="false" class="link">▷ 逐格播放</button>
@@ -112,7 +112,7 @@ function bindExperiment(u){
     if($('.table-values').open)paintTable();
     const [derived,...steps]=MathWork(u,p);
     $('#live-point').textContent=describePoint(u,p);
-    $('#live-steps').innerHTML=steps.map(line=>`<li>${esc(line)}</li>`).join('');
+    $('#live-steps').innerHTML=steps.map(line=>`<li>${prose(line)}</li>`).join('');
     $('#live-result').textContent=sameNumber(String(derived),String(v))?fmt(v):'請重新核對';
     graphic?.update(p.slice(),v)
   }
@@ -152,10 +152,10 @@ function bindExperiment(u){
     setPoint(next);message.textContent='已套用 '+next.join(' ')
   };
   $('#sheet-md').onclick=()=>{
-    stop();exportLab(u,reference,p)
+    stop();exportLab(u,reference,p,graphic?.describe?.())
   };
   $('#keep').onclick=()=>{stop();reference=p.slice();paint();say('已固定比較點。現在調整參數就能看到差值。')};
-  $('#lab-reset').onclick=()=>{reference=coords(u.inputs[0]);setPoint(reference)};
+  $('#lab-reset').onclick=()=>{reference=coords(u.inputs[0]);graphic?.reset?.();setPoint(reference)};
   $('#sweep').onclick=e=>{
     const rect=$('#sweep svg').getBoundingClientRect(),j=+axis.value;
     if(e.clientY>rect.bottom||rect.width===0)return;
@@ -174,13 +174,22 @@ function bindExperiment(u){
     const lines=[u.params.map(p=>p.var).concat('result').join(','),...rows.map(([,v,pt])=>pt.concat(v).join(','))];
     download(lines.join('\r\n'),u.id+'-'+u.params[+axis.value].var+'.csv','text/csv;charset=utf-8')
   };
-  paint();return ()=>{stop();document.removeEventListener('visibilitychange',pauseOnHide);graphic?.destroy?.()}
+  paint();
+  return {
+    applyExample(point,settings){
+      // Probe controls illustrate the limit and are independent of program stdin.
+      setPoint(point);
+      if(settings)graphic.restore(settings);
+      trial.value=p.join(' ');message.textContent='已載入推導範例。'
+    },
+    destroy(){stop();document.removeEventListener('visibilitychange',pauseOnHide);graphic?.destroy?.()}
+  }
 }
 function describePoint(u,point){
   return u.params.map(({var:k},i)=>k+' = '+point[i]).join('　·　')
 }
-function exportLab(u,reference,current){
-  const tick=String.fromCharCode(96),code=v=>tick+v+tick,raw=s=>String(s).replace(/([\\\[\]*_<>])/g,'\\$1');
+function exportLab(u,reference,current,figure){
+  const tick=String.fromCharCode(96),code=v=>tick+v+tick,raw=s=>String(s).split('$').map((v,i)=>i%2?v:v.replace(/([\\\[\]*_<>])/g,'\\$1')).join('$');
   const report=(name,point)=>{
     const [, ...steps]=MathWork(u,point);
     return ['### '+name,'',describePoint(u,point),'',
@@ -192,8 +201,9 @@ function exportLab(u,reference,current){
     '[回到互動實驗]('+MATH.online+'#learn/'+u.id+'/lab)　·　[開啟推導]('+MATH.online+'#learn/'+u.id+'/proof)','',
     '## 問題與條件','',raw(u.lead),'',raw(u.assume),'',raw(u.task),'',
     ...u.params.map(p=>'- '+code(p.var)+'　'+raw(p.label)+'　'+p.lo+' 到 '+p.hi),'',
-    '## 公式與理由','',...u.steps.flatMap(([eq,why])=>[code(eq),'',raw(why),'']),
+    '## 公式與理由','',...proofMarkdown(u),
     '## 比較兩組輸入','',...report('固定比較點',reference),...report('目前的輸入',current),
+    ...(figure?['圖解設定　'+figure+'。這個設定只影響圖解，程式輸入維持上方的整數。','']:[]),
     '目前值減比較值　'+code(fmt(change)),'','## 自己驗證','',
     '- [ ] 說明哪個參數改變了，結果為何有此差異。','- [ ] 換一個邊界值，先預測再實測。',
     '- [ ] 用 Python 或 C++ 輸入相同測資核對結果。','','### 觀察與疑問',''];

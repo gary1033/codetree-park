@@ -1,11 +1,15 @@
 if(u.area==='10'){
-  figure('M28B',([t],v)=>{
-    const w=t+2,h=3*t+1,dx=280/(w+1),dy=134/(h+3);
-    return diagram('兩條邊各增加一秒的變化量',box(56,16,w*dx,h*dy,muted,1)+
-      box(56+w*dx,16,dx,h*dy,sky,1)+box(56,16+h*dy,w*dx,3*dy,teal,1)+box(56+w*dx,16+h*dy,dx,3*dy,orange,1)+
-      word(29,85,'寬 '+h)+word(184,172,'長 '+w),186)+legend([['長增加',sky],['寬增加',teal],['交叉項',orange]],
-      '示範增加 1 秒，兩軸分別縮放。瞬時面積變化率只留下兩條色帶 '+h+' + '+(3*w)+' = '+v+'。角落的面積與時間增量的平方成正比。')
-  });
+  figure('M28B',([t],v,h)=>{
+    const a=t+2,b=3*t+1,dx=280/(a+1),dy=134/(b+3);
+    const corner=3*h*h,rate=3*h,X=56+a*dx,Y=151-b*dy;
+    return diagram('綠色和藍色是邊帶，右上角橘色是兩個增量相乘',
+      box(56,Y,a*dx,b*dy,muted,0)+box(X,Y,h*dx,b*dy,sky,0)+
+      box(56,Y-3*h*dy,a*dx,3*h*dy,teal,0)+box(X,Y-3*h*dy,h*dx,3*h*dy,orange,0)+
+      word(29,151-b*dy/2+4,'寬 '+b)+word(56+a*dx/2,171,'長 '+a)+
+      word(56+a*dx/2,151-b*dy/2+4,'原面積 '+a*b),185)+
+      legend([['右側面積 '+pretty(b*h),sky],['上方面積 '+pretty(3*a*h),teal],['角落面積 '+pretty(corner),orange]])+
+      `<small>兩軸分別縮放，圖例列出追加的面積。間隔 ${h} 秒時，角落每秒貢獻 ${typeset('3h='+pretty(rate))}，平均成長率 ${typeset(v+'+'+pretty(rate)+'='+pretty(v+rate))}。間隔趨近零時只剩 ${v}。</small>`
+  },0,{name:'間隔（秒）',key:'h',values:[1,.5,.1,.01],steps:[0,1,3]});
   figure('M28C',([y],v)=>{
     const xs=list(101,i=>i);
     const f=n=>Math.sqrt(y)+v*(n-y);
@@ -52,7 +56,8 @@ if(u.area==='10'){
     const d=w*x+w*w-y;
     return panel('共享參數要累加兩條反傳路徑',line(72,75,195,31,sky)+line(72,75,195,118,teal)+line(195,31,320,75,sky)+line(195,118,320,75,teal)+
       tile(12,57,86,36,'殘差 '+d,ink)+tile(130,12,131,36,'經 wx　'+d*x,sky)+tile(130,100,131,36,'經 w²　'+d*2*w)+
-      tile(293,57,86,36,'合計 '+v,orange),151,'沿運算反向走，殘差分別乘 x 和 2w。兩條路徑都連回同一個 w。')
+      tile(293,57,86,36,'合計 '+v,orange),151)+
+      meter([['經乘法',d*x,sky],['經平方',d*2*w,teal],['回傳梯度',v,orange]],'沿運算反向走，殘差分別乘 x 和 2w。兩條路徑都連回同一個 w。')
   });
   figure('M30D',([w,x,y],v)=>{
     const z=w*x-1,p=2*Math.max(0,z);

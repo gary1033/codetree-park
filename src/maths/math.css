@@ -127,12 +127,7 @@ body.math{--main:#0c6755;--deep:#075342;--muted:#46645f;--soft:#e4f4ee;--line:#c
 .assume strong,.trap strong,.example strong{display:block;font-size:14px;margin-bottom:4px}
 .trap{background:#fff6e8;border-color:#e69c44;color:#613b17}
 .example{background:#edf5fd;border-color:#83b8de}
-#proof{margin-top:26px}
 .math [id]{scroll-margin-top:16px}
-.eq{display:grid;grid-template-columns:26px 1fr;gap:13px;align-items:start;margin-bottom:9px;padding:12px 0;border-top:1px dashed #bed4cf}
-.eq>span{line-height:26px;font-weight:750;text-align:center;font-size:14px;background:var(--deep);color:#fff;border-radius:50%}
-.math-line{font:550 19px/1.65 "Cambria Math","Noto Sans Math","Microsoft JhengHei",serif;letter-spacing:.015em;color:#084d42;margin:0 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}
-#step-label{font-size:13px;color:var(--muted);margin-left:auto}
 .lab-values{background:#153f42;color:#fff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-radius:12px;margin:14px 0}
 .lab-values small,.lab-values b,.lab-values strong{display:block;font-variant-numeric:tabular-nums}
 .lab-values small{color:#bce6dd}
@@ -248,11 +243,9 @@ body.math{--main:#0c6755;--deep:#075342;--muted:#46645f;--soft:#e4f4ee;--line:#c
   .math .filters select{width:100%}
   .math .code-room{padding:15px 11px}
   .math .language button{font-size:14px;padding:7px 11px}
-  .math-line{font-size:17px}
   #credits{gap:6px}
   #credits a{font-size:13px;padding:5px 9px}
   .reading .teach{font-size:16px}
-  .eq{grid-template-columns:24px minmax(0,1fr);gap:8px}
   .exit-line #done-unit{order:3;width:100%}
 }
 @media(max-width:495px){
@@ -370,13 +363,13 @@ body.math{--main:#0c6755;--deep:#075342;--muted:#46645f;--soft:#e4f4ee;--line:#c
 .test-ideas h3{margin:0;font-size:18px;color:var(--deep)}
 .test-ideas article{padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;border-top:1px solid var(--line)}
 .test-ideas article>div{display:flex;gap:5px 14px;flex-wrap:wrap}
-.test-ideas span{color:var(--muted)}
+.test-ideas article>div>span{color:var(--muted)}
 .test-ideas code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:pre-wrap;font:500 15px/1.5 var(--mono)}
-.test-ideas details{grid-column:1/-1}
+.test-ideas details{grid-column:1/-1;min-width:0}
 .test-ideas summary{font-size:15px}
 .math .test-ideas details p{margin:0 0 16px}
 .math .test-ideas .button{font-size:14px;white-space:nowrap;padding:6px 10px;min-height:38px}
-@media(max-width:480px){.test-ideas{padding:14px}.test-ideas article{gap:8px}.test-ideas span{width:100%}}
+@media(max-width:480px){.test-ideas{padding:14px}.test-ideas article{gap:8px}.test-ideas article>div>span{width:100%}}
 /* Browse by the deliverable and the time to get there. */
 .project-count,.pj-info,.pj-meta,.project-card header,.project-card header a,.pj-info a{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .project-count{margin:22px 0 14px;gap:6px 18px;color:var(--muted);font-size:14px}

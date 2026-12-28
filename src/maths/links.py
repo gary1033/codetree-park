@@ -33,10 +33,10 @@ PRESETS = [
 def make_guides(regions):
     guides={}
     for i,line in enumerate((ROOT/'guides.psv').read_text('utf8').splitlines()):
-        key,notation,meaning,scope,question,solution=split(line,6)
+        key,notation,tex,meaning,scope,question,solution=split(line,7)
         required(key==f'{i+1:02}' and len(meaning)>=26 and len(solution)>=30,'guide content',key)
         zone=regions[i//3]
-        guides[key]=dict(key=key,area=zone['id'],topic=zone['topics'][i%3],notation=notation,
+        guides[key]=dict(key=key,area=zone['id'],topic=zone['topics'][i%3],notation=notation,tex=tex,
                          meaning=meaning,scope=scope,question=question,solution=solution)
     required(len(guides)==48 and len({g['question'] for g in guides.values()})==48,'guide count')
     return guides

@@ -2,6 +2,11 @@
 // Every path returns [result, ...explanations]. checks/math_work.py visits each point.
 const MathWork=(()=>{
 const {abs,exp,log,log1p,expm1,sqrt,floor,ceil,min,max,sin,cos,tan,atan2,hypot,PI,round,pow}=Math;
+// Keep TeX commands literal in a tagged template. Only normalized numbers from
+// the checked integer grid enter these expressions, never contents of text fields.
+const tex=(strings,...args)=>String.raw(strings,...args).split('$').map((s,i)=>
+  i%2?s.replaceAll('−','-').replace(/(\d(?:\.\d+)?)e([+-]?\d+)/g,'$1\\times 10^{$2}'):s
+).join('$');
 const nf=x=>Number(x.toPrecision(10)).toString().replace('-','−');
 const sg=x=>x<0?'('+nf(x)+')':nf(x);
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));

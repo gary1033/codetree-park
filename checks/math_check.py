@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 sys.path.insert(0, str(ROOT/'src'))
 from maths import catalog, equal, LEVELS
-from maths.markup import text, simple
+from maths.markup import text, display, proof
+from maths.typesetting import glossary
 from maths.links import make_guides, unit_guides
 
 SITE = 'https://gary1033.github.io/codetree-park/'
@@ -39,7 +40,11 @@ def verify_courses(m):
     units,regions,programs=m['units'],m['regions'],m['courses']
     assert not m['pack'] and m['online']==SITE+'math.html' and m['levels']==LEVELS
     expected_zones,expected=catalog()
-    assert make_guides(regions)==m['guides']
+    assert make_guides(regions)==m['guides'] and m['symbols']==glossary()
+    steps=[s for u in units.values() for s in u['steps']]
+    assert len(steps)==len({s['why'] for s in steps})==len({s['look'] for s in steps})
+    notes=[v for s in steps for v in s['notes']]
+    assert len(steps)>=669 and sum(len(s['lines']) for s in steps)==len(notes)==len(set(notes))>=1685
     assert len(regions)==len(expected_zones)==16 and len(units)==len(expected)==208
     assert [k for z in regions for k in z['ids']]==list(units)==list(expected)
     assert len({z['family'] for z in regions})==4 and len({t for z in regions for t in z['topics']})==48
@@ -77,7 +82,13 @@ def verify_courses(m):
     for k,u in units.items():
         for name,v in expected[k].items():
             if name!='uri':assert v==u[name],(k,name)
-        assert len(u['steps'])>=3 and all(a and b for a,b in u['steps']),k
+        assert len(u['steps'])>=3 and len({s['title'] for s in u['steps']})==len(u['steps']),k
+        for index,step in enumerate(u['steps']):
+            assert step['title'] and len(step['why'])>=36 and len(step['look'])>=9,k
+            assert 2<=len(step['lines'])<=6 and all(step['lines']),(k,index)
+            assert len(step['lines'])==len(step['notes']) and all(len(note)>=10 for note in step['notes']),(k,index)
+            assert step['point']!=u['steps'][index-1]['point'],(k,index)
+            assert all(m['symbols'][i] for i in step['terms']),k
         assert len(u['questions'])==2 and all(len(set(q['options']))==3 and q['answer'] in range(3)
             and q['why'] for q in u['questions']),k
         assert len(u['milestones'])==(3 if u['level'] in 'DR' else 0)
@@ -85,7 +96,7 @@ def verify_courses(m):
         for lang in LANGS:
             assert 'TODO' in u['stub'][lang] and 'TODO' not in u['code'][lang]
         assert len(u['grid'])==math.prod(p['hi']-p['lo']+1 for p in u['params'])
-    print('PASS',len(units),'original units,',sum(len(u['steps']) for u in units.values()),'derivation steps,',
+    print('PASS',len(units),'original units,',sum(len(u['steps']) for u in units.values()),'derivation steps,',len(notes),'annotated formulas,',
           sum(len(u['grid']) for u in units.values()),'interactive points')
 
 
@@ -108,16 +119,25 @@ def check_pack(m):
                 zone=notes.read(note_name(m['regions'][int(u['area'])-1]['uri'])).decode('utf8')
                 for field in ('question','solution','meaning','scope'):
                     assert text(g[field]) in guide and text(g[field]) in zone,(k,field)
+                assert display(g['tex']) in guide and display(g['tex']) in zone,(k,g['key'])
                 if u['group']:
-                    assert simple(g['notation']) in note and '#guide/'+g['area']+'/'+g['key'] in note
+                    assert display(g['tex']).replace('\n','\n> ') in note and '#guide/'+g['area']+'/'+g['key'] in note
             for suffix in ['', '/proof','/lab','/task/python','/task/cpp']:
                 assert '('+SITE+'math.html#learn/'+k+suffix+')' in note,(k,suffix)
             assert note.count(']- 查看解釋')==guide.count('核對答案與理由')==2
             assert (SITE+'math.html#learn/'+k+'/lab') in guide
             for v in [u['lead'],u['assume'],u['teach'],u['example'],u['trap'],u['task'],*u['milestones']]:
                 assert text(v) in guide and text(v) in note,(k,v)
-            for expression,why in u['steps']:
-                for page in (note,guide):assert simple(expression) in page and text(why) in page,k
+            copy='\n\n'.join(proof(u,SITE+'math.html'))
+            for page in (note,guide):
+                assert copy in page,(k,'proof mismatch')
+                for i,s in enumerate(u['steps'],1):
+                    assert '#learn/'+k+'/proof/'+str(i)+')' in page
+                    assert s['title'] in page and text(s['why']) in page and text(s['look']) in page,k
+                    for tex,reason in zip(s['lines'],s['notes'],strict=True):
+                        assert display(tex)+'\n\n'+text(reason) in page,(k,tex)
+                for q in u['questions']:
+                    assert all(text(s) in page for s in [q['q'],q['why'],*q['options']]),k
             for t,ext in LANGS.items():
                 assert read('answer.'+ext)==u['code'][t] and read('starter.'+ext)==u['stub'][t],(k,t)
             tests=list(zip(u['inputs'],u['answers'],strict=True))

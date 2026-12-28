@@ -17,7 +17,10 @@ if(u.area==='14'){
     const a=[1,1],b=[1,1+k/10],c=[2,2+k/10];
     const pts=[[0,0],a,c,b].map(z=>screen(z).join(',')).join(' ');
     return diagram('基底張成的平行四邊形',grid+'<polygon points="'+pts+'" fill="#207a702e"/>'+arrow([0,0],a,sky)+arrow([0,0],b,orange)+
-      word(325,88,'面積 '+k/10)+word(325,118,'y−x = '+(y-x))+word(325,148,'b = '+pretty(v)),264)+
+      word(325,36,'面積 '+k/10)+word(325,62,'y−x = '+(y-x))+word(325,88,'b = '+pretty(v))+
+      line(275,170,375,170,dim,1)+line(325,120,325,220,dim,1)+
+      line(325,170,325+6*x,170,sky)+line(325+6*x,170,325+6*x,170-6*y,teal)+dot(325+6*x,170-6*y,4,ink)+
+      word(325,244,'座標 '+xy(x,y)),264)+
       legend([['基底 u',sky],['基底 v',orange]],'兩箭頭越靠近，面積越小。世界向量的座標差固定時，第二個係數是差值除以面積。')
   },2);
   figure('M42A',([a,b,d],v)=>{

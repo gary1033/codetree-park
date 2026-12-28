@@ -21,6 +21,7 @@
 <div id="message" role="status" hidden></div>
 <template id="ocean">/*OCEAN*/</template>
 <noscript>請啟用 JavaScript，或用 Obsidian 開啟數學島筆記。</noscript>
+<script>/*KATEX*/</script>
 <script>
 'use strict';
 const MATH=/*CONTENT*/;
@@ -30,7 +31,7 @@ const MATH=/*CONTENT*/;
 function makeDesk(track){
   const DATA={math:true,track,runtime:MATH.runners[track],online:MATH.online};
   const bluePark=track==='cpp';
-  const Classroom={inline:esc};
+  const Classroom={inline:prose};
   /*ENGINE*/
   /*LAB*/
   return {engine:ProgramRunner,lab:ProgramLab}

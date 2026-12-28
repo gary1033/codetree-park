@@ -5,7 +5,7 @@ import json
 import re
 from . import INDEX, LEVELS, required
 from .links import integration
-from .markup import simple, text
+from .markup import display, proof, simple, text
 from site_config import site_path, DEST, PUBLIC, CS
 from notes import wiki
 from course_notes import fold, fence, unit_link
@@ -81,10 +81,11 @@ def worksheets(tracks,model=None):
         return '\n'.join(f'- [{name}]({url})　{hint}' for name,url,hint in model['sources'][k])
     welcome=wiki(INDEX,'數學島')+'　·　'+wiki(MAP,'分支地圖')
     index=[front('數學島 · 學習入口','M'),'# 數學島',
-           wiki(MAP,'開啟分支地圖')+'　·　'+href('map','動態地圖')+'　·　'+href('catalog','搜尋課文')+'　·　'+href('guide','符號速查')+'　·　'+href('diagnosis','能力診斷'),
+           wiki(MAP,'開啟分支地圖')+'　·　'+href('map','動態地圖')+'　·　'+href('catalog','搜尋課文')+'　·　'+href('guide','方向速查')+'　·　'+href('symbols','符號字典')+'　·　'+href('diagnosis','能力診斷'),
            '四條主線共有 16 個大區、48 個方向。每個方向依序練習基礎、應用、進階和方向專題，每區最後再選一個整合專題。',
            '> [!tip] 第一週\n> 先做診斷，選一個想完成的作品。進入大區查看先修，每週共用 10 小時。先猜實驗結果，再展開推導，最後用一種語言完成挑戰。第二種語言可作為移植練習。',
            href('projects','挑選實作專題')+'　·　'+href('plan','排跨島計畫')+'　·　'+href('progress','下載雙語練習包與備份進度')+'　·　'+href('diagnosis/review','錯題複習'),
+           '每行 LaTeX 公式下都附有推導理由。點選推導下方的動態圖解連結，可直接回到那一步，播放數值變化，或把範例送進實驗室。',
            '全島估計 232 小時，完整作品深化和複習另計。各島進度分開保存。此處的核取方塊是自己的學習紀錄，與瀏覽器進度分開。Canvas 箭頭是建議選課方向，各課列出實際建議先修。']
     for i,z in enumerate(regions):
         if not i%4:index.append('## '+z['family'])
@@ -97,7 +98,7 @@ def worksheets(tracks,model=None):
         if prior:body+=['## 跨區先修','\n'.join('- '+link(k) for k in prior)]
         for j,topic in enumerate(z['topics']):
             g=model['guides'][z['ids'][j*4][1:3]]
-            body+=['## '+topic,simple(g['notation']),text(g['meaning']),text(g['scope']),
+            body+=['## '+topic,display(g['tex']),text(g['meaning']),text(g['scope']),
                    '**試著解釋**　'+text(g['question']),fold('看解法',text(g['solution'])),'\n'.join(f"- [ ] {LEVELS[units[k]['level']]}　{link(k)}　·　{units[k]['minutes']} 分" for k in z['ids'][4*j:4*j+4])]
         body+=['## 整合專題','- [ ] '+link(z['ids'][-1]),'## 跨島應用','\n'.join('- '+course(k) for k in model['pairs'][z['id']]),'## 延伸教材',refs(z['id'])]
         write(zone_name(z),body)
@@ -109,15 +110,14 @@ def worksheets(tracks,model=None):
                   f"{grade}　·　{u['topic']}　·　{u['minutes']} 分鐘"]
             if u['group']:
                 g=model['guides'][k[1:3]]
-                unit+=[fold('方向速查 · '+g['topic'],simple(g['notation'])+'\n\n'+text(g['meaning'])+
+                unit+=[fold('方向速查 · '+g['topic'],display(g['tex'])+'\n\n'+text(g['meaning'])+
                             '\n\n'+text(g['scope'])+'\n\n'+href('guide/'+z['id']+'/'+g['key'],'延伸練習'))]
             else:
                 unit+=[href('guide/'+z['id'],'回顧本區三個方向的符號與延伸練習')]
             if u['prior']:unit.append('建議先修　'+'　·　'.join(link(p) for p in u['prior']))
             unit+=['## 先讀懂問題',text(u['lead']),text(u['teach']),'> [!info] 條件與符號\n> '+text(u['assume']),
                    '## 公式推導']
-            for n,(expr,reason) in enumerate(u['steps'],1):
-                unit += [f'**{n}**　'+simple(expr)+'\n\n'+text(reason)]
+            unit.extend(proof(u,site_path('math.html')))
             unit+=['## 跟著算一次',text(u['example']),'> [!warning] 容易出錯的地方\n> '+text(u['trap']),'## 互動實驗',text(u['task']),
                    '輸入一行整數，以空白分開，依序為','\n'.join(f"- {simple(p['var'])}　{p['label']}　{p['lo']} 到 {p['hi']}" for p in u['params']),
                    '輸出一個數值，代表'+u['result']+'。',

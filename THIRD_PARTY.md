@@ -2,6 +2,14 @@
 
 課堂在第一次執行時從同站取得所需的壓縮檔，並比對 [下載大小與 SHA-256](src/runtime/assets.json)。程式碼和標準輸入透過瀏覽器的 MessageChannel 傳入 Worker。快取只有公開的引擎檔，草稿則依章節存在當地瀏覽器。完整授權見 [執行引擎](docs/engine/NOTICES.txt) 和 [編輯器](docs/engine/editor-LICENSE.txt)。
 
+## 數學公式
+
+[KaTeX 0.19.4](https://www.npmjs.com/package/katex/v/0.19.4) 的壓縮 JavaScript、CSS 及 20 個 WOFF2 字型存放在 [src/runtime/katex](src/runtime/katex)。[建置程式](src/maths/typesetting.py)把字型改以資料網址內嵌，並在數學頁保留 [MIT 授權](src/runtime/katex/LICENSE) 與 [SIL Open Font License 1.1 和字型版權聲明](src/runtime/katex/fonts/OFL.txt)。可對照[字型授權說明](https://github.com/KaTeX/KaTeX/issues/339)與 [SIL OFL 全文](https://openfontlicense.org/documents/OFL.txt)。
+
+[瀏覽器端](https://katex.org/docs/browser)只排版本專案撰寫的公式。[課程設定](src/maths/proof.js)使用 [HTML 與 MathML 雙輸出](https://katex.org/docs/options)，啟用嚴格模式，關閉信任外部資源。讀者的筆記、程式與輸入不送入公式解析器。
+
+更新時可用 `npm.cmd pack katex@0.19.4 --ignore-scripts` 取得原始套件。這一版 npm 壓縮檔的完整性值是 `sha512-A6BFAST8DIJsneMOcyX59AYfUi7CMul1Mr37YVBLGtXNaSvhY0LBLZPffzlrLtWz2eAtV2DYrR6RkK1rvq2aXw==`。核對 `package/dist` 下的同名字型和兩個壓縮檔、套件根目錄的 LICENSE 與字型授權後，再重新建置並測試離線開啟。
+
 ## 編輯器
 
 [CodeMirror 6](https://codemirror.net/) 及 [Lezer](https://lezer.codemirror.net/) 提供語法上色、行號、鍵盤編輯與搜尋。相關 MIT 授權附在每份課程頁與離線包中。網站直接使用已建置的 [編輯器](src/runtime/editor.min.js)。只有修改編輯器時需要 Node.js 及 npm。

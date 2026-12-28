@@ -47,7 +47,7 @@ function showDiagnosis(code){
     }
     const proof=u.level!=='A',q=u.questions[+proof],skill=proof?'proof':'idea';
     block.innerHTML=`<div class="eyebrow">第 ${index+1} 題 ／ ${ids.length} · ${findRegion(u.area).name} · ${levels[u.level]}</div>
-      <h2>${esc(u.title)}</h2><p>${esc(u.lead)} ${esc(u.assume)}</p>${choice(q,skill)}
+      <h2>${esc(u.title)}</h2><p>${prose(u.lead)} ${prose(u.assume)}</p>${choice(q,skill)}
       <div class="actions"><button class="button primary" id="another" disabled>下一題 ${ic('arrow',15)}</button>
       <a class="link" href="${mathLink(u.id)}">回課堂 ${u.id}</a></div>`;
     all('#test [data-answer]').forEach(b=>b.onclick=()=>{
@@ -59,7 +59,7 @@ function showDiagnosis(code){
       }else save();
       all('#test [data-answer]').forEach(btn=>btn.disabled=true);
       b.dataset.right=result;
-      $('.reason').textContent=(result?'答對了。':'正解是「'+q.options[q.answer]+'」。')+q.why;
+      $('.reason').innerHTML=(result?'答對了。':'正解是「'+prose(q.options[q.answer])+'」。')+prose(q.why);
       $('#another').disabled=false;
       report()
     });
