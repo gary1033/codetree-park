@@ -10,6 +10,22 @@
 
 更新時可用 `npm.cmd pack katex@0.19.4 --ignore-scripts` 取得原始套件。這一版 npm 壓縮檔的完整性值是 `sha512-A6BFAST8DIJsneMOcyX59AYfUi7CMul1Mr37YVBLGtXNaSvhY0LBLZPffzlrLtWz2eAtV2DYrR6RkK1rvq2aXw==`。核對 `package/dist` 下的同名字型和兩個壓縮檔、套件根目錄的 LICENSE 與字型授權後，再重新建置並測試離線開啟。
 
+## 程式逐行圖解
+
+C++ 課堂的 [語法分析器檔案](src/steps/parser)來自 [web-tree-sitter 0.25.10](https://www.npmjs.com/package/web-tree-sitter/v/0.25.10) 和 [tree-sitter-cpp 0.23.4](https://www.npmjs.com/package/tree-sitter-cpp/v/0.23.4)。前者提供 JavaScript 和 WebAssembly，後者提供 C++ 文法。三個檔案以 gzip 壓縮後連同兩份 [MIT 授權](src/steps/parser/web-tree-sitter-LICENSE.txt)和[文法授權](src/steps/parser/tree-sitter-cpp-LICENSE.txt)內嵌於 C++ 頁及離線包。自訂圖解在瀏覽器中的 Worker 分析語法。Python 使用內建的追蹤介面。
+
+在空白工作目錄用下列指令取得指定版本，分開解壓兩個套件。先核對壓縮包的 SHA-512，再核對原始檔和 LICENSE。套件內的 `tree-sitter.js`、`tree-sitter.wasm` 和 `tree-sitter-cpp.wasm` 僅作壓縮，解壓後的大小、SHA-256、授權及網頁內容由 [step_invariants.py](checks/step_invariants.py) 檢查。
+
+```powershell
+npm.cmd pack web-tree-sitter@0.25.10 --ignore-scripts
+npm.cmd pack tree-sitter-cpp@0.23.4 --ignore-scripts
+```
+
+| 套件 | npm integrity |
+| --- | --- |
+| web-tree-sitter | `sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA==` |
+| tree-sitter-cpp | `sha512-qR5qUDyhZ5jJ6V8/umiBxokRbe89bCGmcq/dk94wI4kN86qfdV8k0GHIUEKaqWgcu42wKal5E97LKpLeVW8sKw==` |
+
 ## 編輯器
 
 [CodeMirror 6](https://codemirror.net/) 及 [Lezer](https://lezer.codemirror.net/) 提供語法上色、行號、鍵盤編輯與搜尋。相關 MIT 授權附在每份課程頁與離線包中。網站直接使用已建置的 [編輯器](src/runtime/editor.min.js)。只有修改編輯器時需要 Node.js 及 npm。

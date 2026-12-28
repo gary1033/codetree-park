@@ -29,8 +29,8 @@ def make_public(tracks, output, load, logo, math_model):
     for page,subtitle,desc in [
         ('index.html','程式冒險樂園','Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。'),
         ('math.html','數學島','16 大區、48 個方向、144 堂分級課和 64 個專題。逐步推導公式、調參數做實驗，用 Python 與 C++ 編輯程式和驗證測資，搭配診斷、複習與跨島計畫。'),
-        ('python.html','Python 森林島','Python 18 個大區，252 堂繁中分級課、18 個整合專題與 84 個延伸案例。從變數和函式走到後端、並行、機器學習與生成式 AI。依先修排週計畫，逐行推演、執行程式與挑戰改寫。'),
-        ('cpp.html','C++ 機械島','18 個大區，252 堂分級課、84 個方向專題、18 個整合專題與 102 份本機實作。用可直接執行的 C++20 範例，從值與參考深入作業系統、效能工程、圖學、遊戲與嵌入式開發。')
+        ('python.html','Python 森林島','Python 18 個大區，252 堂繁中分級課、18 個整合專題與 84 個延伸案例。從變數和函式走到後端、並行、機器學習與生成式 AI。逐行執行，從名稱連線看物件變化，還能用自己的測資重播改過的程式。'),
+        ('cpp.html','C++ 機械島','18 個大區，252 堂分級課、84 個方向專題、18 個整合專題與 102 份本機實作。逐行圖解 C++20 的複本、參考、儲存位置與生命週期，搭配可改寫的程式和測資。')
     ]:
         title='CodeTree · '+subtitle
         url=SITE+('' if page=='index.html' else page)
@@ -55,7 +55,7 @@ def make_public(tracks, output, load, logo, math_model):
         output[page]=html.encode('utf-8')
     output['sitemap.xml']=(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html','math.html'))+
+        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html','math.html','steps.html'))+
         '</urlset>\n').encode()
     output['404.html']=f"""<!doctype html>
 <html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

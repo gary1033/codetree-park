@@ -5,8 +5,11 @@ const send = message => self.postMessage(message);
 const phase = name => send({type: 'phase', name});
 const errorText = error => error?.message || String(error);
 const maxOutput = 65536;
-let used = 0;
+const streams = {used:0,max:maxOutput};
 function channel(name) {
+  // The separate observer run needs room for bounded state deltas on stderr.
+  // Do not increase limits for the original, student output or the compiler.
+  const meter = name==='stderr' && self.codeTreeObserving===true ? {used:0,max:5*1024*1024} : streams;
   const decoder = new TextDecoder(), bytes = new Uint8Array(4096);
   let n = 0, last = 0, pending = '';
   function flush(end = false) {
@@ -23,16 +26,16 @@ function channel(name) {
     throw new Error('輸出超過上限');
   }
   function text(value) {
-    if (used + value.length > maxOutput) {
-      pending += value.slice(0, maxOutput - used);
+    if (meter.used + value.length > meter.max) {
+      pending += value.slice(0, meter.max - meter.used);
       limit();
     }
-    used += value.length;
+    meter.used += value.length;
     pending += value;
     if (pending.length >= 4096 || (pending.includes('\n') && performance.now() - last > 60)) flush();
   }
   function byte(b) {
-    if (++used > maxOutput) limit();
+    if (++meter.used > meter.max) limit();
     bytes[n++] = b;
     if (n === bytes.length || (b === 10 && performance.now() - last > 60)) flush();
   }

@@ -80,24 +80,37 @@ const ProgramRunner=(()=>{
         if(saved instanceof ArrayBuffer&&saved.byteLength===size&&await fingerprint(saved)===sha256){
           files.set(name,new Blob([saved]));step(size);return;
         }
-        const res=await fetch(url,{signal:network.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-        if(!res.ok)throw Error('無法下載 '+name+'（HTTP '+res.status+'）。請確認網路後再試。');
-        const reader=res.body.getReader(),parts=[];
-        let count=0;
-        while(true){
-          const {value,done}=await reader.read();
-          if(done)break;
-          count+=value.length;
-          if(count>size)throw Error('引擎檔案大小不符，請重新整理網頁後再試。');
-          parts.push(value);step(value.length);
+        // Only one bounded buffer per asset. Retry an incomplete or damaged
+        // download once outside the HTTP cache, never the student's program.
+        const data=new Uint8Array(size);
+        let shown=0;
+        for(let attempt=0;attempt<2;attempt++){
+          check(signal);
+          const res=await fetch(url,{signal:network.signal,credentials:'omit',referrerPolicy:'no-referrer',
+            cache:attempt?'reload':'default'});
+          if(!res.ok)throw Error('無法下載 '+name+'（HTTP '+res.status+'）。請確認網路後再試。');
+          const reader=res.body.getReader();
+          let count=0;
+          while(true){
+            const {value,done}=await reader.read();
+            if(done)break;
+            if(count+value.length>size){
+              count=-1;
+              await reader.cancel();
+              break;
+            }
+            data.set(value,count);
+            count+=value.length;
+            if(count>shown){step(count-shown);shown=count}
+          }
+          if(count===size&&await fingerprint(data.buffer)===sha256){
+            check(signal);
+            files.set(name,new Blob([data]));
+            await cacheAsset(name,data.buffer);
+            return;
+          }
         }
-        const blob=new Blob(parts);
-        const bytes=await blob.arrayBuffer();
-        if(count!==size||await fingerprint(bytes)!==sha256)
-          throw Error(name+' 未通過完整性檢查，已中止載入。請重新整理網頁後再試。');
-        check(signal);
-        files.set(name,blob);
-        await cacheAsset(name,bytes);
+        throw Error(name+' 未通過完整性檢查，已中止載入。請重新整理網頁後再試。');
       }));
     }catch(error){
       check(signal);
@@ -245,7 +258,8 @@ const ProgramRunner=(()=>{
         if(closed){reject(stopped());return}
         result={resolve,reject};
         deadline(limits.boot,'引擎啟動逾時，請關閉其他大型分頁後重試。');
-        port.postMessage({script,payload});
+        const bundle=job.observing?new Blob(["'use strict';self.codeTreeObserving=true;\n",script],{type:'text/javascript'}):script;
+        port.postMessage({script:bundle,payload});
       });
       frame.onload=()=>{
         if(closed)return;
@@ -258,15 +272,18 @@ const ProgramRunner=(()=>{
     return ready;
   }
 
-  async function run({filename,source,input,threads,signal,update}){
+  async function run({filename,source,input,threads,signal,update,observing=false}){
     const started=performance.now();
     const result={phase:'prepare',code:null,stdout:'',stderr:'',fault:'',elapsed:0,compat:false};
     let frame;
     const job={
-      signal,
+      signal,observing,
       phase:name=>{result.phase=name;update(result)},
       write(name,chunk){
-        const room=65536-result.stdout.length-result.stderr.length;
+        if(name!=='stdout'&&name!=='stderr'||typeof chunk!=='string')return false;
+        const room=observing&&result.phase==='run'?
+          (name==='stderr'?5*1024*1024:65536)-result[name].length:
+          65536-result.stdout.length-result.stderr.length;
         result[name]+=chunk.slice(0,room);
         update(result);
         return chunk.length<=room;

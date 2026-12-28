@@ -62,7 +62,7 @@ async function tool(module, args) {
   if (code !== 0) throw new BuildError(String(code));
 }
 async function compile({filename, source, threads}) {
-  used = 0;
+  streams.used = 0;
   fs.remaining = 128 * 1024 * 1024;
   fs.unlink('/work'); fs.mkdirp('/work');
   fs.unlink('/tmp'); fs.mkdirp('/tmp');

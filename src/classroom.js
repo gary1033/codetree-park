@@ -26,6 +26,7 @@ const Classroom=(()=>{
     const url=DATA.online+T.href(c),[id,author,title,tip]=s.video;
     const inlineCode=value=>'`'+value+'`',safe=value=>esc(value).replaceAll('_','&#95;').replaceAll('[','&#91;').replaceAll(']','&#93;');
     const tasks=record?parts(t):weekTasks(t);
+    const cue=DATA.stepLab.guides[c],target=url+'/trace/'+(cue.index+1)+'/';
     const quote=(label,text)=>['> [!tip]- '+label,...text.split('\n').map(line=>line?'> '+line:'>'),''];
     const variant=i=>s.knob+' '+inlineCode(s.inputs[i]);
     const answer=i=>s.cases[i].map(inlineCode).join(' → ');
@@ -44,6 +45,8 @@ const Classroom=(()=>{
       ...s.steps.slice(0,2).map(([n,why],i)=>'- 第 '+n+' 行印出 '+inlineCode(s.cases[v][i])+'。'+safe(why)),'',
       '**預測最後一行**　'+safe(s.ask),'',
       ...quote('看解答與三種輸入的完整輸出',safe(s.steps[2][1])+'\n\n'+s.inputs.map((_,i)=>'- '+variant(i)+'　'+answer(i)).join('\n')),
+      '## 逐行圖解與記憶體','',link('從頭逐行看',target+'1')+'　·　'+link('第 '+(cue.index+1)+' 組第 '+(cue.at+1)+' 步 · 第 '+cue.line+' 行',target+(cue.at+1)),'',
+      '**先猜一步**　'+safe(cue.ask),'',...quote('展開看這一步的原因',safe(cue.why)),'**換你試試**　'+safe(cue.experiment),'',
       ...expand('cases'),...expand('fix'),
       '## 換題想想','',safe(s.transfer),'',...quote('解法與原因',safe(s.solution)),
       ...reviewMD(record||coreQuestions[c]).map(line=>line.replaceAll('[[','&#91;&#91;').replaceAll(']]','&#93;&#93;')),
@@ -111,7 +114,7 @@ const Classroom=(()=>{
       '<aside class="start-here"><h3>'+ic('tree',17)+'開始前先會</h3><p>'+esc(related.ability)+'</p>'+
       (direct.length?'<div class="class-prereqs">'+direct.map(k=>'<a href="'+T.href(k)+'">'+(T.known(k)?ic('check',13):'')+k+' '+esc(T.label(k))+'</a>').join('')+'</div>':'')+
       (related.oneOf.length?'<small>分支作品擇一即可，可在先備圖改選。</small>':'')+'</aside></section>'+
-      (g?Intensive.reading(s,c)+LessonReplay.render(s,c):'')+
+      StepLab.teaser(c)+(g?Intensive.reading(s,c)+LessonReplay.render(s,c):'')+
       '<section id="experiment" class="experiment" data-mode="trace" aria-label="程式推演與編輯執行"><div class="lab-bar"><div>'+ProgramLab.tabs(g)+'<div class="walk-options">'+
       '<strong>'+esc(s.knob)+'</strong><div class="lab-variants" role="group" aria-label="'+esc(s.knob)+'">'+
       s.inputs.map((v,i)=>'<button class="lab-option" data-variant="'+i+'"><span>'+esc(v)+'</span><i></i></button>').join('')+'</div></div>'+

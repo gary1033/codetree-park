@@ -79,6 +79,9 @@
 .guides .course-entry{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#115c43;color:#fff;border-radius:8px;padding:10px 9px;margin:0 0 10px;font-size:clamp(13px,1.3vw,15px);font-weight:700;line-height:1.45}
 .guides .course-entry:hover,.guides .course-entry:focus-visible{background:#0c4734}
 .guides .course-entry svg{flex:none}
+.guides .trace-entry{display:flex;gap:5px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.4;min-height:33px;padding:4px 7px;margin:-5px 0 8px;color:var(--deep);font-weight:700;border-bottom:1px solid var(--line)}
+.guides .trace-entry svg{flex:none}
+.guides .trace-entry:hover,.guides .trace-entry:focus-visible{background:var(--soft);border-radius:7px}
 .guides .express{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0 -5px;padding:10px 11px;border:1px solid #eec54c;border-radius:8px;font-size:15px;font-weight:750;color:#57420c;background:#fff4c8}
 .guides .express:hover{background:#ffe083}
 @media(max-width:910px){

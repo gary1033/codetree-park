@@ -65,6 +65,11 @@ for name,d in tracks.items():
         valid.update(p+'/replay' for p in classes)
         valid.update(p+'/fix' for p in classes)
         valid.update(p+'/project' for p in classes)
+    from steps.sheets import routes,complete
+    guides=complete(name)
+    for key,route in routes(d).items():
+        g=guides[key]
+        valid.update(f"{route}/trace/{g['index']+1}/{n}" for n in (1,g['at'],g['at']+1) if n>0)
     fragments[name]=valid
     assert all(r['url'] in docs[d['names']['resNote']+'.md'] for r in d['res'].values())
 from maths import catalog
@@ -78,8 +83,12 @@ available.update('guide/'+u['area']+'/'+k[1:3] for k,u in math_units.items() if 
 available.update('plan/route-'+str(i).zfill(2) for i in range(1,9))
 available.update('plan/'+k for k in ['all',*math_units])
 fragments['math']=available
+fragments['steps']={'python','copy','cpp','reference'}
 def validate(href):
     link=urlsplit(href)
+    if href.startswith('#'):
+        assert unquote(link.fragment) in re.findall(r'(?m)^#{1,6} +(.+)$',readme),href
+        return
     assert link.scheme in ('','file') and not link.netloc,href
     path=(Path(url2pathname(link.path)) if link.scheme else root/unquote(link.path)).resolve()
     assert path.is_relative_to(root) and path.is_file(),path
@@ -95,7 +104,7 @@ archive=root/'CodeTree-Park.zip'
 cache=root/'.checks'/('extract-'+hashlib.sha256(archive.read_bytes()).hexdigest()[:12])/'離線 樂園'
 cache.mkdir(exist_ok=True,parents=True)
 with ZipFile(archive) as z:
-    assert sorted(z.namelist())==['cpp.html','index.html','math.html','python.html']
+    assert sorted(z.namelist())==['cpp.html','index.html','math.html','python.html','steps.html']
     for file in z.namelist():
         expected=z.read(file)
         assert expected==(root/file).read_bytes()
@@ -175,6 +184,21 @@ with sync_playwright() as p:
             page.reload()
             assert L('[data-build-check="1"]').is_checked()
         print('OK:',name,'offline downloads, graded lessons, saved state, 15 deep links and returns on narrow and wide screens.')
+    page.goto((cache/'steps.html').as_uri()+'#copy')
+    L('#next').click()
+    assert 'O5' in L('#paper').text_content()
+    L('#visit').click()
+    L('[data-lab=diagram]').wait_for()
+    assert page.url.endswith('/python.html#learn/P01B/run')
+    page.goto((cache/'steps.html').as_uri()+'#practice/python/shared/P01C')
+    assert L('#pr-code').text_content()=='P01C'
+    L('#pr-reveal').click()
+    assert 'trial[0]' in L('#pr-why').inner_text()
+    L('#pr-start').click()
+    L('.step-studio[open] .step-body:not([hidden])').wait_for()
+    assert page.url.endswith('/python.html#learn/P01C/trace/1/6')
+    L('[data-act=next]').click()
+    assert 'trial[0]' in L('.step-changes').inner_text()
     math_url=(cache/'math.html').as_uri()
     page.goto(math_url+'#learn/M38D/proof/2')
     L('.proof-drawing svg').first.wait_for()

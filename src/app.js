@@ -137,6 +137,7 @@ function progress(){
     '<section class="panel block"><h2>備份與筆記</h2><p>網頁進度存於本機瀏覽器。更換瀏覽器或移動檔案前，請先匯出 JSON。匯入會合併本課程已勾選的主線與選修任務、路線、站內練習與收藏，保留目前的學習偏好與已有答案。</p><div class="stack"><button class="button light" data-action="export">'+ic('download')+'匯出進度 JSON</button><button class="button light" data-action="import">'+ic('upload')+'匯入進度 JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button class="button light" data-action="markdown">'+ic('note')+'下載 Markdown 進度表</button></div><p>筆記與網頁各自保存。可把進度表貼進 Obsidian，留下當天的紀錄。</p>'+rootNote(DATA.planNote,'學習紀錄')+'</section></div></div>'
 }
 function render(scroll=true) {
+  StepLab.dispose();
   ProgramLab.detach();
   unmountPark();Park.stop();
   if(dialog.open)dialog.close();
@@ -179,6 +180,8 @@ function render(scroll=true) {
     else{window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
   }
   if(bookPage)Courses.mount();
+  const article=document.querySelector('[data-current-unit],[data-lesson]');
+  if(article)StepLab.attach(article,article.dataset.currentUnit||article.dataset.lesson);
 }
 const dialog=$('#modal');
 function settings(){

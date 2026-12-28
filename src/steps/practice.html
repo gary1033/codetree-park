@@ -1,0 +1,62 @@
+<section id="practice" role="main" aria-labelledby="practice-title" hidden>
+  <div class="practice-bar">
+    <a class="practice-brand" href="index.html" aria-label="CodeTree 回樂園"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><g stroke="white" stroke-width="2" stroke-linecap="round" fill="none"><path d="M10 9v11q0 6 6 6h9M10 18h7q6 0 6-6V9"/><circle cx="10" cy="9" r="2"/><circle cx="23" cy="9" r="2"/><circle cx="25" cy="26" r="2"/></g></svg>CodeTree</a>
+    <a id="practice-back" href="#python">← 回動態示範</a>
+  </div>
+  <div class="practice-top">
+    <div><h1 id="practice-title">先猜下一步</h1>
+      <p>讀一行程式，猜一個變化。進課堂後按「下一步」，核對自己的推測。</p></div>
+    <div id="pr-languages" role="group" aria-label="語言">
+      <a href="#practice/python" data-lang="python">Python</a>
+      <a href="#practice/cpp" data-lang="cpp">C++</a>
+    </div>
+  </div>
+  <div class="practice-tools">
+    <label class="pr-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" id="pr-search" maxlength="90" autocomplete="off" placeholder="搜尋全部題目、課號或程式碼" aria-label="搜尋這個語言的全部題目"></label>
+    <div id="pr-tabs" role="group" aria-label="按觀察重點選題"></div>
+    <label class="pr-filter">觀察重點<select id="pr-choose"></select></label>
+  </div>
+  <div id="pr-empty" hidden>
+    <strong>沒有符合的題目</strong>
+    <p>換一個詞，或試試課號和函式名稱。</p><button id="pr-reset">顯示全部</button>
+  </div>
+  <div id="pr-result">
+    <div class="pr-picker">
+      <select id="pr-lesson" aria-label="跳到指定題目"></select>
+      <div class="pr-arrows">
+        <button id="pr-prev" aria-label="上一題">←</button>
+        <output id="pr-position" aria-live="polite"></output>
+        <button id="pr-next" aria-label="下一題">→</button>
+      </div>
+    </div>
+    <div class="pr-sheet">
+      <div class="pr-id"><strong id="pr-code"></strong><span id="pr-info"></span></div>
+      <h2 id="pr-question"></h2>
+      <div class="pr-panels">
+        <div class="pr-panel pr-source">
+          <div class="pr-small" id="pr-line"></div>
+          <pre id="pr-statement"></pre>
+          <div class="pr-given"><b>範例輸入</b><code id="pr-input"></code></div>
+        </div>
+        <div class="pr-panel pr-before">
+          <div class="pr-small" id="pr-step"></div>
+          <div id="pr-bindings"></div>
+        </div>
+      </div>
+      <div class="pr-operate">
+        <span id="pr-tip"></span>
+        <div><button id="pr-reveal" aria-controls="pr-answer" aria-expanded="false">揭曉變化</button>
+          <a id="pr-start">從前一步開始 →</a></div>
+      </div>
+      <div id="pr-answer" hidden>
+        <h3 id="pr-heading">發生了什麼？</h3>
+        <pre id="pr-facts"></pre>
+        <p id="pr-why"></p>
+        <h3>換你改一次</h3>
+        <p id="pr-try"></p>
+        <div class="pr-links"><a id="pr-at">到記憶體圖核對 →</a><a id="pr-begin">從頭看圖解</a><a id="pr-edit">到編輯器試試 →</a></div>
+      </div>
+    </div>
+    <p id="pr-key"></p>
+  </div>
+</section>

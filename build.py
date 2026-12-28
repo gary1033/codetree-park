@@ -39,9 +39,13 @@ def card(data):
                   for i,b in enumerate(data['trails']['lands'],1))
     projects = 18 if track == 'python' else 102
     courses = f'<a class="course-entry" href="{url}#courses">{lang} 分級課表　252 堂 ＋ {projects} 專題{arrow}</a>'
+    key,label=('P01B','兩個名字共用串列') if track=='python' else ('C01C','複本與參考的差別')
+    guide=data['stepLab']['guides'][key]
+    trace=f"{url}#learn/{key}/trace/{guide['index']+1}/{guide['at']+1}"
     return f"""<article class="{track}"><div class="guide-line"><h3>{lang}</h3>
     <a href="{url}#map/panorama" aria-label="瀏覽 {lang} 全景">看全景 {arrow}</a></div>
-    {courses}<div class="route" role="group" aria-label="{lang} 大區">{links}</div>
+    {courses}<a class="trace-entry" href="{trace}">試看逐行圖解 · {label}{arrow}</a>
+    <div class="route" role="group" aria-label="{lang} 大區">{links}</div>
     <a class="express" href="{url}#atlas" aria-label="{lang} 探索分支">探索 60 個選修方向{arrow}</a>
     <div class="launch"><a class="button primary" href="{url}" aria-label="{lang} 學習地圖">學習地圖</a>
     <a class="button light" aria-label="{lang} 起點測驗" href="{url}#quiz">起點測驗</a></div></article>"""
@@ -89,13 +93,15 @@ def build():
             output['practice/CodeTree-python-projects.zip']=projects
             data['projectPack']=base64.b64encode(projects).decode('ascii')
         data['runtime']=runtime(track)
+        from steps import build_data
+        data['stepLab']=build_data(data)
         payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
         html=render(page,**common,MAP=load('park-map.js'),MAPCSS=load('map.css'),SPRITES=load('islands.js'),
                     EXPLORER=load('explorer.js'),EXPLORECSS=load('explorer.css'),APP=load('icons.js')+load('app.js'),DATA=payload,
-                    EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND=load('playground.js'),
+                    EDITOR=load('runtime/editor.min.js'),ENGINE=load('engine.js'),PLAYGROUND='\n'.join(load('steps/'+f+'.js') for f in ('engine','model','explain','predict','memory','studio'))+'\n'+load('playground.js'),
                     REVIEW=load('review.js'),REVIEWCSS=load('review.css'),
                     TRAIL='\n'.join(load('trail-'+name+'.js') for name in ('graph','art','camera','ui'))+'\n'+load('region-art.js')+'\n'+load('regions.js')+'\n'+load('replay.js')+'\n'+(load('intensive.js')+'\n' if track=='python' else '')+load('classroom.js')+'\n'+(load('cpp-syntax.js')+'\n' if track=='cpp' else '')+load('course-plan.js')+'\n'+load('coursebook.js'),
-                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css') if track=='python' else '')+'\n'+load('replay.css')+'\n'+load('coursebook.css')+('\n'+load('cpp-syntax.css') if track=='cpp' else ''),
+                    TRAILCSS=load('trail.css')+'\n'+load('regions.css')+'\n'+load('classroom.css')+'\n'+load('playground.css')+('\n'+load('intensive.css') if track=='python' else '')+'\n'+load('replay.css')+'\n'+load('coursebook.css')+('\n'+load('cpp-syntax.css') if track=='cpp' else '')+'\n'+load('steps/studio.css'),
                     ZIP=base64.b64encode(blob).decode('ascii'),LABZIP=base64.b64encode(labpack).decode('ascii'))
         html=html.replace('@@LANG@@',data['lang']).replace('@@TRACK@@',track)
         output[track+'.html']=html.encode()
@@ -109,16 +115,23 @@ def build():
     landing=render(load('portal.html'),**common,HOME=load('home.css'),
                    LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,ARROWMATH=arrow,CARDS=''.join(map(card,tracks.values()))+math_card(math_model))
     output['index.html']=landing.replace('@@OBS@@',uri(PORTAL)).encode()
+    from steps import tour
+    from steps.practice import catalog
+    practice_app=render(load('steps/practice.js'),CATALOG=catalog(tracks))
+    output['steps.html']=render(load('steps/tour.html'),RECORDS=tour(tracks),
+                                PRACTICE_STYLE=load('steps/practice.css'),
+                                PRACTICE_VIEW=load('steps/practice.html'),
+                                PRACTICE_APP=practice_app).encode()
     if PUBLIC:
         from public_site import make_public
         make_public(tracks,output,load,logo,math_model)
         output['engine/session.html']=load('runtime/session.html').encode()
         output['threads.js']=load('runtime/threads.js').encode()
-    # The four HTML files contain their own art, controls, data and exercises.
+    # The five HTML files contain their own art, controls, data and exercises.
     # Keep the navigation relative for moving the whole park to another device.
     portable=io.BytesIO()
     with zipfile.ZipFile(portable,'w') as z:
-        for name in ('index.html','python.html','cpp.html','math.html'):
+        for name in ('index.html','python.html','cpp.html','math.html','steps.html'):
             info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
             content=output[name]
             if PUBLIC and name in ('python.html','cpp.html'):

@@ -38,7 +38,7 @@ const LessonReplay=(()=>{
     const fit=new ResizeObserver(()=>{
       if(el.isConnected)position();else fit.disconnect()
     });
-    fit.observe(pre);
+    if(root.open)fit.observe(pre);
     function draw(){
       if(!root.open)return;
       const [n,scope,count,values,skipped]=rows[index];
@@ -106,7 +106,11 @@ const LessonReplay=(()=>{
       index=Math.max(0,Math.min(rows.length-1,i));draw()
     }
     slider.oninput=()=>set(Number(slider.value));
-    root.ontoggle=draw;
+    root.ontoggle=()=>{
+      if(!el.isConnected||!root.open){fit.disconnect();return}
+      fit.observe(pre);
+      draw()
+    };
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       const d=b.dataset;

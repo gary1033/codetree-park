@@ -1,0 +1,2084 @@
+{
+  "list0": {
+    "id": "P01B",
+    "source": "name = input()\ndesk = [\"安\", \"柏\"]\ngate = desk\ngate.append(name)\nprint(len(desk), gate[-1])\n",
+    "input": "宇",
+    "frames": [
+      {
+        "i": 1,
+        "line": 1,
+        "kind": "enter",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": []
+      },
+      {
+        "i": 2,
+        "line": 1,
+        "kind": "read",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "line": 2,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "line": 3,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ],
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "line": 4,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ],
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "line": 5,
+        "kind": "write",
+        "stack": [
+          "主程式"
+        ],
+        "output": "3 宇",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ],
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 7,
+        "line": 5,
+        "kind": "finish",
+        "stack": [
+          "主程式"
+        ],
+        "output": "3 宇",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ],
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "list1": {
+    "id": "P01B",
+    "source": "name = input()\ndesk = [\"安\", \"柏\"]\ngate = desk.copy()\ngate.append(name)\nprint(len(desk), gate[-1])\n",
+    "input": "宇",
+    "frames": [
+      {
+        "i": 1,
+        "line": 1,
+        "kind": "enter",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": []
+      },
+      {
+        "i": 2,
+        "line": 1,
+        "kind": "read",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "line": 2,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "line": 3,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O5",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "line": 4,
+        "kind": "eval",
+        "stack": [
+          "主程式"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O5",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "line": 5,
+        "kind": "write",
+        "stack": [
+          "主程式"
+        ],
+        "output": "2 宇",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O5",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 7,
+        "line": 5,
+        "kind": "finish",
+        "stack": [
+          "主程式"
+        ],
+        "output": "2 宇",
+        "objects": [
+          {
+            "id": "O1",
+            "type": "str",
+            "value": "'宇'",
+            "cells": [],
+            "names": [
+              [
+                "主程式",
+                "name",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O2",
+            "type": "list",
+            "value": "['安', '柏']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "desk",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "O5",
+            "type": "list",
+            "value": "['安', '柏', '宇']",
+            "cells": [
+              [
+                "0",
+                "'安'",
+                3
+              ],
+              [
+                "1",
+                "'柏'",
+                4
+              ],
+              [
+                "2",
+                "'宇'",
+                1
+              ]
+            ],
+            "names": [
+              [
+                "主程式",
+                "gate",
+                ""
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "ref0": {
+    "id": "C01C",
+    "source": "#include <iostream>\n\nvoid redeem(int points, int cost, int& receipt) {\n    if (cost <= points) points -= cost;\n    receipt = points;\n}\n\nint main() {\n    int cost{};\n    if (!(std::cin >> cost) ||\n        cost < 0 || cost > 80) {\n        std::cerr << \"Expected cost = 0..80\\n\";\n        return 1;\n    }\n    int balance = 50, recorded = 0;\n    redeem(balance, cost, recorded);\n    std::cout << recorded << ' ' << balance << '\\n';\n}\n",
+    "input": "12",
+    "frames": [
+      {
+        "i": 1,
+        "line": 8,
+        "kind": "enter",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": []
+      },
+      {
+        "i": 2,
+        "line": 9,
+        "kind": "declare",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "line": 10,
+        "kind": "false",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "line": 14,
+        "kind": "merge",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "line": 15,
+        "kind": "declare",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "line": 3,
+        "kind": "enter",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S4",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "points",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 7,
+        "line": 4,
+        "kind": "true",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S4",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "points",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 8,
+        "line": 4,
+        "kind": "eval",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S4",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "points",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 9,
+        "line": 4,
+        "kind": "merge",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S4",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "points",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 10,
+        "line": 5,
+        "kind": "eval",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S4",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "points",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 11,
+        "line": 6,
+        "kind": "leave",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 12,
+        "line": 16,
+        "kind": "eval",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 13,
+        "line": 17,
+        "kind": "write",
+        "stack": [
+          "main"
+        ],
+        "output": "38 50",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 14,
+        "line": 18,
+        "kind": "leave",
+        "stack": [],
+        "output": "38 50",
+        "objects": []
+      }
+    ]
+  },
+  "ref1": {
+    "id": "C01C",
+    "source": "#include <iostream>\n\nvoid redeem(int& points, int cost, int& receipt) {\n    if (cost <= points) points -= cost;\n    receipt = points;\n}\n\nint main() {\n    int cost{};\n    if (!(std::cin >> cost) ||\n        cost < 0 || cost > 80) {\n        std::cerr << \"Expected cost = 0..80\\n\";\n        return 1;\n    }\n    int balance = 50, recorded = 0;\n    redeem(balance, cost, recorded);\n    std::cout << recorded << ' ' << balance << '\\n';\n}\n",
+    "input": "12",
+    "frames": [
+      {
+        "i": 1,
+        "line": 8,
+        "kind": "enter",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": []
+      },
+      {
+        "i": 2,
+        "line": 9,
+        "kind": "declare",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "line": 10,
+        "kind": "false",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "line": 14,
+        "kind": "merge",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "line": 15,
+        "kind": "declare",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "line": 3,
+        "kind": "enter",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ],
+              [
+                "redeem",
+                "points",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 7,
+        "line": 4,
+        "kind": "true",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "50",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ],
+              [
+                "redeem",
+                "points",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 8,
+        "line": 4,
+        "kind": "eval",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ],
+              [
+                "redeem",
+                "points",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 9,
+        "line": 4,
+        "kind": "merge",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ],
+              [
+                "redeem",
+                "points",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "0",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 10,
+        "line": 5,
+        "kind": "eval",
+        "stack": [
+          "main",
+          "redeem"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ],
+              [
+                "redeem",
+                "points",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ],
+              [
+                "redeem",
+                "receipt",
+                "&"
+              ]
+            ]
+          },
+          {
+            "id": "S5",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "redeem",
+                "cost",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 11,
+        "line": 6,
+        "kind": "leave",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 12,
+        "line": 16,
+        "kind": "eval",
+        "stack": [
+          "main"
+        ],
+        "output": "",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 13,
+        "line": 17,
+        "kind": "write",
+        "stack": [
+          "main"
+        ],
+        "output": "38 38",
+        "objects": [
+          {
+            "id": "S1",
+            "type": "int",
+            "value": "12",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "cost",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S2",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "balance",
+                ""
+              ]
+            ]
+          },
+          {
+            "id": "S3",
+            "type": "int",
+            "value": "38",
+            "cells": [],
+            "names": [
+              [
+                "main",
+                "recorded",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "i": 14,
+        "line": 18,
+        "kind": "leave",
+        "stack": [],
+        "output": "38 38",
+        "objects": []
+      }
+    ]
+  }
+}

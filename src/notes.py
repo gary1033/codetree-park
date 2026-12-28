@@ -27,6 +27,7 @@ def resource(r):
     return f"- {title} · {r['author']} · {r['kind']} · {r['lang']} · {r['cost']}\n  - {codeify(r['note'])}"
 
 def pages(d):
+    from steps.sheets import worksheet
     W,B,R,N=d['weeks'],d['branches'],d['res'],d['names']
     atlas=d['atlas']
     exploration=wiki(atlas['index'],'探索地圖')+'　·　'+wiki(atlas['routesNote'],'作品路線')+'　·　'+wiki(atlas['canvas'],'探索分支樹')
@@ -94,7 +95,9 @@ def pages(d):
 
 {codeify(w['concept'])}
 
-{workbook(d,f'{pre}{n:02}','week/'+str(n))}## 先看這兩份
+{workbook(d,f'{pre}{n:02}','week/'+str(n))}{worksheet(track,f'{pre}{n:02}',d['lessons'][f'{pre}{n:02}'],'week/'+str(n))}
+
+## 先看這兩份
 
 {core}
 
@@ -260,7 +263,9 @@ def graph(D):
 def portal(data):
     text=fm('選擇程式學習路線','portal','')+f"""# 選擇程式學習路線
 
-[開啟選課首頁]({site_path('index.html')})
+[開啟選課首頁]({site_path('index.html')})　·　[圖解教室 Python 共用與複製]({site_path('steps.html')}#python)　·　[C++ 傳值與參考]({site_path('steps.html')}#cpp)
+
+先猜下一步　[Python 起步練習]({site_path('steps.html')}#practice/python)　·　[C++ 起步練習]({site_path('steps.html')}#practice/cpp)。先從八題開始，選「共用資料」能看兩個名字如何連到同一份資料。
 
 {wiki('01 橫向學習地圖','從 18 大區出發，查看各站先備與跨域作品')}
 
@@ -348,7 +353,16 @@ def verify(files,tracks):
                 assert w['title'] in text and '#learn/'+uid+'/native)' in text
                 if uid==w['entry']:
                     assert w['expected'] in text and all(s in text for s in w['steps']),uid
+    from steps.sheets import routes,complete
+    from trail_notes import station_data
     for D in tracks.values():
+      _,sources=station_data(D)
+      guides=complete(D['track'])
+      for key,route in routes(D).items():
+          path=sources[key]['note'] if key in sources else BOOKS[D['track']].note_name(D['coursebook'][key])
+          doc=files[path+'.md']
+          g=guides[key]
+          assert doc.count('## 逐行圖解與記憶體')==1 and f"#{route}/trace/{g['index']+1}/{g['at']+1})" in doc,key
       assert all(r['url'] in files[D['names']['resNote']+'.md'] for r in D['res'].values())
       for CANVAS in [D['names']['canvas'],D['atlas']['canvas'],D['names']['trailCanvas'],D['names']['regionCanvas']]:
         canvas=json.loads(files[CANVAS])

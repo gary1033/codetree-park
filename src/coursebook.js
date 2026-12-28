@@ -26,7 +26,8 @@ const Courses=(()=>{
   const stamp=id=>`<span class="unit-stamp lv-${U[id].level}">${finished(id)?ic('check',14):''}${levels[U[id].level]}</span>`;
   const search=(id,q)=>{
     const u=U[id],c=u.parent,d=region(id),lab=DATA.workshops?.[u.workshop];
-    const searchable=normalized([id,u.topic,u.title,u.term.name,u.term.text,u.lead,u.task,u.extension,...u.sections.flat(),...u.milestones,...(u.scenarios||[]).map(t=>t.title),u.worked.question,u.code,d.name,c&&T.label(c),c&&T.title(c),lab?.title,lab?.tools].join(' '));
+    const guide=DATA.stepLab.guides[id];
+    const searchable=normalized([id,guide.ask,guide.why,guide.experiment,u.topic,u.title,u.term.name,u.term.text,u.lead,u.task,u.extension,...u.sections.flat(),...u.milestones,...(u.scenarios||[]).map(t=>t.title),u.worked.question,u.code,d.name,c&&T.label(c),c&&T.title(c),lab?.title,lab?.tools].join(' '));
     return normalized(q).split(/\s+/).every(k=>searchable.includes(k))
   };
   const projectKind=u=>bluePark&&u.milestones.length>0;
@@ -260,9 +261,10 @@ const Courses=(()=>{
   }
   function overview(d){
     const list=d?units(d):ids;
+    const demo=d?list[0]:bluePark?'C01C':'P01B';
     document.title=(d?d.name+' · ':'')+lang+' 分級課表 · CodeTree';
     return `<div class="unit-book" data-collection="${d?.key||''}">
-      <nav class="unit-breadcrumb"><a href="#map">${ic('back',16)}${lang} 地圖</a>${d||bluePark?`<a data-all-districts href="#courses" ${d?'':'hidden'}>全部大區</a>`:''}${rootNote(DATA.courseIndex,'課程筆記')}</nav>
+      <nav class="unit-breadcrumb"><a href="#map">${ic('back',16)}${lang} 地圖</a>${d||bluePark?`<a data-all-districts href="#courses" ${d?'':'hidden'}>全部大區</a>`:''}<a data-step-trial href="${StepLab.focusURL(demo)}">${ic('play',15)}試看逐行圖解</a>${rootNote(DATA.courseIndex,'課程筆記')}</nav>
       <header class="unit-hero">
         ${icon(d||T.lands[0])}
         <div><div class="unit-kicker">${lang.toUpperCase()}　/　${d?'第 '+two(d.index+1)+' 區':'18 個大區'}　·　已完成 ${totals(list)}</div>
@@ -297,6 +299,8 @@ const Courses=(()=>{
     if(initial){field.value=initial.q;byLevel.value=initial.level;pending.checked=initial.pending;region.value=initial.key}
     function fill(){
       const q=field.value.trim(),level=byLevel.value,d=T.getLand(region.value);
+      const trial=el.querySelector('[data-step-trial]');
+      trial.href=StepLab.focusURL(d?units(d)[0]:bluePark?'C01C':'P01B');
       const projectFilter=bluePark&&['projects','3','4'].includes(level);
       history.replaceState({bookFilter:{q,level:byLevel.value,pending:pending.checked,key:region.value}},'',!d&&level==='projects'?'#courses/projects':catalog(d));
       $('#unit-open').parentNode.lastChild.textContent=projectFilter?'未驗收':'未完成';
@@ -583,6 +587,7 @@ const Courses=(()=>{
         ${icon(d)}<div><div class="unit-kicker">${stamp(id)} <span>${id}　/　${esc(c?u.topic:d.name)}</span><span>${onPlan?'目標':'本區'}第 ${i+1} / ${list.length} 堂</span><span>${u.minutes} 分</span></div>
         <h1 class="zh">${esc(u.title)}</h1><p>${inline(u.lead)}</p></div>
         <div class="unit-actions"><a href="${link(id)}/run" class="button primary" data-pick-mode="run">${ic('play',17)}執行範例</a>
+        <button class="button light" data-diagram="${id}">${ic('fork',17)}逐行圖解</button>
         <a href="${link(id)}/task" class="button light" data-pick-mode="task">${ic('edit',16)}挑戰改寫</a></div>
       </header>
       ${c?rungs(c,true,id):''}${rubric(u)}
@@ -599,6 +604,7 @@ const Courses=(()=>{
       <section class="unit-lesson">
         <h2><small>02</small>逐段讀程式${bluePark?`<a href="#terms/syntax/${u.id}" class="syntax-home">${ic('code',16)}本課語法</a>`:''}</h2>
         ${bluePark?'<p class="syntax-tip">點藍色行號或展開「本段語法」，查看每個寫法第一次出現的位置和用途。</p>':''}
+        ${StepLab.teaser(id)}
         <div class="unit-walk">${annotated(u)}</div>
         ${prediction(u)}
         ${LessonReplay.render({knob:"原始範例測資",inputs:u.inputs,showInput:true},c||id)}

@@ -72,6 +72,7 @@ const ProgramLab=(()=>{
             <button data-lab="stop" hidden><i></i>停止執行</button>
             <button data-lab="all" ${s.project?'hidden':''} title="${s.repair||s.challenge?'用三組測資核對修正後的預期輸出':'依序執行本章三組測資，與原範例比對'}">${ic('list',17)}跑 3 組</button>
           </div>
+          ${DATA.stepLab?`<button class="step-draft" data-lab="diagram" title="另外執行追蹤版，不更動評分或草稿">${ic('fork',17)}圖解我的程式 <small>逐行看變數和記憶體</small></button>`:''}
           ${s.extra?`<div class="unit-extra">
             <button data-lab="extra" title="用同一份程式跑另一組測資，保留自訂輸入">${ic('play',15)}加測一組</button>
             <details><summary>先看加測輸入</summary><pre>${esc(s.extra.stdin)}</pre><p>自訂輸入會保留，加測另行比對。</p></details>
@@ -131,6 +132,11 @@ const ProgramLab=(()=>{
       [/IndentationError|TabError/,'檢查前一行的冒號和下一行縮排。建議同一層都用 4 個空格。'],
       [/invalid literal for int|could not convert string to float/,'輸入無法轉成數字。請檢查輸入格式，以及是否要用 split() 拆開同一行的數字。'],
       [/ZeroDivisionError|divide by zero/,'檢查分母。先處理它等於 0 的情況，再執行除法。'],
+      [/UnboundLocalError/,'同一函式裡有賦值時，這個名稱通常屬於區域變數。檢查是否每條分支都先寫入，再讀取。'],
+      [/AttributeError/,'先查點號左邊目前的值與型別。若它是 None，請確認前一步是否把只會修改原物件的方法回傳值拿來用了。'],
+      [/not enough values to unpack|too many values to unpack/,'核對右邊有幾個項目，左邊有幾個名字。拆分輸入前，先確認文字有幾欄。'],
+      [/TypeError|invalid operands/,'對照運算符或函式兩側的型別。特別留意剛讀進來的文字是否需要轉成數值，以及函式所需的引數數量。'],
+      [/RecursionError/,'找出遞迴的停止條件，再檢查每次呼叫是否都讓問題縮小。可以先用較小的測資觀察呼叫堆疊。'],
       [/SyntaxError/,'從箭頭標示的字元往前看，檢查冒號、括號和引號是否完整。'],
       [/NameError|undeclared identifier/,'檢查名稱的拼字、大小寫和宣告位置，以及目前能否使用這個變數。'],
       [/IndexError|out_of_range/,'先印出索引和容器長度。索引從 0 開始時，最後一個有效位置是長度減 1。'],
@@ -138,12 +144,20 @@ const ProgramLab=(()=>{
       [/cannot start a thread|can't start new thread/,'可在「執行限制」手動啟用多執行緒，或減少同時執行的工作數。'],
       [/ModuleNotFoundError/,'檢查匯入名稱。網頁版只提供內建的程式庫，額外套件需在電腦上安裝。'],
       [/expected ';'/,'檢查標示行與上一行的結尾，敘述後可能少了分號。'],
+      [/expected expression/,'這個位置需要可以算出值的運算式。檢查等號、逗號或運算符後面是否漏了內容。'],
+      [/no matching function/,'沒找到能接受這組引數的函式。對照函式宣告的參數個數與型別，再檢查是否需要參考或常數參考。'],
       [/undefined symbol/,'連結器找不到實作。檢查 main() 或呼叫的函式是否有定義，並核對引數型別。'],
       [/bits\/stdc\+\+\.h/,'請改用標準標頭，例如輸入輸出用 <iostream>，動態陣列用 <vector>。']
     ];
     return hints.find(([pattern])=>pattern.test(text))?.[1]||'';
   }
 
+  function errorLine(c,errorText,source){
+    const sourceLine=Number(bluePark
+      ? errorText.match(new RegExp(c+'\\.cpp:(\\d+):\\d+: (?:fatal )?error'))?.[1]
+      : [...errorText.matchAll(new RegExp(c+'\\.py", line (\\d+)','g'))].pop()?.[1]);
+    return Number.isInteger(sourceLine)&&sourceLine>0&&sourceLine<=source.split('\n').length?sourceLine:0
+  }
   function results(root,c,s,editor,readDraft){
     const q=selector=>root.querySelector(selector);
     const box=q('.result-area'),status=q('.run-status'),meter=q('progress');
@@ -174,10 +188,7 @@ const ProgramLab=(()=>{
       copy.hidden=!result.stdout;
       q('[data-lab="compat"]').hidden=!result.compat;
       q('.online-run').hidden=location.protocol!=='file:'||!result.fault;
-      const sourceLine=bluePark
-        ? errorText.match(new RegExp(c+'\\.cpp:(\\d+):\\d+: (?:fatal )?error'))?.[1]
-        : [...errorText.matchAll(new RegExp(c+'\\.py", line (\\d+)','g'))].pop()?.[1];
-      const valid=sourceLine&&Number(sourceLine)<=start.source.split('\n').length;
+      const sourceLine=errorLine(c,errorText,start.source),valid=!!sourceLine;
       line.dataset.errorLine=valid?sourceLine:'';
       line.textContent=valid?'跳到第 '+sourceLine+' 行':'';
       line.hidden=!valid||!message.hidden;
@@ -313,6 +324,7 @@ const ProgramLab=(()=>{
     const readDraft=()=>({source:editor.read(),input:stdoutInput.value,force:force.checked});
     const busy=b=>{
       btn('execute').hidden=b;btn('stop').hidden=!b;
+      if(btn('diagram'))btn('diagram').disabled=b;
       if(s.extra)btn('extra').disabled=b;
       if(s.suite)btn('suite').disabled=b;
       btn('all').disabled=b;btn('restore').disabled=b;btn('undo').disabled=b;
@@ -435,9 +447,21 @@ const ProgramLab=(()=>{
       if(!yes)root.scrollIntoView({block:'nearest'});
     }
     function escape(e){
-      if(e.key==='Escape'&&root.classList.contains('wide')&&!e.defaultPrevented)expand(false)
+      if(e.key==='Escape'&&root.classList.contains('wide')&&!e.defaultPrevented&&!document.querySelector('.step-studio[open]'))expand(false)
     }
     const actions={
+      diagram:button=>{
+        if(!DATA.stepLab||control||!alive||root.hidden)return;
+        const d=readDraft();
+        if(!d.source.trim()||d.source.length>131072){say('請輸入程式碼並控制在 131,072 字元內。');editor.focus();return}
+        StepLab.draft(c,d,stdin(cleanInput(d.input)),button,errorText=>{
+          const line=errorLine(c,errorText,d.source);
+          return {line,advice:explain(errorText),focus:()=>{
+            if(!alive||!line||d.source!==editor.read())return;
+            editor.line(line)
+          }}
+        })
+      },
       execute:()=>run(),all:()=>run('all'),extra:()=>s.extra&&run('extra'),
       suite:()=>s.suite&&run('suite'),stop,restore,undo,
       wrap:b=>{const enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));editor.wrap(enabled)},
@@ -447,7 +471,7 @@ const ProgramLab=(()=>{
       download:()=>download(editor.read(),c+suffix,'text/plain;charset=utf-8'),
       clear:()=>{choose('');stdoutInput.focus()},
       line:()=>report.line(),
-      licenses:()=>download(DATA.runtime.notices,'CodeTree-LICENSE.txt','text/plain;charset=utf-8'),
+      licenses:()=>download(DATA.runtime.notices+(DATA.stepLab?.kit?.notices||''),'CodeTree-LICENSE.txt','text/plain;charset=utf-8'),
       compat:()=>switchMode(true),normal:()=>switchMode(false)
     };
     const handleAction=e=>{

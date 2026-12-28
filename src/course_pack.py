@@ -37,6 +37,8 @@ def handout(u, track='python', links=None, labs=None, syntax=None):
         from cpp_syntax import hints
         parts += ['', '<details><summary>查這堂用到的 C++ 語法</summary>', '',
                   hints(u, syntax), '', '</details>', '', '[全部語法與用法](../../syntax.md)']
+    from steps.sheets import worksheet
+    parts += ['', worksheet(track, u['id'], u, obsidian=False)]
     w = u['worked']
     i = w['index']
     parts.extend(['', '## 先猜輸出', '', w['question'], '', '原始範例輸入', '',

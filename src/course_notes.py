@@ -140,6 +140,7 @@ def district_page(d, land, i, sequence):
 
 
 def sheet(d, u, index, land, sequence, sources):
+    from steps.sheets import worksheet
     book, key = d['coursebook'], u['id']
     position = sequence.index(key)
     def unit(k, label=None):
@@ -169,6 +170,7 @@ def sheet(d, u, index, land, sequence, sources):
         start = end + 1
     if 'syntax' in u:
         lines += ['', fold('查這堂用到的 C++ 語法', cue_links(d, u['syntax']))]
+    lines += ['', worksheet(d['track'], key, u)]
     w = u['worked']
     i = w['index']
     walkthrough = '\n\n'.join(str(j)+'. '+s for j, s in enumerate(w['steps'], 1))

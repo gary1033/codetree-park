@@ -12,6 +12,46 @@
 
 [看操作示範](preview/CodeTree-Classroom.mp4)　·　[看 C++ 全景](preview/CodeTree-Cpp-Panorama.png)　·　[看區內支線](preview/CodeTree-District.png)　·　[下載離線網站](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)　·　[下載 Obsidian 筆記包](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)
 
+## 逐行圖解與記憶體
+
+兩個變數看起來都裝了同一份資料，改了其中一個，另一個會怎樣？
+
+[開啟互動圖解教室](https://gary1033.github.io/codetree-park/steps.html)　·　[直接看 C++](https://gary1033.github.io/codetree-park/steps.html#cpp)　·　[下載有繁中解說的無聲示範](preview/CodeTree-Steps.mp4)
+
+用約 100 秒看完四次執行。先猜輸出，再看箭頭指向哪裡。用左右鍵切換 19 個關鍵停點，按「看完整步驟」回到課程。改寫版可按「試著改寫」開啟編輯器，依照示範自己改一行。
+
+[Python 先猜下一步](https://gary1033.github.io/codetree-park/steps.html#practice/python)和 [C++ 先猜下一步](https://gary1033.github.io/codetree-park/steps.html#practice/cpp)各有 8 題起步練習。看完目前的值和下一行，按「從前一步開始」，再按「下一步」核對。也能先「揭曉變化」看原因與改寫實驗。輸入課號或關鍵字可以在該語言的全部題目中搜尋。
+
+觀察重點按範例那一次執行分類。[同一行再訪](https://gary1033.github.io/codetree-park/steps.html#practice/python/repeat)會核對同一條執行緒、同一行與相同的動作。試看 [Python 深層複製](https://gary1033.github.io/codetree-park/steps.html#practice/python/shared/P01C)或 [C++ 兩個智慧指標](https://gary1033.github.io/codetree-park/steps.html#practice/cpp/shared/CE45D)的共用資料。短題可選「15 步內」。
+
+| 先打開這一步 | 沿著圖上的連線看 | 換你試試 |
+| --- | --- | --- |
+| [Python · 櫃檯的名單怎麼也變了？](https://gary1033.github.io/codetree-park/python.html#learn/P01B/trace/1/5) | `desk`、`gate` 都連到 O2。把「宇」加到 `gate`，從 `desk` 讀到的長度也變成 3。 | 把第 3 行改成 `gate = desk.copy()`，再看兩個編號。 |
+| [C++ · 扣點後為什麼還是 50？](https://gary1033.github.io/codetree-park/cpp.html#learn/C01C/trace/1/10) | `points` 是複本。扣掉 12 後，`receipt` 把 38 寫進 `recorded` 共用的 S3，`balance` 仍為 50。 | 把 `int points` 改成 `int& points`，觀察剛進入 `redeem` 時的連線，再核對最後輸出。 |
+
+[![兩個名字指向同一份名單](preview/CodeTree-Steps-Python.png)](https://gary1033.github.io/codetree-park/python.html#learn/P01B/trace/1/5)
+
+**Python 354 個單元、C++ 438 個單元**都有「從頭看圖解」和「看第幾行」兩個入口。每門包含原有 84 個主線及選修案例，另有 270 個 Python 分級單元和 354 個 C++ 分級單元。每個單元有獨立的觀察題、指定停點、原因和改碼實驗，合計 2,376 組可直接播放的紀錄。
+
+1. **先猜再走。** 選範例測資，按「猜下一步」。作答後會前進到實際結果，可以再試或跳下一題。點「本課重點」可以回到這堂課指定的測資和步驟。
+2. **跟著一個名字。** 按名稱看歷次變化，點其中一格回到當時。點呼叫堆疊上的函式只看那一層，點「全部」恢復。展開內層物件，看[兩條路徑怎麼通往同一份資料](https://gary1033.github.io/codetree-park/python.html#learn/P01C/trace/1/7)。
+3. **比較兩步。** 在[C++ 扣點的第 10 步](https://gary1033.github.io/codetree-park/cpp.html#learn/C01C/trace/1/10)按記憶體圖上的「比較兩步」，把基準改成 6。`points` 從 50 變 38，`receipt` 和 `recorded` 同時從 0 變 38。也可以先「固定目前」，再拖時間軸。表格分開標示呼叫編號、物件編號和可見的值。下載的筆記會保留對照。
+4. **看多跑一輪的差別。** 點行號會到下一次走過那一行的位置。選「在此暫停」再播放，或用左右鍵逐步對照。焦點在播放鍵時，空白鍵播放或暫停。也可以拖時間軸、跳到下次變化或下次輸出。
+5. **改一次，查證一次。**「帶入測資」會更新輸入欄並保留編輯器裡的程式。可以自行輸入多行資料，再按「圖解我的程式」。原稿和追蹤版在瀏覽器分開執行。輸出或結束碼不同時，以原稿為準。部分課程故意保留錯誤供改寫練習，請分開比較原始與改寫後的預期輸出。
+6. **從錯誤回推。** 試著在 Python 寫 `count = 0`，下一行寫 `print(12 / count)`。按「圖解我的程式」後，選「看出錯前一步」檢查 `count`，再按「回到第 2 行修改」。遇到語法或編譯錯誤時，若診斷提供行號，可以直接回到編輯器選取該行。程式還沒開始跑時，就沒有前一步可看。
+7. **留下關鍵一步。**「分享此步」只分享內建範例，網址記錄課號、組別與步數。「下載筆記」保存當前狀態與說明。自訂執行的筆記也含自己的完整程式與輸入，請自行保管。圖解、預測與課堂計分分開。
+
+[![C++ 透過參考寫回外層物件](preview/CodeTree-Steps-Cpp.png)](https://gary1033.github.io/codetree-park/cpp.html#learn/C01C/trace/1/10)
+
+想再深入，試試 [Python 的產生器如何記住加總進度](https://gary1033.github.io/codetree-park/python.html#learn/PE01B/trace/1/11)、[交易在何時提交](https://gary1033.github.io/codetree-park/python.html#learn/PE14B/trace/1/14)、[C++ 的兩個 42 分別存在哪裡](https://gary1033.github.io/codetree-park/cpp.html#learn/C04B/trace/1/6)、[清空佇列後多出來的 3](https://gary1033.github.io/codetree-park/cpp.html#learn/C23B/trace/1/34)和[兩個智慧指標共用一台車](https://gary1033.github.io/codetree-park/cpp.html#learn/CE45D/trace/1/8)。
+
+### 圖上的數字怎麼看
+
+- **Python** 的 O 是觀察到的物件編號。比較同時可見物件的編號，區分名稱改指、共用與就地修改。沒有顯示的物件仍可能被其他地方引用。可對照 [Python 物件與值](https://docs.python.org/3.13/reference/datamodel.html#objects-values-and-types)與 [行事件](https://docs.python.org/3.13/library/sys.html#sys.settrace)。
+- **C++** 的 S 標記觀察到的物件。R 表示指標目標或資料起點，位置可能在不同時間重用。B 表示這次編譯的 `sizeof` 位元組數，容器另外配置的資料需分開看。內建紀錄使用 GCC 13，自訂執行使用瀏覽器上的 Clang 23，物件大小與容量可能不同。參見 C++ 草案的[參考](https://eel.is/c++draft/dcl.ref)與[生命週期](https://eel.is/c++draft/basic.life)。
+- **一個停點對應一次觀察**。同一行可能執行很多次，也可能只有編譯、宣告或跨行運算。Python 在下一個行事件等時機記錄狀態。C++ 會在敘述、條件、進出函式等位置觀察，`return` 等跳轉前也會停一次。以原始碼和當步說明一起判讀。
+- 編號限同次執行、同一條執行緒比較。圖解省略實體位址、函式庫內部細節、部分暫存物件、長容器和未支援的語法。並行排程、亂數與物件存留可能受追蹤影響。圖解只能解釋一次可見的過程，無法證明程式對所有輸入和所有執行順序都正確。內建範例可離線重播，改碼執行則沿用[網站執行環境](#在瀏覽器直接寫程式)。
+
 ## 數學島
 
 [動態地圖](https://gary1033.github.io/codetree-park/math.html#map)　·　[起點診斷](https://gary1033.github.io/codetree-park/math.html#diagnosis)　·　[符號字典](https://gary1033.github.io/codetree-park/math.html#symbols)　·　[方向速查](https://gary1033.github.io/codetree-park/math.html#guide)　·　[專題選擇](https://gary1033.github.io/codetree-park/math.html#projects)　·　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)　·　[雙語練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)
@@ -314,7 +354,7 @@ python check.py P01 --answer
 
 [![C++ 第 17 章，以提早送達的通知說明等待條件，附驗證方法及教學影片](preview/CodeTree-Case.png)](https://gary1033.github.io/codetree-park/cpp.html#week/17)
 
-線上課表會在點選「下載練習包」時才取得整包檔案。下載離線網站後，四個網頁已內含三座島的練習包。地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
+線上課表會在點選「下載練習包」時才取得整包檔案。下載離線網站後，五個網頁包含圖解教室和三座島的練習包。地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
 
 ## 從一個目標開始
 
@@ -420,7 +460,7 @@ python check.py P01 --answer
 
 ## 儲存和備份
 
-- 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把四份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
+- 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把五份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
 - 網頁的任務、程式推演、自測、收藏、偏好都按課程存在本機瀏覽器中。更換瀏覽器、移動頁面或清除資料前，請在各門課的「學習進度」分別匯出 JSON。私密瀏覽或瀏覽器儲存限制可能影響保存。
 - 在程式島匯入同一門課的備份會合併主線與選修的勾選、答對的輸入組合、自評熟悉標記、已排入方向、收藏及未填的答案，保留現有答案和設定。兩門分級課都會逐堂合併觀念題與改寫結果，C++ 也會合併已勾選的專題驗收項目。舊版 v2 備份即使沒有分級課欄位也能匯入。程式草稿不含在進度 JSON 內，請用編輯器的下載功能另存。程式島只接受所屬語言的進度備份，另可匯出 Markdown 留作進度快照。
 - [數學進度](https://gary1033.github.io/codetree-park/math.html#progress)另用專屬的 JSON。匯入數學備份經確認後會取代目前的數學紀錄與跨島計畫，先匯出原有資料。程式島進度與編輯器草稿繼續保留。若離線單檔讀不到另一座島，可匯入 Python 或 C++ 的已完成課號快照供排程，同站同瀏覽器有原始進度時優先讀取原始進度。
@@ -430,11 +470,12 @@ python check.py P01 --answer
 1. 下載 [CodeTree-Obsidian.zip](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)，解壓縮到新位置，在 Obsidian 中將 `CodeTree` 資料夾開成筆記庫。
 2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。分級課可從 `Python/09 分級課程/00 Python 分級課程索引` 或 `C++/09 分級課程/00 C++ 分級課程索引` 開始。另有 `C++/09 分級課程/01 C++ 語法速查`，可以從課堂的行號索引點進語法說明。數學島可從「數學島/00 數學島」或「數學島/01 分支地圖」展開，區內含符號速查、練習解法和逐課講義。整包共 1,112 份 Markdown 筆記與 9 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
 3. 在網頁點「Obsidian」，確認目前選擇後按「在 Obsidian 開啟這份筆記」。已經有這套筆記時，展開「連到自己的筆記庫」，填入筆記庫名稱和課程資料夾相對位置。若使用完整筆記包，請保留資料夾結構以維持筆記內連結。
-4. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出三座島的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
+4. 在 Python 與 C++ 學習單的「逐行圖解與記憶體」先讀問題，點「先看前一步」預測，再打開指定停點。收合區塊附有實際紀錄中的狀態和解說。
+5. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出三座島的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
 
 ## 維護與驗證
 
-[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建四份網頁、離線網站壓縮檔和八個練習包。
+[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建五份網頁、離線網站壓縮檔和八個練習包。
 
 ```powershell
 python -X utf8 -B build.py
@@ -467,6 +508,31 @@ python -X utf8 -B checks/classroom_media.py
 ```
 
 課堂測試用隔離的瀏覽器逐章核對程式碼、講義、互動題、進度、窄螢幕和分層地圖。播放器請求由本機測試替身攔截，影片目錄則另用 YouTube oEmbed 查公開中繼資料。來源核對不保證每個地區都能播放。執行 `checks/classroom_preview.py` 會截取公開版預覽圖，使用 `--film` 可錄製無聲操作影片，後者另需 imageio-ffmpeg。
+
+### 維護逐行圖解
+
+[逐課觀察題](src/steps/guides/README.md)每列依序為課號、行號、問題、理由和新實驗。行號後可指定組別和這一行的第幾次觀察，例如 `17@1.3`。建置會對照程式、三組測資、預期輸出，以及紀錄中實際存在的行號與步驟。一般建置不執行學員草稿或重新錄製課程。
+
+只在審閱課程範例後使用以下錄製指令。它會在本機執行指定的可信任範例，並核對標準輸出。Python 需 CPython 3.13，C++ 需 Node.js 及支援 C++20 的 g++。省略 `--only` 會涵蓋該語言全部單元。並行排序可變，錄製後請重看對應的教學停點。
+
+```powershell
+python -X utf8 -B checks/step_record.py python --only P01B --record
+python -X utf8 -B checks/step_record.py cpp --only C01C --record
+python -X utf8 -B checks/step_guides.py
+python -X utf8 -B build.py --pages
+python -X utf8 -B checks/step_invariants.py
+python -X utf8 -B checks/step_interact.py
+python -X utf8 -B checks/step_tour.py
+python -X utf8 -B checks/step_practice.py
+python -X utf8 -B checks/step_assets.py
+python -X utf8 -B checks/step_ui.py --deep
+python -X utf8 -B checks/step_live.py --track python --all --variants
+python -X utf8 -B checks/step_live.py --track cpp --all --grouped --variants
+```
+
+[語意檢查](checks/step_invariants.py)驗證共用、複本、巢狀修改、生成器暫停、迴圈次序、資源和教材下載檔。[介面檢查](checks/step_ui.py)會走過全部紀錄，確認程式行、輸出、預測題、觀察點與不同螢幕的版面。`--deep` 逐步顯示少於 120 步的範例，較長的執行抽查五步。改用 `--every` 可在手機與桌機寬度逐一顯示所有停點。[執行檢查](checks/step_live.py)另外啟動瀏覽器內的實際引擎，比較原稿及追蹤版輸出與結束碼。可用 `--after` 和 `--until` 指定從 0 起算、含起點不含終點的區間。
+
+[題庫檢查](checks/step_practice.py)會比對練習中的程式碼、前一步物件、解說與可跳轉的步數。[引擎下載測試](checks/step_assets.py)會模擬不完整的檔案、驗證失敗和取消下載，檢查重試時有無重複執行程式。[互動圖解教室檢查](checks/step_tour.py)涵蓋四次執行與對照範例。用 `python -X utf8 -B checks/step_preview.py --write` 可從本機建置好的網站更新上面的兩張課堂預覽。
 
 ### 維護數學島
 

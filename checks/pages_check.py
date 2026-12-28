@@ -18,7 +18,7 @@ from site_config import SITE,COURSE
 prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
-expected={'index.html','python.html','cpp.html','math.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
+expected={'index.html','python.html','cpp.html','math.html','steps.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
 expected.update(('practice/CodeTree-math.zip','practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip','practice/CodeTree-cpp-coursebook.zip'))
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
@@ -50,8 +50,9 @@ def audit(name,data):
         assert not re.search(r'([a-zA-Z]:[\\/]Users[\\/]|file:///|/home/[^ ]+/|\.local\.json|## 相關筆記|BEGIN [A-Z ]*PRIVATE KEY)',txt),name
 for k,b in resources.items():audit(k,b)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
-    assert set(z.namelist())=={'index.html','python.html','cpp.html','math.html'}
+    assert set(z.namelist())=={'index.html','python.html','cpp.html','math.html','steps.html'}
     assert z.read('index.html')==resources['index.html']
+    assert z.read('steps.html')==resources['steps.html']
     mathpack=base64.b64encode(resources['practice/CodeTree-math.zip'])
     assert resources['math.html'].count(b'"pack":""')==1 and mathpack not in resources['math.html']
     assert z.read('math.html')==resources['math.html'].replace(b'"pack":""',b'"pack":"'+mathpack+b'"',1)
@@ -102,8 +103,10 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     for href in re.findall(r'\]\((https://[^)]+)\)',allnotes):
         if href.startswith(SITE):assert href[len(SITE):].split('#')[0] in resources,href
 for name in ['README.md','practice/README.md']:
-    for href in re.findall(r'\]\(([^)]+)\)',(ROOT/name).read_text(encoding='utf-8')):
+    doc=(ROOT/name).read_text(encoding='utf-8')
+    for href in re.findall(r'\]\(([^)]+)\)',doc):
         if href.startswith(SITE):assert (href[len(SITE):].split('#')[0] or 'index.html') in resources,href
+        elif href.startswith('#'):assert unquote(href[1:]) in re.findall(r'(?m)^#{1,6} +(.+)$',doc),href
         elif not href.startswith('http'):assert ((ROOT/name).parent/href.split('#')[0]).is_file(),href
 print('OK: public artifacts, download contents, README and public note links.')
 
@@ -143,6 +146,25 @@ def check_portable(browser):
                 p.locator('button[data-get-coursebook]').click()
             assert receipt.value.suggested_filename==book
             assert receipt.value.path().read_bytes()==resources['practice/'+book]
+            cue='P01B/trace/1/5' if lang=='python' else 'C01C/trace/1/10'
+            p.goto(path+'#learn/'+cue)
+            p.wait_for_selector('.step-body:not([hidden])')
+            assert int(p.locator('[data-position]').input_value())+1==int(cue.split('/')[-1])
+            p.locator('[data-act=compare]').click()
+            assert p.locator('.step-table .mem-diff').count()==2
+            p.locator('[data-act=close]').click()
+        p.goto((Path(folder)/'steps.html').as_uri()+'#cpp')
+        assert 'C01C' in p.locator('#chapter').text_content()
+        p.locator('#visit').click()
+        p.wait_for_selector('.step-studio[open] .step-body:not([hidden])')
+        assert p.url.endswith('/cpp.html#learn/C01C/trace/1/5')
+        p.goto((Path(folder)/'steps.html').as_uri()+'#practice/cpp/shared/C01C')
+        assert p.locator('#pr-bindings .pr-same b').all_text_contents()==['S3','S3']
+        p.locator('#pr-start').click()
+        p.wait_for_selector('.step-studio[open] .step-body:not([hidden])')
+        assert p.url.endswith('/cpp.html#learn/C01C/trace/1/9')
+        p.locator('[data-act=next]').click()
+        assert '38' in p.locator('.step-reason').inner_text()
         p.goto((Path(folder)/'math.html').as_uri()+'#progress')
         with p.expect_download() as receipt:
             p.locator('#practice-pack').click()
