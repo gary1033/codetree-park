@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#68c9f4">
 <title>CodeTree · 程式冒險樂園</title>
-<meta name="description" content="Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。">
+<meta name="description" content="Python 森林島、C++ 機械島、數學島、Git 時光島。四座互動地圖共 60 個大區，從數學推導到雙語實作和版本控制，依先修排出每週學習計畫。">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://gary1033.github.io/codetree-park/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM5IiBoZWlnaHQ9IjM5IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KPHBhdGggZmlsbD0iIzE3M2IyZCIgZD0iTTIgN2g5djJoNHYzaDNWN2gzVjRoNVYyaDh2OWgtMnY0aC01djJoLTZ2Nmg2djJoNHYzaDJ2NUg0di01aDJ2LTNoNXYtMmg1di01SDl2LTJINXYtM0gyeiIvPgo8cGF0aCBmaWxsPSIjNDliOTUwIiBkPSJNNSA5aDZ2MmgzdjJoMnYzSDl2LTJIN3YtMkg1ek0yMCAxMWgyVjdoNVY1aDV2NmgtM3YyaC01djJoLTR6Ii8+CjxwYXRoIGZpbGw9IiNhN2U2NTYiIGQ9Ik01IDloNnYySDV6TTIyIDdoNVY1aDV2MmgtNXYyaC01ek0xOCAxNmgxdjhoLTF6TTEwIDI3aDV2LTJoOHYyaDN2MkgxMHoiLz4KPHBhdGggZmlsbD0iIzQyYTQ1YiIgZD0iTTcgMjloMjJ2Mkg3eiIvPjwvc3ZnPg==">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CodeTree · 程式冒險樂園">
-<meta property="og:description" content="Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。">
+<meta property="og:description" content="Python 森林島、C++ 機械島、數學島、Git 時光島。四座互動地圖共 60 個大區，從數學推導到雙語實作和版本控制，依先修排出每週學習計畫。">
 <meta property="og:url" content="https://gary1033.github.io/codetree-park/">
 <meta property="og:image" content="https://gary1033.github.io/codetree-park/cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島與數學島">
+<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島、數學島與 Git 時光島">
 <meta name="twitter:card" content="summary_large_image">
 <style>*{box-sizing:border-box}
 :root{--ink:#172e28;--muted:#61736b;--main:#167450;--deep:#11573e;--soft:#e7f5ec;--line:#dde5de;--shadow:0 2px 3px #1f462306,0 5px 20px #1f462303;--bg:#f6f8f5;--sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -413,17 +413,43 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .math-park .board-title strong{font-family:var(--park-font);font-size:1.28em;letter-spacing:.015em}
 .archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.57cqw,2.65cqh),26px);gap:.72em}
 .portrait .course .ticket.primary{font-size:clamp(14px,min(4.45vw,2.12cqh),22px);gap:.6em;padding-inline:.96em .69em}
-.portrait .course .hit{height:min(19cqh,var(--hitH))}
+.course.git-park{--accent:#b33f1d;--face:#e36132;--shadow:#a3321f}
+.guides .git-park{--main:#ad401c;--deep:#903219;--soft:#fff3e8}
+.guides .git-park :is(.course-entry,.primary){background:#ad401c;border-color:#903219}
+.guides .git-park :is(.course-entry,.primary):hover{background:#903219}
+.guides .git-park .express{margin-bottom:13px}
+.archipelago.stacked .ticket.primary{font-size:clamp(13px,3.53vw,18px);gap:.46em;padding-inline:.82em .62em}
+.stacked .go{width:2em;height:2em}
+.stacked .board-sub{font-size:clamp(11px,2.9vw,13px);letter-spacing:0}
+.stacked .course .hit{left:calc(50% + var(--hitX));bottom:calc(50% - var(--hitY));height:var(--hitH)}
+@media(max-width:363px){.stacked .go{display:none}}
+@media(min-width:900px) and (max-width:1030px){
+ .archipelago:not(.portrait) .ticket.primary{padding-inline:.87em .65em;gap:.5em}
+ .archipelago:not(.portrait) .go{width:2em;height:2em}
+}
+@media(min-width:510px) and (max-width:899px) and (max-height:510px){
+ .archipelago:not(.portrait) .board-sub{display:none}
+ .archipelago:not(.portrait) .ticket .go{display:none}
+ .archipelago:not(.portrait) .ticket.primary{font-size:clamp(12px,1.83vw,15px);padding-inline:.83em}
+}
 #timetable p a{font-weight:750;color:var(--deep);text-decoration:underline;text-underline-offset:3px}
 .guides .math-park{--main:#7941a4;--deep:#582982;--soft:#f7efff}
 .guides .math-park .course-entry,.guides .math-park .primary{background:#6d3c97}
 .guides .math-park .course-entry:hover,.guides .math-park .primary:hover{background:#4e2872}
 @media(min-width:1120px){
- #timetable{width:min(1270px,97%);padding-inline:19px}
- .guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #timetable{width:min(1580px,98%);padding-inline:15px}
+ .guides{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
  .guides article{padding:12px;display:flex;flex-direction:column}
  .guides .route a{font-size:14px;gap:6px;padding-inline:8px}
- .guides .route{flex:1}
+ .guides .route{align-content:start}
+ .guides .launch{margin-top:auto;padding-top:15px}
+}
+@media(min-width:1120px) and (max-width:1430px){
+ .guides article{padding-inline:8px}
+ .guides .route a{font-size:13px;padding-inline:5px;gap:4px}
+ .guides .route a svg{display:none}
+ .guides .route span{font-size:11px}
+ .guides .course-entry,.guides .trace-entry,.guides .express{font-size:13px}
 }
 @media(max-width:1119px) and (min-width:766px){
  #timetable{width:min(680px,95%)}
@@ -437,7 +463,8 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 @media(max-width:1119px){
  .guide-choice:has([value="cpp"]:checked) + .guides article:not(.cpp),
  .guide-choice:has([value="python"]:checked) + .guides article:not(.python),
- .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park){display:none}
+ .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park),
+ .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park){display:none}
 }
 @media(max-width:750px) and (max-height:715px){
  .archipelago.portrait .hero{top:61px}
@@ -494,7 +521,7 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <canvas class="sea" aria-hidden="true"></canvas>
 <div class="hero">
 <h1 id="parkTitle"><i aria-hidden="true"></i><span>程式</span><span>冒險樂園</span><i aria-hidden="true"></i></h1>
-<p>選一座島，讀觀念、改程式、直接執行</p>
+<p>選一座島，從第一個問題開始動手練習</p>
 </div>
 <section class="cards" aria-label="課程入口">
 <article class="course python"><a class="primary ticket" href="python.html" aria-label="進入 Python 森林島學習地圖">
@@ -509,15 +536,20 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <span class="hit"></span>
 <span class="plaque"><span class="board-title"><strong>數學島</strong>星象館</span><span class="board-sub">16 大區 · 144 堂 · 64 專題</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
 </a></article>
+<article class="course git-park"><a class="primary ticket" href="git.html" aria-label="進入 Git 時光島學習地圖">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>Git</strong>時光島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
 <div class="row"><h2 id="timetable-title">快速選課</h2><button class="iconbtn" id="dismiss" aria-label="關閉"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-<p>Python、C++ 各有 18 大區，數學島有 16 大區。選一個目標，接著到<a href="math.html#plan">跨島計畫</a>安排每週共用的 10 小時。</p>
+<p>選擇想學的主題，或到<a href="math.html#plan">跨島計畫</a>安排每週的練習時間。</p>
 <div class="guide-choice" role="group" aria-label="選擇島嶼">
 <label><input type="radio" name="quick-lang" value="python" checked>Python</label>
 <label><input type="radio" name="quick-lang" value="cpp">C++</label>
 <label><input type="radio" name="quick-lang" value="math">數學</label>
+<label><input type="radio" name="quick-lang" value="git">Git</label>
 </div>
 <div class="guides"><article class="python"><div class="guide-line"><h3>Python</h3>
     <a href="python.html#map/panorama" aria-label="瀏覽 Python 全景">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
@@ -535,13 +567,23 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
     <a href="math.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
     <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="route" role="group" aria-label="數學大區"><a href="math.html#area/01"><span>01</span>邏輯與證明<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/02"><span>02</span>組合與計數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/03"><span>03</span>圖論與偏序<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/04"><span>04</span>離散最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/05"><span>05</span>數與代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/06"><span>06</span>機率模型<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/07"><span>07</span>統計推論<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/08"><span>08</span>實驗設計<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/09"><span>09</span>函數與極限<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/10"><span>10</span>微積分<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/11"><span>11</span>數值方法<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/12"><span>12</span>連續最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/13"><span>13</span>幾何與三角<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/14"><span>14</span>線性代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/15"><span>15</span>微分方程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/16"><span>16</span>訊號與控制<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
-    <a class="express" href="math.html#plan">排三島共用的週計畫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="express" href="math.html#plan">排四島共用的週計畫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
-    <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article></div>
+    <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article><article class="git-park"><div class="guide-line"><h3>Git 時光島</h3>
+    <a href="git.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="git.html#catalog">Git 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="Git 大區"><a href="git.html#area/01"><span>01</span>起點車站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/02"><span>02</span>快照工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/03"><span>03</span>歷史鐘樓<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/04"><span>04</span>分支鐵道<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/05"><span>05</span>合流廣場<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/06"><span>06</span>協作港口<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/07"><span>07</span>救援基地<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="git.html#area/08"><span>08</span>發版燈塔<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="git.html#lab">在瀏覽器裡自由練習<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="git.html#learn/G06">暫存後又改檔，會提交哪一版？<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="git.html#learn/G21">在版本鐵道看兩條分支合併<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="git.html#learn/G23">親手解決合併衝突<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="git.html#guide">查指令用法和範例<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="git.html" aria-label="Git 時光島學習地圖">學習地圖</a>
+    <a class="button light" href="git.html#learn/G01">從第一堂開始</a></div></article></div>
 <p><a class="tour-entry" href="steps.html">先看逐行圖解教室</a>　試試共用、複製、傳值和參考。<br>先猜下一步　<a href="steps.html#practice/python">Python 題庫</a>　·　<a href="steps.html#practice/cpp">C++ 題庫</a><br>進度可從各島的「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
-<noscript>請啟用 JavaScript，或直接開啟 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a> 的課程。</noscript>
+<noscript>請啟用 JavaScript 後選擇 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a> 或 <a href="git.html">Git 時光島</a>。</noscript>
 <script>
 'use strict';
 // CodeTree Park · original, procedurally drawn pixel scenery.
@@ -1150,6 +1192,7 @@ const ParkArt=(()=>{
     }})
   }
   function ride(id,a,x,y,pal,blue){
+    if(id==='clock')clockTower(a,x,y);
     if(id==='beacon')beacon(a,x,y,blue);
     if(id==='launch')launchpad(a,x,y,pal);
     if(id==='oak')treeHouse(a,x,y,pal,true);
@@ -1353,9 +1396,58 @@ const ParkArt=(()=>{
     bar(u-8,v-5,u+1,v-5,white,2);bar(u-4,v-10,u-4,v,white,2);
     rect(u+6,v-8,12,2,yellow);rect(u+6,v-3,12,2,yellow)
   }
+  // The two tracks on the station sign share the same destination.
+  function clockTower(a,x,y){
+    const {rect,box,oval,bar,poly,ring,line}=a;
+    const tile='#d44532',brick='#af4a31',stone='#ffe4aa',shade='#e99650',slate='#195366';
+    oval(x,y,56,8,'#58403265');
+    for(const d of [-1,1]){
+      const u=x+35*d;
+      box(u-17,y-36,35,36,shade);
+      rect(u-16,y-32,31,25,stone);
+      for(let i=-1;i<=1;i++){
+        const v=u+i*10;
+        windowAt(a,v-3,y-26,7,13);
+        rect(v-3,y-9,7,3,brick)
+      }
+      poly([u-21,y-33,u-13,y-48,u+12,y-48,u+20,y-33],tile,ink);
+      rect(u-14,y-47,28,3,coral);rect(u-19,y-36,37,3,wine);
+      box(u-22,y-34,44,5,slate);
+      for(let j=-16;j<=16;j+=4)rect(u+j,y-40,2,3,'#f5803d')
+    }
+    box(x-22,y-88,45,89,brick);rect(x-19,y-85,35,84,stone);
+    rect(x+12,y-83,5,82,shade);
+    for(const u of [x-20,x+15]){
+      rect(u,y-91,5,90,'#c5693d');
+      for(let v=y-85;v<y-1;v+=8)rect(u,v,5,3,'#f1aa59')
+    }
+    box(x-24,y-46,49,6,gold);rect(x-22,y-45,44,1,white);
+    poly([x-26,y-87,x-14,y-100,x,y-127,x+14,y-100,x+26,y-87],tile,ink);
+    poly([x,y-123,x+13,y-99,x+23,y-89,x+6,y-91],wine);
+    line([x-23,y-89,x-12,y-100,x,y-123],yellow,2);
+    box(x-26,y-90,53,6,slate);rect(x-24,y-89,49,1,'#67c5b6');
+    flag(a,x,y-140,coral,14);
+    const cy=y-66;
+    oval(x,cy,21,21,ink);oval(x,cy,19,19,gold);oval(x,cy,17,17,ivory);
+    ring(x,cy,16,16,brick);
+    for(let j=0;j<12;j++)rect(x+13*cos(j*pi/6)-1,cy+13*sin(j*pi/6)-1,2,2,j%3?brick:ink);
+    a.motion(t=>{
+      bar(x,cy,x+8*sin(t*.07-1),cy-8*cos(t*.07-1),ink,3);
+      bar(x,cy,x+12*sin(t*.84+.7),cy-12*cos(t*.84+.7),ink,2);oval(x,cy,2,2,red)
+    });
+    oval(x,y-21,13,13,brick);rect(x-13,y-21,27,21,brick);
+    oval(x,y-21,10,10,slate);rect(x-10,y-21,21,20,slate);
+    for(let j=-1;j<=1;j++)rect(x+j*6-2,y-20,4,14,'#66bfd0');
+    box(x-17,y-3,35,5,'#dcc596');box(x-19,y+1,39,4,ivory)
+  }
   function island(blue,id=-1,discovery=false,landmark=null,math=false){
+    const station=landmark===clockTower;
     const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
-    const pal=math?{...palette[1],
+    const pal=station?{...palette[0],
+      leaf:['#643844','#a7482f','#cf5328','#fa8829','#ffb935','#ffe582'],
+      pine:['#343952','#15516a','#207673','#40a78c','#6ece8f','#cef48b'],
+      grass:['#836038','#b28139','#ddae46','#f5cb5b','#ffe184','#fff5bd']
+    }:math?{...palette[1],
       leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
       pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
       grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
@@ -1374,7 +1466,20 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(math){
+        if(station){
+          O(-96,-9,61);T(-127,1,40);H(-111,10,1);
+          O(92,-9,52);O(118,6,38);T(71,-9,53);H(108,14,.86);
+          clockTower(a,x-11,y+1);
+          // A miniature branching railway with painted stops and a passing train.
+          const track=[x-93,y+8,x-52,y+24,x+15,y+24,x+55,y+8,x+90,y+8];
+          const spur=[x-29,y+24,x-13,y+38,x+25,y+38,x+40,y+14];
+          for(const path of [track,spur]){
+            a.line(path,root,6);a.line(path,ivory,3);a.line(path,'#bd7241',1)
+          }
+          for(const [u,v] of [[-29,24],[25,38],[40,14]])a.ball(x+u,y+v,5,5,coral);
+          a.motion(t=>train(a,x-5+18*sin(t*.6),y+21,t));
+          brook(a,x,y,63,8,outline,pal);T(85,15,29);R(74,32,6)
+        }else if(math){
           observatory(a,x-3,y,pal);
           T(-130,7,36);O(-123,13,31,true);H(-60,17,.8,false);
           T(120,4,41);T(131,10,26);O(104,23,32,true);H(59,19,.76,true);
@@ -1650,38 +1755,42 @@ const ParkArt=(()=>{
     }
   }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
-  function landing(w,h,tall){
-    const isles=[island(false),island(true),island(false,-1,false,null,true)],sea=round(h*(tall?.27:.415));
-    const scale=tall?min(w/397,h/1090):min(w/1050,h/445);
-    const spots=tall?[[.396,.343],[.604,.591],[.396,.839]]:[[.17,.573],[.5,.625],[.83,.573]];
+  function landing(w,h,tall,stacked){
+    const isles=[island(false),island(true),island(false,-1,false,null,true),island(false,-1,false,clockTower)];
+    const sea=round(h*(stacked?.264:tall?.325:.415));
+    const scale=stacked?min(w/585,h/1240):tall?min(w/715,h/755):min(w/1380,h/440);
+    const spots=stacked?[[.283,.337],[.717,.52],[.283,.704],[.717,.887]]:
+      tall?[[.256,.443],[.744,.443],[.256,.799],[.744,.799]]:
+      [[.13,.564],[.376,.633],[.624,.633],[.87,.564]];
     const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B,C]=bases;
-      if(!tall){
-        outcrop(a,w*.336,sea+14,13,true);
-        outcrop(a,w*.662,sea+11,9,false);
+      const [A,B,C,D]=bases;
+      if(!stacked){
+        outcrop(a,w*.5,sea+14,13,true);
+        if(!tall)outcrop(a,w*.752,sea+11,9,false);
         outcrop(a,8,sea+16,24,false);
         outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round(C.x-110*scale),y=round(A.y+12*scale);
+        let x=round(A.x+110*scale),u=round((tall?B:D).x-110*scale),y=round(A.y+12*scale);
         bridge(a,x,y,u);
+        if(tall)bridge(a,x,round(C.y+12*scale),u,true);
         a.motion(t=>{
           const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
           const s=(u-x+95)*q-42;
           train(a,d?u-s:x+s,y-7,t,!!d)
         })
       }else{
-        outcrop(a,w*.952,h*.5,15,true);
-        outcrop(a,w*.056,h*.621,13,false);
+        outcrop(a,w*.952,h*.69,15,true);
+        outcrop(a,w*.056,h*.858,13,false);
         const x=A.x+70*scale,y=A.y+20*scale;
         bridge(a,x,round(y),w+16);
         a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
       }
       a.motion(t=>{
-        for(let j of [0,2,1]){
+        for(let j of [0,3,2,1]){
           const u=bases[j],item=isles[j];
           a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
         }
@@ -1689,15 +1798,15 @@ const ParkArt=(()=>{
       // Edge islets add foreground depth, leaving the controls in open water.
       outcrop(a,tall?-18:4,h*.938,tall?28:44,false);
       outcrop(a,tall?w+12:w-5,h*.963,tall?26:39,true);
-      outcrop(a,w*.922,h*(tall?.456:.796),tall?7:10,true,false);
-      outcrop(a,w*.101,h*(tall?.555:.847),8,false,false);
+      outcrop(a,w*.922,h*(tall?.605:.84),tall?7:10,true,false);
+      outcrop(a,w*.101,h*(tall?.612:.847),8,false,false);
       a.motion(t=>{
         balloon(a,round(w*(tall?.921:.099))+sin(t*.12)*7,h*(tall?.248:.198)+sin(t*.53)*4);
         if(!tall)balloon(a,w*.935+cos(t*.15)*5,h*.282+sin(t*.53+3)*5,true);
         const wave=sin(t*1.5)*1.4;
         const s=((t*.023+.46)%1)*(w+130)-65;
-        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,.143*w+sin(t*.13)*.042*w,h*.734+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.669+sin(t*.09)*w*.022,h*.824+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,(stacked?.11:.5)*w+sin(t*.13)*.042*w,h*.631+wave,cos(t*.13)<0,t);
+        if(!tall)boat(a,w*.752+sin(t*.09)*w*.022,h*.855+cos(t*.15)*6+wave,cos(t*.09)<0,t)
       })
     });
     return {art,bases,scale}
@@ -2082,18 +2191,23 @@ const Park=(()=>{
     const buttons=el.querySelectorAll('.course');
     let scene;
     function resize(width,height){
-      const tall=width/height<1.06 || (width<730 && (width<540 || height>510));
+      const stacked=width<510;
+      const tall=stacked || height>510&&(width<900 || width/height<1.18);
       el.classList.toggle('portrait',tall);
-      const pixel=tall?Math.min(width/360,height/925):Math.min(width/1000,height/510);
+      el.classList.toggle('stacked',stacked);
+      const pixel=tall?Math.min(width/420,height/930):Math.min(width/1160,height/510);
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
       ctx.imageSmoothingEnabled=false;
-      scene=ParkArt.landing(w,h,tall);
+      scene=ParkArt.landing(w,h,tall,stacked);
       buttons.forEach((e,i)=>{
         const {x,y}=scene.bases[i];
         const unit=scene.scale*pixel;
-        const lbl=(y+85*scene.scale)*pixel;
-        e.style.left=(x*pixel)+'px';
+        const lbl=y*pixel+(stacked?12:85)*unit;
+        const left=stacked?width*(i%2?.27:.73):x*pixel;
+        e.style.left=left+'px';
         e.style.top=lbl+'px';
+        e.style.setProperty('--hitX',x*pixel-left+'px');
+        e.style.setProperty('--hitY',stacked?60*unit+'px':'0px');
         e.style.setProperty('--hitW',294*unit+'px');
         e.style.setProperty('--hitH',204*unit+'px');
       })
@@ -2112,6 +2226,15 @@ modal.addEventListener('click',e=>{if(e.target===modal){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
 }});
 function refreshSigns(){
+  const git=document.querySelector('.course.git-park .board-sub');
+  git.textContent='8 大區 · 32 堂 · 8 挑戰';
+  try{
+    const s=JSON.parse(localStorage.getItem('codetree.git.v1'));
+    if(s?.v===1&&s.track==='git'&&s.units&&Object.keys(s.units).length){
+      const n=Object.entries(s.units).filter(([id,u])=>/^G(0[1-9]|[1-3]\d|40)$/.test(id)&&u?.done===true).length;
+      git.textContent=(n===40?'全島完成　★　':'學習進度　')+n+' / 40'
+    }
+  }catch{}
   const sign=document.querySelector('.course.math-park .board-sub');
   sign.textContent='16 大區 · 144 堂 · 64 專題';
   try{
@@ -2168,7 +2291,7 @@ try{
   <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
   <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
   <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 1112 份筆記與 9 張 Canvas</a>
+  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 1161 份筆記與 10 張 Canvas</a>
   <details>
     <summary>連到自己的筆記庫</summary>
     <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>

@@ -83,7 +83,11 @@ available.update('guide/'+u['area']+'/'+k[1:3] for k,u in math_units.items() if 
 available.update('plan/route-'+str(i).zfill(2) for i in range(1,9))
 available.update('plan/'+k for k in ['all',*math_units])
 fragments['math']=available
-fragments['steps']={'python','copy','cpp','reference'}
+from gitisle import regions as git_regions, UNITS as git_units
+fragments['git']={'map','guide','catalog','progress','lab'}
+fragments['git'].update('area/'+r['id'] for r in git_regions())
+fragments['git'].update('learn/'+u['id'] for u in git_units)
+fragments['steps']={'python','copy','cpp','reference','practice/python','practice/cpp'}
 def validate(href):
     link=urlsplit(href)
     if href.startswith('#'):
@@ -104,7 +108,7 @@ archive=root/'CodeTree-Park.zip'
 cache=root/'.checks'/('extract-'+hashlib.sha256(archive.read_bytes()).hexdigest()[:12])/'離線 樂園'
 cache.mkdir(exist_ok=True,parents=True)
 with ZipFile(archive) as z:
-    assert sorted(z.namelist())==['cpp.html','index.html','math.html','python.html','steps.html']
+    assert sorted(z.namelist())==['cpp.html','git.html','index.html','math.html','python.html','steps.html']
     for file in z.namelist():
         expected=z.read(file)
         assert expected==(root/file).read_bytes()
@@ -219,5 +223,9 @@ with sync_playwright() as p:
     page.goto(math_url+'#progress')
     download('#practice-pack','CodeTree-math.zip')
     print('OK: math proof bookmarks, offline fonts, MathML, follow mode, symbols and exercise download.')
+    page.goto((cache/'git.html').as_uri()+'#learn/G01')
+    L('#try-command').click()
+    assert 'main' in L('#repo .state-title').inner_text()
+    download('#git-pack','CodeTree-git.zip')
     assert not errors,errors
     browser.close()

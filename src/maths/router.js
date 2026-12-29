@@ -4,7 +4,7 @@ function route(){
   leave?.();leave=null;originTag='';
   const [path,origin='']=location.hash.slice(1).split('/from/');
   const [ref,...suffix]=origin.split('/');
-  if(own(C,ref)&&origin.length<128&&suffix.every(part=>/^[a-zA-Z0-9_.-]+$/.test(part)))originTag='/from/'+origin;
+  if(own(C,ref)&&languages.includes(C[ref].track)&&origin.length<128&&suffix.every(part=>/^[a-zA-Z0-9_.-]+$/.test(part)))originTag='/from/'+origin;
   let [page,id,step,t]=path.split('/');
   if(page==='learn'&&!own(U,id)||page==='area'&&!findRegion(id)||!['area','learn','guide','symbols',...tabs.map(row=>row[0])].includes(page))page='map';
   const selected=page==='area'?'map':['learn','guide','symbols'].includes(page)?'catalog':page;
@@ -45,7 +45,7 @@ function watchState(){
   }catch{blocked=true;showSaved(false)}
 }
 window.addEventListener('storage',e=>{
-  if(languages.some(k=>keyOf(k)===e.key))refreshHistory();
+  if(e.key===gitKey||languages.some(k=>keyOf(k)===e.key))refreshHistory();
   if(e.key===mKey)watchState()
 });
 window.addEventListener('pageshow',e=>{if(e.persisted){watchState();refreshHistory()}});

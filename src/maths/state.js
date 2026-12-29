@@ -3,9 +3,10 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const {regions,units:U,courses:C,levels}=MATH;
 const keys=Object.keys(U), courseKeys=Object.keys(C), findRegion=id=>regions.find(a=>a.id===id);
 const main=$('#main'), own=(ob,k)=>typeof k==='string'&&Object.hasOwn(ob,k);
-const label=k=>k[0]==='M'?'數學':k[0]==='P'?'Python':'C++';
+const label=k=>k[0]==='M'?'數學':k[0]==='G'?'Git':k[0]==='P'?'Python':'C++';
 const mKey='codetree.math.v1', languages=['python','cpp'];
-const tracks={python:'Python',cpp:'C++'};
+const tracks={python:'Python',cpp:'C++',git:'Git'};
+const gitKey='codetree.git.v1';
 const modes=['read','lab','proof','quiz','run','task','project'];
 const skills={idea:'觀念',proof:'推導',lab:'實驗',python:'Python',cpp:'C++'};
 const bits={idea:1,proof:2,lab:4,python:8,cpp:16};
@@ -64,6 +65,12 @@ function save(){
     localStorage.setItem(mKey,text);cache=text;showSaved(true)
   }catch{showSaved(false)}
 }
+function gitCompleted(data){
+  if(data?.v!==1||data.track!=='git'||!data.units||typeof data.units!=='object'||Array.isArray(data.units))return null;
+  const pairs=Object.entries(data.units);
+  return pairs.every(([k,u])=>own(C,k)&&C[k].track==='git'&&typeof u?.done==='boolean')?
+    pairs.filter(([,u])=>u.done).map(([k])=>k):null
+}
 function languageHistory(){
   const completed=new Set(),available=new Set();
   for(const t of languages){
@@ -76,6 +83,10 @@ function languageHistory(){
       }
     }catch{}
   }
+  try{
+    const ids=gitCompleted(JSON.parse(localStorage.getItem(gitKey)));
+    if(ids){available.add('git');ids.forEach(k=>completed.add(k))}
+  }catch{}
   for(const k of Object.keys(state.records))if(!available.has(C[k].track))completed.add(k);
   return completed
 }

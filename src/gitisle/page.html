@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffaf0">
+<meta name="referrer" content="no-referrer">
+<title>CodeTree · Git 時光島</title>
+<style>/*CSS*/</style>
+</head>
+<body class="git">
+<a class="skip" href="#main">跳至主要內容</a>
+<header><div class="frame top">
+/*LOGO*/
+<nav id="nav" aria-label="Git 課程導覽"></nav>
+<div class="tools"><a class="backhome" href="index.html" aria-label="回樂園切換課程">Git 時光島
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></a>
+<a class="button light obs" hidden id="notelink" aria-label="開啟 Git 時光島筆記"></a></div>
+</div></header>
+<main id="main" class="frame" tabindex="-1"></main>
+<footer class="frame"><span id="saved" role="status"></span>
+<a href="math.html#plan/git-all">跨島週計畫</a><a id="git-pack" download="CodeTree-git.zip">下載練習包</a></footer>
+<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form">
+<div class="row"><h2 id="editor-title">編輯練習檔案</h2><button type="button" class="iconbtn" data-dismiss aria-label="關閉編輯器">×</button></div>
+<p id="edit-help"></p>
+<label>檔名<input id="file-path" maxlength="40" required autocomplete="off" spellcheck="false" placeholder="map.txt"></label>
+<label>檔案內容<textarea id="file-text" rows="5" required maxlength="450" spellcheck="false"></textarea></label>
+<div id="edit-alert" role="alert"></div>
+<div class="cmd-actions"><button id="fill-edit" class="button light" type="button">帶入範例</button>
+<button type="submit" class="button primary">儲存到工作目錄</button></div>
+</form></dialog>
+<dialog id="snapshot" aria-labelledby="snap-title"></dialog>
+<dialog id="confirm-reset" aria-labelledby="reset-title"><form method="dialog">
+<h2 id="reset-title">從頭練習</h2><p id="reset-text"></p>
+<div class="cmd-actions"><button class="button light" value="back" autofocus>取消</button>
+<button class="button primary" value="ok">重新開始</button></div></form></dialog>
+<noscript>請啟用 JavaScript，或下載 Git 練習包閱讀講義。</noscript>
+<script>
+'use strict';
+const COURSE=/*CONTENT*/;
+/*SHARED*/
+/*MODULES*/
+</script>
+</body>
+</html>
