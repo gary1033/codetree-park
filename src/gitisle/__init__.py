@@ -98,4 +98,4 @@ def page(load, render, logo, pack):
                   CSS='\n'.join(load(f+'.css') for f in ('site','park','gitisle/island')),
                   SHARED='\n'.join(load(f+'.js') for f in ('icons','park-art','park')),
                   MODULES='\n'.join(load('gitisle/'+f+'.js') for f in
-                                    ('engine','progress','map','railway','workspace','app'))).encode()
+                                    ('engine','progress','map','train','railway','workspace','app'))).encode()

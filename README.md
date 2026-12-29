@@ -66,6 +66,8 @@
 
 [![G21 的版本鐵道從 C2 分岔，到 C5 合併](preview/CodeTree-Git-Lab.png)](https://gary1033.github.io/codetree-park/git.html#learn/G21)
 
+[看小火車切換分支、提交和合併](preview/CodeTree-Git-Train.mp4)。切換分岔的分支時，火車會經過共同祖先。合併時，留意另一條鐵軌上的光點怎麼和火車一起進站。鐵道下方可以跳過或重播動畫，重播不會再次執行 Git 指令。開啟系統的「減少動態效果」後，可按「重播」手動觀看。
+
 八區共有 **32 堂引導課、8 個實作挑戰**。每堂都會準備獨立的練習庫。可輸入指令或按「執行範例」，挑戰遇到困難再開提示。做完操作，答對觀察題就能完成這一課。
 
 - 從[第一次提交](https://gary1033.github.io/codetree-park/git.html#learn/G03)開始，再到 [G06](https://gary1033.github.io/codetree-park/git.html#learn/G06) 看工作目錄、暫存區和 HEAD 怎麼同時保有三版文字。
@@ -560,7 +562,7 @@ python -X utf8 -B checks/step_live.py --track cpp --all --grouped --variants
 
 ### 維護 Git 時光島
 
-[課程與情境](src/gitisle/course.py)定義每課起點、操作和觀察題。[模擬器](src/gitisle/engine.js)處理提交與分支，[版本鐵道](src/gitisle/railway.js)根據本機已知的提交與父子關係作圖。練習包和筆記共用[教材產生程式](src/gitisle/materials.py)。
+[課程與情境](src/gitisle/course.py)定義每課起點、操作和觀察題。[模擬器](src/gitisle/engine.js)處理提交與分支，[版本鐵道](src/gitisle/railway.js)根據本機已知的提交與父子關係作圖。[小火車動畫](src/gitisle/train.js)比對操作前後的 HEAD，沿同一張圖上的 SVG 路徑移動。練習包和筆記共用[教材產生程式](src/gitisle/materials.py)。
 
 建置兩種網站後，可用下列指令驗收。`--pages` 只重建 `docs/`。第一項檢查使用 Node.js 和 Git，在獨立的本機測試庫逐步比對檔案、暫存區、HEAD 和最後的歷史。第二項用 Playwright 操作瀏覽器，逐課檢查車站、鐵軌、觀察題、進度與跨島排程。
 
