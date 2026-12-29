@@ -503,7 +503,32 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .rail-stop.above span{top:calc(50% - 39px)}
 .rail-stop:is(:hover,:focus-visible) b{background:#fff;border-color:#093c78;box-shadow:0 3px #17334a,0 0 0 4px #ffffffb3}
 .rail-stop:is(:hover,:focus-visible) span{background:white}
-.locomotive{left:50%;top:calc(50% - 34px);width:36px;height:23px}
+.locomotive{z-index:2;width:38px;height:24px;pointer-events:none;line-height:0}
+.locomotive.reverse{transform:scaleX(-1)}
+.locomotive svg{width:100%;height:100%}
+.rail-trace{stroke:#ffcb22;stroke-width:6;stroke-linecap:round}
+.rail-spark{fill:#fffad0;stroke:#b04b0c;stroke-width:2}
+.running .locomotive{will-change:transform}
+.running .piston{animation:rail-wheels .28s steps(4) infinite}
+.running .locomotive::before,.running .locomotive::after{content:"";position:absolute;left:27px;top:-2px;
+  width:5px;height:5px;background:#fff;box-shadow:3px -2px #fff,-2px -2px #fff,0 1px #bacdce;
+  animation:rail-steam .72s steps(9) infinite both}
+.running .locomotive::after{animation-delay:.35s}
+@keyframes rail-steam{
+  0%{opacity:0;transform:translate(0,0) scale(.5)}
+  15%{opacity:1}
+  100%{opacity:0;transform:translate(-25px,-16px) scale(1.65)}
+}
+@keyframes rail-wheels{
+  0%,100%{transform:translate(1px,0)}
+  25%{transform:translate(0,1px)}
+  50%{transform:translate(-1px,0)}
+  75%{transform:translate(0,-1px)}
+}
+.rail-trip{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font:700 14px/1.5 var(--mono)}
+.rail-trip span{display:flex;gap:3px 9px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;min-width:0}
+.rail-trip b{font:700 13px/1.7 var(--park-font);color:var(--ok)}
+.rail-trip button{font:700 14px var(--park-font);min-height:36px;flex-shrink:0;padding:0 5px}
 .rail-ref{font:700 13px/24px var(--mono);padding-inline:5px;text-align:center;color:#085742;
   background:#effff4;box-shadow:0 1px 0 #21354a73}
 .rail-ref.current{color:white;background:#203448}
@@ -3053,21 +3078,221 @@ function mapPage(area,scrollToPanel){
   }
 }
 
+// The simulation has already finished when a trip begins. Only the drawing moves.
+const RailMotion=(()=>{
+  // Walk up both histories breadth first. A switch between diverged tips must
+  // pass through a common ancestor, never a later merge that joins those tips.
+  function paths(s,tip){
+    const found=new Map([[tip,[tip]]]);
+    for(const [id,path] of found){
+      for(const parent of GitLab.node(s,id).parents){
+        if(!found.has(parent))found.set(parent,[...path,parent])
+      }
+    }
+    return found
+  }
+  function route(s,from,to){
+    const up=paths(s,from),down=paths(s,to);
+    if(up.has(to))return up.get(to);
+    if(down.has(from))return down.get(from).reverse();
+    let best;
+    for(const [id,path] of up){
+      if(!down.has(id))continue;
+      const via=path.concat(down.get(id).slice(0,-1).reverse());
+      if(!best||via.length<best.length)best=via
+    }
+    return best
+  }
+  function describe(before,s,op){
+    if(!before||!GitLab.head(s))return;
+    const from=GitLab.head(before),to=GitLab.head(s);
+    if(from===to){
+      if(before.branch!==s.branch)return {action:'同站換線',label:`C${to} · ${before.branch} → ${s.branch}`,ids:[to]};
+      return
+    }
+    if(!from&&op==='commit')return {action:'首次提交',label:'C'+to,ids:[to],enter:true};
+    if(op==='amend')return {action:'修改提交',label:`C${to} 取代 C${from}`,ids:[to]};
+    const parents=GitLab.node(s,to).parents,created=to>before.nodes.length;
+    if(created&&parents.length===2){
+      return {action:'合併提交',label:`C${from} + C${parents[1]} → C${to}`,ids:[from,to],other:parents[1]}
+    }
+    const action=({switch:'切換分支',merge:'快轉合併',pull:'快轉更新',commit:'提交',
+      revert:'還原提交','cherry-pick':'套用提交'})[op];
+    if(!action||!from)return;
+    const ids=route(s,from,to);
+    // Amending a root while another branch keeps it can leave two roots.
+    if(!ids)return {action,label:`C${from} → C${to} · 無共同祖先`,ids:[to]};
+    const label=ids.length<=4?ids.map(id=>'C'+id).join(' → '):`C${from} → … → C${to}`;
+    return {action,label,ids}
+  }
+
+  // Use the very paths that draw the rails, including their bends and direction.
+  function segment(host,a,b){
+    const reverse=a>b,key=reverse?b+'-'+a:a+'-'+b;
+    const path=host.querySelector(`[data-edge="${key}"] path`);
+    const length=path.getTotalLength(),glow=path.cloneNode();
+    glow.setAttribute('class','rail-trace');
+    glow.setAttribute('stroke-dasharray',length);
+    path.parentNode.append(glow);
+    return {path,reverse,length,glow}
+  }
+  const ease=t=>t*t*(3-2*t);
+  function travel(t,turn){
+    // Brake at the fork before setting off in the other direction.
+    if(!turn||turn===1)return ease(t);
+    return t<turn?turn*ease(t/turn):turn+(1-turn)*ease((t-turn)/(1-turn))
+  }
+  // When adding a stop changes the spacing, ease the old row into its new
+  // positions first. Scale only the track, keeping pixel art and text crisp.
+  function expand({host,nodes,step},previous,start){
+    if(!previous?.step||nodes.size!==previous.stops.length+1)return;
+    const origin=previous.stops[0].x,first=nodes.values().next().value.x;
+    const scale=previous.stops.length>1?previous.step/step:1;
+    if(first===origin&&scale===1)return;
+    const lines=host.querySelector('.rail-lines');
+    const signs=[...host.querySelectorAll('.rail-ref,.rail-stop,.locomotive')];
+    const shifts=signs.map(el=>{
+      const x=el.classList.contains('locomotive')?start.x:parseFloat(el.style.left);
+      return origin-first+(x-first)*(scale-1)
+    });
+    return t=>{
+      const k=1-ease(t);
+      lines.style.transform=k?`translateX(${(origin-first*scale)*k}px) scaleX(${1+(scale-1)*k})`:'';
+      signs.forEach((el,i)=>el.style.translate=k?`calc(-50% + ${shifts[i]*k}px) -50%`:'')
+    }
+  }
+  function attach(board,trip,autoplay,previous){
+    const {host,nodes,active:end}=board;
+    const train=host.querySelector('.locomotive'),button=$('#rail-play');
+    const start=nodes.get(trip.ids[0]);
+    if(trip.ids.at(-2)>end.id)train.classList.add('reverse');
+    const width=host.clientWidth,height=host.clientHeight;
+    const panX=host.scrollWidth>width,panY=host.scrollHeight>height;
+    let frame,watch,adjust;
+    function center(x,y){
+      if(panX)host.scrollLeft=x-width/2;
+      if(panY)host.scrollTop=y-height/2
+    }
+    function finish(){
+      watch?.disconnect();watch=null;
+      cancelAnimationFrame(frame);frame=null;
+      host.classList.remove('running');
+      host.querySelectorAll('.rail-trace,.rail-spark').forEach(el=>el.remove());
+      adjust?.(1);adjust=null;
+      train.style.transform='';
+      center(end.x,end.y);
+      button.innerHTML=ic('play',16)+' 重播'
+    }
+    function play(manual){
+      watch?.disconnect();watch=null;
+      if(!manual&&Park.paused)return;
+      const tracks=trip.ids.slice(1).map((id,i)=>segment(host,trip.ids[i],id));
+      const joining=trip.other&&segment(host,trip.other,end.id);
+      if(joining){
+        const spark=document.createElementNS('http://www.w3.org/2000/svg','path');
+        spark.setAttribute('class','rail-spark');
+        spark.setAttribute('d','M-3 -8H3V-3H8V3H3V8H-3V3H-8V-3H-3Z');
+        joining.glow.after(spark);joining.spark=spark
+      }
+      const length=tracks.reduce((n,v)=>n+v.length,0);
+      const backtrack=tracks.reduce((n,v)=>n+(v.reverse?v.length:0),0);
+      const turn=length&&backtrack/length;
+      const duration=length?Math.min(2450,760+length*2.2):740;
+      if(!manual&&length)adjust=expand(board,previous,start);
+      const delay=adjust?220:0;
+      button.innerHTML=ic('right',16)+' 跳過';
+      host.classList.add('running');
+      function draw(t){
+        const k=travel(t,turn);
+        let x=start.x,y=start.y,tilt=0,dir=1,lift=34;
+        if(!length){
+          // No invented edge for a first commit or two names at the same stop.
+          if(trip.enter)x-=Math.min(95,start.x-22)*(1-k);
+          lift+=Math.sin(t*Math.PI)**2*6
+        }else{
+          let distance=k*length;
+          for(const part of tracks){
+            const {path,reverse,glow,length:len}=part;
+            const d=Math.min(len,Math.max(0,distance));
+            glow.style.strokeDashoffset=(reverse?-1:1)*(len-d);
+            if(distance>=0&&distance<=len){
+              const at=reverse?len-d:d;
+              const pos=path.getPointAtLength(at),ahead=path.getPointAtLength(Math.min(len,at+2));
+              const back=path.getPointAtLength(Math.max(0,at-2));
+              x=pos.x;y=pos.y;dir=reverse?-1:1;
+              const between=ease(Math.min(1,d/46,(len-d)/46));
+              tilt=Math.atan2(ahead.y-back.y,ahead.x-back.x)*.48*between;
+              lift-=21*between
+            }
+            distance-=len
+          }
+          if(joining){
+            joining.glow.style.strokeDashoffset=joining.length*(1-k);
+            const pos=joining.path.getPointAtLength(joining.length*k);
+            joining.spark.setAttribute('transform',`translate(${pos.x} ${pos.y})`)
+          }
+        }
+        train.style.transform=`translate(${x-end.x}px,${y-end.y+34-lift}px) rotate(${tilt}rad) scaleX(${dir})`;
+        center(x,y)
+      }
+      let began;
+      function tick(now){
+        began??=now;
+        const elapsed=now-began,t=(elapsed-delay)/duration;
+        if(t>=1||!manual&&Park.paused){finish();return}
+        if(adjust){
+          adjust(Math.min(1,elapsed/delay));
+          if(t>=0)adjust=null
+        }
+        if(t>=0)draw(t);
+        frame=requestAnimationFrame(tick)
+      }
+      draw(0);adjust?.(0);frame=requestAnimationFrame(tick)
+    }
+    button.onclick=()=>frame!=null?finish():play(true);
+    if(autoplay&&!Park.paused){
+      // On narrow screens the console comes first. Save the trip until the
+      // learner scrolls down to the railway, without moving keyboard focus.
+      const box=host.getBoundingClientRect();
+      if(Math.min(innerHeight,box.bottom)-Math.max(0,box.top)>=box.height*.5)play(false);
+      else{
+        watch=new IntersectionObserver(entries=>{
+          if(watch&&entries.some(e=>e.intersectionRatio>=.5))play(false)
+        },{threshold:.5});
+        watch.observe(host)
+      }
+    }
+    return {get waiting(){return !!watch},stop(){finish();button.onclick=null}}
+  }
+  return {describe,attach}
+})();
+
 // Only draw local references. In particular a peer's work stays invisible until fetch.
 const Railway=(()=>{
   const colors=['#0a745e','#c04916','#6750af','#1664ac'];
-  const train=`<svg class="locomotive" viewBox="0 0 38 24" aria-hidden="true" shape-rendering="crispEdges">
-    <path d="M3 20V3h14v8h9V5h7v6h3v9Z" fill="#dd492d" stroke="#20374d" stroke-width="2"/>
-    <path d="M6 6h8v6H6Z" fill="#fff3a8"/><path d="M1 2h18v3H1ZM25 3h9v4h-9Z" fill="#20384c"/>
-    <path d="M18 14h12v2H18Z" fill="#ffbf47"/>
-    <circle cx="10" cy="20" r="4" fill="#223649"/><circle cx="28" cy="20" r="4" fill="#223649"/>
-  </svg>`;
+  function train(p){
+    return `<span class="locomotive" style="left:${p.x}px;top:${p.y-34}px" aria-hidden="true">
+      <svg viewBox="0 0 38 24" shape-rendering="crispEdges">
+        <path d="M3 20V3h14v8h9V5h7v6h3v9Z" fill="#dd492d" stroke="#20374d" stroke-width="2"/>
+        <path d="M6 6h8v6H6Z" fill="#fff3a8"/><path d="M1 2h18v3H1ZM25 3h9v4h-9Z" fill="#20384c"/>
+        <path d="M18 14h12v2H18ZM34 12h3v4h-3Z" fill="#ffcf54"/>
+        <circle cx="10" cy="20" r="4" fill="#223649"/><circle cx="28" cy="20" r="4" fill="#223649"/>
+        <path class="piston" d="M9 19h20v2H9Z" fill="#ffda86"/>
+      </svg>
+    </span>`
+  }
 
   // A first-parent chain is one continuous track. Name the primary track before
   // walking any other tips, so git switch alone never rearranges the stations.
-  function layout(s){
+  function layout(s,previous,trip){
     const ids=GitLab.visible(s).reverse(),lanes=new Map();
     let count=0;
+    // A fast-forward only moves a reference. Keep the rails under the train
+    // when the same commits are still visible, even if both tips now coincide.
+    if(previous?.stops.length===ids.length&&previous.stops.every((p,i)=>p.id===ids[i])){
+      count=previous.count;
+      for(const p of previous.stops)lanes.set(p.id,p.lane)
+    }
     for(let tip of [...Object.values(s.branches),...ids.slice().reverse()]){
       if(!tip||lanes.has(tip))continue;
       while(tip&&!lanes.has(tip)){
@@ -3076,7 +3301,7 @@ const Railway=(()=>{
       }
       count++
     }
-    return {count,stops:ids.map(id=>({...GitLab.node(s,id),lane:lanes.get(id),
+    return {count,stops:ids.map(id=>({...GitLab.node(s,id),lane:lanes.get(id),onRoute:trip?.ids.includes(id),
       active:id===GitLab.head(s),refs:GitLab.labels(s,id).sort((a,b)=>+b.startsWith('HEAD →')-a.startsWith('HEAD →'))}))}
   }
   function terrain(w,h){
@@ -3136,10 +3361,10 @@ const Railway=(()=>{
     const caption=Math.min(140,step-5,2*Math.min(p.x,width-p.x)-6),compact=caption<70;
     const name=names.get(p.message)?.[+compact]||p.message;
     const label=[`C${p.id}`,p.message,...p.refs,...p.parents.map(id=>'父提交 C'+id),'查看檔案快照'].join('，');
-    return `<button type="button" class="rail-stop ${p.active?'here':''} ${p.lane&&!p.active?'above':''}"
+    return `<button type="button" class="rail-stop ${p.active?'here':''} ${p.lane&&!p.active&&!p.onRoute?'above':''}"
       data-node="${p.id}" style="left:${p.x}px;top:${p.y}px;--sign-width:${caption}px"
       aria-label="${esc(label)}" title="${esc(label)}" ${p.active?'aria-current="true"':''}>
-      ${p.active?train:''}<b>C${p.id}</b><span>${esc(name)}</span></button>`
+      <b>C${p.id}</b><span>${esc(name)}</span></button>`
   }
   // Put labels nearest their stop, shifting them away from the edge or the next
   // label. Long or crowded names are always available in the key and snapshot.
@@ -3148,7 +3373,8 @@ const Railway=(()=>{
     const occupied=[];
     for(const p of stops.filter(p=>p.refs.length).sort((a,b)=>+b.active-+a.active)){
       let label=p.refs.join(' · ');
-      const y=p.y+(p.lane?p.active?68:45:p.active?-65:-46);
+      const clear=p.active||p.onRoute;
+      const y=p.y+(p.lane?clear?68:45:clear?-65:-46);
       const limit=Math.min(width-12,224);
       if(label.length*7.65+20>limit){label=p.refs[0];extra=true}
       const size=Math.min(limit,Math.ceil(label.length*7.65+20));
@@ -3164,8 +3390,8 @@ const Railway=(()=>{
     }
     return {lines,tags,extra}
   }
-  function paint(host,s){
-    const {count,stops}=layout(s);
+  function paint(host,s,diagram){
+    const {count,stops}=diagram;
     const view=host.clientWidth,n=stops.length;
     if(!view||!n)return;
     const small=view<485,minStep=small?50:92;
@@ -3184,38 +3410,59 @@ const Railway=(()=>{
     const active=nodes.get(GitLab.head(s));
     const focused=host.querySelector(':focus')?.dataset.node;
     host.innerHTML=`<div class="rail-world" style="width:${w}px;height:${h}px">
-      <svg width="${w}" height="${h}" aria-hidden="true">${terrain(w,h)}${edges.join('')}${lines}</svg>
-      ${tags}${stops.map(p=>station(p,step,w)).join('')}</div>`;
+      <svg width="${w}" height="${h}" aria-hidden="true">${terrain(w,h)}<g class="rail-lines">${edges.join('')}${lines}</g></svg>
+      ${tags}${stops.map(p=>station(p,step,w)).join('')}${train(active)}</div>`;
     const target=nodes.get(+focused)||active;
     host.scrollLeft=Math.max(0,target.x-view/2);
     host.scrollTop=Math.max(0,target.y-host.clientHeight/2);
     if(focused)host.querySelector(`[data-node="${focused}"]`)?.focus({preventScroll:true});
-    if(extra)$('#rail-help').open=true
+    if(extra)$('#rail-help').open=true;
+    diagram.step=step;
+    return {host,nodes,active,step}
   }
-  let observer;
-  function stop(){observer?.disconnect()}
-  function mount(s){
+  let observer,player,diagram;
+  function stop(){
+    observer?.disconnect();player?.stop();
+    observer=player=diagram=null
+  }
+  const refs=s=>JSON.stringify([s.branch,s.branches,s.tracking,s.tags]);
+  function mount(s,before,op){
+    // A query or a file edit must not destroy an in-flight train or its replay.
+    if(before&&refs(before)===refs(s))return;
+    const previous=before&&diagram;
     stop();
+    const trip=RailMotion.describe(before,s,op),help=$('#rail-help')?.open;
+    $('#railway').innerHTML=`<div class="history-title"><h3>版本鐵道</h3>
+      <small>${GitLab.head(s)?'舊 → 新　點車站看快照':'本機歷史'}</small></div>${view(s,trip)}`;
     const host=$('.rail-scroll');
     if(!host)return;
+    diagram=layout(s,previous,trip);
+    if(help)$('#rail-help').open=true;
     let width=0;
     function resize(){
-      if(host.clientWidth===width)return;
-      width=host.clientWidth;paint(host,s)
+      if(!host.clientWidth||host.clientWidth===width)return;
+      const autoplay=!player||player.waiting;
+      player?.stop();
+      width=host.clientWidth;
+      const board=paint(host,s,diagram);
+      if(trip)player=RailMotion.attach(board,trip,autoplay,previous)
     }
     resize();observer=new ResizeObserver(resize);observer.observe(host)
   }
-  function view(s){
+  function view(s,trip){
     if(!GitLab.head(s))return '<p class="blank">還沒有提交。完成第一次 commit，就會出現第一座車站。</p>';
     return `<div class="rail-scroll" role="region" tabindex="0" aria-label="版本鐵道，由左至右從舊到新。選一站看快照。"></div>
+      ${trip?`<div class="rail-trip"><span role="status"><b>${trip.action}</b> ${esc(trip.label)}</span>
+        <button class="link" id="rail-play" type="button">${ic('play',16)} 重播</button></div>`:''}
       <details class="explain" id="rail-help"><summary>怎麼看車站和分支？</summary>
       <p>一站是一筆提交，鐵軌連接它和父提交。小火車停在目前的版本 HEAD。分支名稱可以移動，兩個名稱也能指向同一站。點站只會查看快照。</p>
+      <p>切換分岔的分支時，火車會經過共同祖先。若兩個分支在同一站，火車會原地冒煙。合併提交會亮起兩條進站線，快轉只沿既有路線前進。重播不會再次執行指令。</p>
       <div class="rail-key">${GitLab.visible(s).map(id=>{
         const refs=GitLab.labels(s,id);
         return refs.length?`<div><b>C${id}</b>　${esc(refs.join(' · '))}</div>`:''
       }).join('')}</div></details>`
   }
-  return {view,mount,stop}
+  return {mount,stop}
 })();
 
 function inspect(s,id,trail=[]){
@@ -3269,7 +3516,6 @@ function fileView(s,free){
 function repositoryView(s,free){
   const id=GitLab.head(s),pending=s.pending;
   const status=pending?pending.unresolved.length?'衝突待解':'等待合併提交':s.branch?'目前分支':'尚未初始化';
-  const chips=refs=>Object.entries(refs).map(([name,n])=>`<code>${esc(name)} → C${n}</code>`).join(' ');
   return `<div class="state-title"><h2>${ic('fork',20)} 練習庫</h2>
     <span>${status} ${s.branch?`<b>${esc(s.branch)}</b>`:''} ${id?'· C'+id:''}</span></div>
     ${pending?`<p class="warning">${pending.unresolved.length?'先整理 '+esc(pending.unresolved.join('、'))+' 的衝突，再用 git add 標記已解決。':'衝突已處理。確認暫存內容後，還需要提交。'}</p>`:''}
@@ -3279,11 +3525,13 @@ function repositoryView(s,free){
       <p>工作目錄是編輯器裡的檔案，暫存區是準備提交的版本，HEAD 是目前的提交。橫線表示這裡沒有該檔案。表內狀態碼用「·」顯示空白欄。</p>
       <p><code>git add</code> 把工作目錄的內容放進暫存區，<code>git commit</code> 把暫存區記成一筆新提交。</p>
     </details>
-    ${s.stash.length?`<div class="stash-note">暫存工作 ${s.stash.length} 筆　${esc(s.stash[0].message)}</div>`:''}
-    <div class="history-title"><h3>版本鐵道</h3><small>${id?'舊 → 新　點車站看快照':'本機歷史'}</small></div>
-    ${Railway.view(s)}
-    ${s.remote?`<div class="remote-state"><b>模擬遠端 · origin</b>${chips(s.remote.refs)}${chips(s.remote.tags)}
-      <small>${s.upstream[s.branch]?'目前上游為 '+esc(s.upstream[s.branch])+'。':''}上圖的 origin/… 是本機上次得知的位置。</small></div>`:''}`
+    ${s.stash.length?`<div class="stash-note">暫存工作 ${s.stash.length} 筆　${esc(s.stash[0].message)}</div>`:''}`
+}
+function remoteView(s){
+  if(!s.remote)return '';
+  const chips=refs=>Object.entries(refs).map(([name,n])=>`<code>${esc(name)} → C${n}</code>`).join(' ');
+  return `<div class="remote-state"><b>模擬遠端 · origin</b>${chips(s.remote.refs)}${chips(s.remote.tags)}
+    <small>${s.upstream[s.branch]?'目前上游為 '+esc(s.upstream[s.branch])+'。':''}上圖的 origin/… 是本機上次得知的位置。</small></div>`
 }
 
 const samples=[
@@ -3341,7 +3589,9 @@ function classroom(u,sample){
         <div id="self-test"></div>
       </div>
       <div class="right-desk">
-        <section id="repo" class="paper repo" tabindex="-1" aria-label="檔案與提交狀態"></section>
+        <section id="repo" class="paper repo" tabindex="-1" aria-label="檔案與提交狀態">
+          <div id="repo-files"></div><div id="railway"></div><div id="repo-remote"></div>
+        </section>
         ${free?`<div class="lab-tips"><p>只在本分頁暫存自由練習，重新整理後回到初始狀態。使用單行小檔案，無須安裝、不會連線。</p>
           <a class="link" href="#guide">支援哪些指令？ ${ic('right',16)}</a></div>`:
           `<aside class="heads-up"><b>${ic('info',16)} 留意</b> ${esc(u.trap)}</aside>`}
@@ -3408,13 +3658,13 @@ function classroom(u,sample){
       ${r.output?`<pre${graph?' class="text-graph" tabindex="0" aria-label="提交圖，從新到舊"':''}>${esc(r.output)}</pre>`:'<small>（沒有輸出）</small>'}
       ${r.note?`<p>${esc(r.note)}</p>`:''}</div>`
   }
-  function refresh(){
-    const details=$('#repo details')?.open,railHelp=$('#rail-help')?.open;
+  function refresh(before,op){
+    const details=$('#repo-files details')?.open;
     taskView();renderQuiz();
-    $('#repo').innerHTML=repositoryView(session.repo,free);
-    if(details)$('#repo details').open=true;
-    if(railHelp&&$('#rail-help'))$('#rail-help').open=true;
-    Railway.mount(session.repo);
+    $('#repo-files').innerHTML=repositoryView(session.repo,free);
+    $('#repo-remote').innerHTML=remoteView(session.repo);
+    if(details)$('#repo-files details').open=true;
+    Railway.mount(session.repo,before,op);
     $('#terminal').innerHTML=recordHtml(session.records.at(-1));
     $('#undo').disabled=!session.undo.length;
     $('#past').hidden=session.records.length<2;
@@ -3422,7 +3672,7 @@ function classroom(u,sample){
     $('#past div').innerHTML=session.records.slice(0,-1).slice(-25).reverse().map(recordHtml).join('')
   }
   function run(raw){
-    const r=GitLab.run(session.repo,raw);
+    const before=session.repo,r=GitLab.run(before,raw);
     const step=current();
     const pass=step&&GitLab.matches(r,step.action);
     if(r.status!=='error'&&!free&&!pass&&!GitLab.readOnly(r.op)){
@@ -3456,7 +3706,7 @@ function classroom(u,sample){
       session.records.shift();
       session.undo.forEach(v=>v.size=Math.max(0,v.size-1))
     }
-    refresh();
+    refresh(before,r.op?.[0]);
     if(r.status==='error'){refocus(input);input.select()}
     else if(pass&&!current()){
       const question=$('.question');question.scrollIntoView({block:'nearest'});

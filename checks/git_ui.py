@@ -58,6 +58,8 @@ def verify_state(p, key, step):
       return null
     }""", [key,step])
     assert diff is None,(key,step,diff)
+    # The walkthrough uses the system's reduced-motion preference.
+    assert not p.locator('.rail-scroll.running').count()
 
 
 def walk(browser, base):
@@ -109,6 +111,10 @@ def walk(browser, base):
                 L('#edit-form [type=submit]').click()
             steps+=1
             verify_state(p,key,i+1)
+            if key=='G03' and i==0:
+                assert L('.rail-trip b').inner_text()=='首次提交'
+            if key=='G23' and i==3:
+                assert L('.rail-trip b').inner_text()=='合併提交'
             if key=='G18':
                 assert L('.rail-stop.here').get_attribute('data-node')==('3' if i==2 else '2')
                 assert L('[data-node]').count()==3
@@ -284,6 +290,132 @@ def lab(browser,base):
     print('PASS all nine practice scenarios, own commits, touch snapshots, undo and unavailable browser storage.')
 
 
+def motion(browser,base):
+    # Freeze the browser clock so assertions examine travel, not machine speed.
+    def scene(path,width=1366):
+        p,errors=open_page(browser,base,width,width<600)
+        p.emulate_media(reduced_motion='no-preference')
+        go(p,base,path)
+        p.clock.install(time='2026-01-01T12:00:00Z')
+        p.clock.pause_at('2026-01-01T12:00:02Z')
+        return p,errors
+
+    def position(selector='.locomotive'):
+        return p.locator(selector).evaluate("""el=>{
+          const w=$('.rail-world').getBoundingClientRect(),b=el.getBoundingClientRect();
+          return [Math.round(b.left+b.width/2-w.left),Math.round(b.top+b.height/2-w.top)]
+        }""")
+
+    def docked(n):
+        x,y=position(f'[data-node="{n}"]')
+        assert position()==[x,y-34]
+        assert L('.rail-stop.here').get_attribute('data-node')==str(n)
+        assert not L('.rail-scroll.running,.rail-trace,.rail-spark').count()
+
+    def rails():
+        return L('.rail-trace').evaluate_all('paths=>paths.map(path=>path.parentNode.dataset.edge).sort()')
+
+    p,errors=scene('lab/diverged')
+    L=p.locator
+    docked(4)
+    submit(p,'git merge --ff-only tour')
+    assert not L('.rail-trip').count()
+    submit(p,'git switch tour')
+    assert rails()==['2-3','2-4']
+    p.clock.run_for(540)
+    assert position('[data-node="2"]')[0]<position()[0]<position('[data-node="4"]')[0]
+    submit(p,'git status')
+    assert L('.rail-scroll.running').count()==1
+    p.clock.run_for(920)
+    assert 90<position()[1]<190
+    p.clock.run_for(1100)
+    docked(3)
+    submit(p,'git checkout main')
+    p.clock.run_for(200)
+    L('#rail-play').click()  # skip
+    docked(4)
+    submit(p,'git merge tour')
+    assert rails()==['3-5','4-5']
+    p.clock.run_for(720)
+    assert position('[data-node="4"]')[0]<position()[0]<position('[data-node="5"]')[0]
+    assert 90<position('.rail-spark')[1]<205
+    L('[data-node="5"]').click()
+    assert L('#snapshot [data-parent]').count()==2
+    L('#snapshot [data-dismiss]').click()
+    p.clock.run_for(1700)
+    docked(5)
+    history=p.evaluate("JSON.stringify(sessions.get('lab/diverged'))")
+    L('#rail-play').click()  # replay
+    assert rails()==['3-5','4-5']
+    p.clock.run_for(2800)
+    docked(5)
+    assert p.evaluate("JSON.stringify(sessions.get('lab/diverged'))")==history
+    submit(p,'git switch tour')
+    assert rails()==['3-5']
+    submit(p,'git switch main')
+    assert rails()==['3-5'] and L('.locomotive').count()==1
+    L('#undo').click()
+    p.clock.run_for(2800)
+    docked(3)
+    assert not L('.rail-trip').count() and not errors,errors
+    p.context.close()
+
+    p,errors=scene('lab/first',375)
+    L=p.locator
+    submit(p,'git switch -c tour')
+    assert L('.rail-trip b').inner_text()=='同站換線' and not rails()
+    L('.rail-scroll').scroll_into_view_if_needed()
+    L('.rail-scroll.running').wait_for()
+    p.clock.run_for(360)
+    assert position()[0]==position('[data-node="1"]')[0] and not rails()
+    p.clock.run_for(900)
+    docked(1)
+    L('[data-new]').tap()
+    L('#file-path').fill('map.txt')
+    L('#file-text').fill('北門到鐘樓')
+    L('#edit-form [type=submit]').tap()
+    submit(p,'git add map.txt')
+    p.evaluate('window.scrollTo(0,0)')
+    submit(p,'git commit -m "新增鐘樓路線"')
+    assert not L('.running').count()  # out of view on a phone
+    L('.rail-scroll').scroll_into_view_if_needed()
+    L('.rail-scroll.running').wait_for()
+    assert rails()==['1-2']
+    p.clock.run_for(770)
+    assert 90<position()[1]<185
+    p.set_viewport_size(dict(width=520,height=800))
+    L('.rail-scroll:not(.running) .rail-world').wait_for()
+    p.clock.run_for(2800)
+    docked(2)
+    fit(p)
+    assert not errors,errors
+    p.context.close()
+
+    p,errors=scene('lab/first')
+    L=p.locator
+    submit(p,'git branch original')
+    submit(p,'git commit --amend -m "改寫第一版"')
+    submit(p,'git switch original')
+    assert '無共同祖先' in L('.rail-trip').inner_text() and not rails()
+    p.clock.run_for(1200)
+    docked(1)
+    assert not errors,errors
+    p.context.close()
+
+    p,errors=scene('learn/G19')
+    L=p.locator
+    tip=position('[data-node="3"]')
+    L('#try-command').click()
+    L('#try-command').click()
+    assert L('.rail-trip b').inner_text()=='快轉合併'
+    assert rails()==['2-3'] and position('[data-node="3"]')==tip
+    p.clock.run_for(2800)
+    docked(3)
+    assert not errors,errors
+    p.context.close()
+    print('PASS train motion, branch paths, merge, fast-forward, snapshots, replay, skip, undo and mobile visibility.')
+
+
 def layout(browser,base):
     p,errors=open_page(browser,base,390,True)
     L=p.locator
@@ -334,17 +466,19 @@ def layout(browser,base):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium')
-    parser.add_argument('--only',choices=['walk','layout','lab'],nargs='+')
+    parser.add_argument('--only',choices=['walk','layout','lab','motion'],nargs='+')
     options=parser.parse_args()
     with pages(False) as base,sync_playwright() as pw:
         browser=getattr(pw,options.browser).launch()
         print(options.browser,browser.version)
-        groups=options.only or ['walk','lab','layout']
+        groups=options.only or ['walk','lab','motion','layout']
         if 'walk' in groups:
             backup=walk(browser,base)
             backups(browser,base,backup)
         if 'lab' in groups:
             lab(browser,ROOT.as_uri()+'/')
+        if 'motion' in groups:
+            motion(browser,base)
         if 'layout' in groups:
             layout(browser,base)
         browser.close()

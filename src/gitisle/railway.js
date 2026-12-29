@@ -1,18 +1,29 @@
 // Only draw local references. In particular a peer's work stays invisible until fetch.
 const Railway=(()=>{
   const colors=['#0a745e','#c04916','#6750af','#1664ac'];
-  const train=`<svg class="locomotive" viewBox="0 0 38 24" aria-hidden="true" shape-rendering="crispEdges">
-    <path d="M3 20V3h14v8h9V5h7v6h3v9Z" fill="#dd492d" stroke="#20374d" stroke-width="2"/>
-    <path d="M6 6h8v6H6Z" fill="#fff3a8"/><path d="M1 2h18v3H1ZM25 3h9v4h-9Z" fill="#20384c"/>
-    <path d="M18 14h12v2H18Z" fill="#ffbf47"/>
-    <circle cx="10" cy="20" r="4" fill="#223649"/><circle cx="28" cy="20" r="4" fill="#223649"/>
-  </svg>`;
+  function train(p){
+    return `<span class="locomotive" style="left:${p.x}px;top:${p.y-34}px" aria-hidden="true">
+      <svg viewBox="0 0 38 24" shape-rendering="crispEdges">
+        <path d="M3 20V3h14v8h9V5h7v6h3v9Z" fill="#dd492d" stroke="#20374d" stroke-width="2"/>
+        <path d="M6 6h8v6H6Z" fill="#fff3a8"/><path d="M1 2h18v3H1ZM25 3h9v4h-9Z" fill="#20384c"/>
+        <path d="M18 14h12v2H18ZM34 12h3v4h-3Z" fill="#ffcf54"/>
+        <circle cx="10" cy="20" r="4" fill="#223649"/><circle cx="28" cy="20" r="4" fill="#223649"/>
+        <path class="piston" d="M9 19h20v2H9Z" fill="#ffda86"/>
+      </svg>
+    </span>`
+  }
 
   // A first-parent chain is one continuous track. Name the primary track before
   // walking any other tips, so git switch alone never rearranges the stations.
-  function layout(s){
+  function layout(s,previous,trip){
     const ids=GitLab.visible(s).reverse(),lanes=new Map();
     let count=0;
+    // A fast-forward only moves a reference. Keep the rails under the train
+    // when the same commits are still visible, even if both tips now coincide.
+    if(previous?.stops.length===ids.length&&previous.stops.every((p,i)=>p.id===ids[i])){
+      count=previous.count;
+      for(const p of previous.stops)lanes.set(p.id,p.lane)
+    }
     for(let tip of [...Object.values(s.branches),...ids.slice().reverse()]){
       if(!tip||lanes.has(tip))continue;
       while(tip&&!lanes.has(tip)){
@@ -21,7 +32,7 @@ const Railway=(()=>{
       }
       count++
     }
-    return {count,stops:ids.map(id=>({...GitLab.node(s,id),lane:lanes.get(id),
+    return {count,stops:ids.map(id=>({...GitLab.node(s,id),lane:lanes.get(id),onRoute:trip?.ids.includes(id),
       active:id===GitLab.head(s),refs:GitLab.labels(s,id).sort((a,b)=>+b.startsWith('HEAD →')-a.startsWith('HEAD →'))}))}
   }
   function terrain(w,h){
@@ -81,10 +92,10 @@ const Railway=(()=>{
     const caption=Math.min(140,step-5,2*Math.min(p.x,width-p.x)-6),compact=caption<70;
     const name=names.get(p.message)?.[+compact]||p.message;
     const label=[`C${p.id}`,p.message,...p.refs,...p.parents.map(id=>'父提交 C'+id),'查看檔案快照'].join('，');
-    return `<button type="button" class="rail-stop ${p.active?'here':''} ${p.lane&&!p.active?'above':''}"
+    return `<button type="button" class="rail-stop ${p.active?'here':''} ${p.lane&&!p.active&&!p.onRoute?'above':''}"
       data-node="${p.id}" style="left:${p.x}px;top:${p.y}px;--sign-width:${caption}px"
       aria-label="${esc(label)}" title="${esc(label)}" ${p.active?'aria-current="true"':''}>
-      ${p.active?train:''}<b>C${p.id}</b><span>${esc(name)}</span></button>`
+      <b>C${p.id}</b><span>${esc(name)}</span></button>`
   }
   // Put labels nearest their stop, shifting them away from the edge or the next
   // label. Long or crowded names are always available in the key and snapshot.
@@ -93,7 +104,8 @@ const Railway=(()=>{
     const occupied=[];
     for(const p of stops.filter(p=>p.refs.length).sort((a,b)=>+b.active-+a.active)){
       let label=p.refs.join(' · ');
-      const y=p.y+(p.lane?p.active?68:45:p.active?-65:-46);
+      const clear=p.active||p.onRoute;
+      const y=p.y+(p.lane?clear?68:45:clear?-65:-46);
       const limit=Math.min(width-12,224);
       if(label.length*7.65+20>limit){label=p.refs[0];extra=true}
       const size=Math.min(limit,Math.ceil(label.length*7.65+20));
@@ -109,8 +121,8 @@ const Railway=(()=>{
     }
     return {lines,tags,extra}
   }
-  function paint(host,s){
-    const {count,stops}=layout(s);
+  function paint(host,s,diagram){
+    const {count,stops}=diagram;
     const view=host.clientWidth,n=stops.length;
     if(!view||!n)return;
     const small=view<485,minStep=small?50:92;
@@ -129,36 +141,57 @@ const Railway=(()=>{
     const active=nodes.get(GitLab.head(s));
     const focused=host.querySelector(':focus')?.dataset.node;
     host.innerHTML=`<div class="rail-world" style="width:${w}px;height:${h}px">
-      <svg width="${w}" height="${h}" aria-hidden="true">${terrain(w,h)}${edges.join('')}${lines}</svg>
-      ${tags}${stops.map(p=>station(p,step,w)).join('')}</div>`;
+      <svg width="${w}" height="${h}" aria-hidden="true">${terrain(w,h)}<g class="rail-lines">${edges.join('')}${lines}</g></svg>
+      ${tags}${stops.map(p=>station(p,step,w)).join('')}${train(active)}</div>`;
     const target=nodes.get(+focused)||active;
     host.scrollLeft=Math.max(0,target.x-view/2);
     host.scrollTop=Math.max(0,target.y-host.clientHeight/2);
     if(focused)host.querySelector(`[data-node="${focused}"]`)?.focus({preventScroll:true});
-    if(extra)$('#rail-help').open=true
+    if(extra)$('#rail-help').open=true;
+    diagram.step=step;
+    return {host,nodes,active,step}
   }
-  let observer;
-  function stop(){observer?.disconnect()}
-  function mount(s){
+  let observer,player,diagram;
+  function stop(){
+    observer?.disconnect();player?.stop();
+    observer=player=diagram=null
+  }
+  const refs=s=>JSON.stringify([s.branch,s.branches,s.tracking,s.tags]);
+  function mount(s,before,op){
+    // A query or a file edit must not destroy an in-flight train or its replay.
+    if(before&&refs(before)===refs(s))return;
+    const previous=before&&diagram;
     stop();
+    const trip=RailMotion.describe(before,s,op),help=$('#rail-help')?.open;
+    $('#railway').innerHTML=`<div class="history-title"><h3>版本鐵道</h3>
+      <small>${GitLab.head(s)?'舊 → 新　點車站看快照':'本機歷史'}</small></div>${view(s,trip)}`;
     const host=$('.rail-scroll');
     if(!host)return;
+    diagram=layout(s,previous,trip);
+    if(help)$('#rail-help').open=true;
     let width=0;
     function resize(){
-      if(host.clientWidth===width)return;
-      width=host.clientWidth;paint(host,s)
+      if(!host.clientWidth||host.clientWidth===width)return;
+      const autoplay=!player||player.waiting;
+      player?.stop();
+      width=host.clientWidth;
+      const board=paint(host,s,diagram);
+      if(trip)player=RailMotion.attach(board,trip,autoplay,previous)
     }
     resize();observer=new ResizeObserver(resize);observer.observe(host)
   }
-  function view(s){
+  function view(s,trip){
     if(!GitLab.head(s))return '<p class="blank">還沒有提交。完成第一次 commit，就會出現第一座車站。</p>';
     return `<div class="rail-scroll" role="region" tabindex="0" aria-label="版本鐵道，由左至右從舊到新。選一站看快照。"></div>
+      ${trip?`<div class="rail-trip"><span role="status"><b>${trip.action}</b> ${esc(trip.label)}</span>
+        <button class="link" id="rail-play" type="button">${ic('play',16)} 重播</button></div>`:''}
       <details class="explain" id="rail-help"><summary>怎麼看車站和分支？</summary>
       <p>一站是一筆提交，鐵軌連接它和父提交。小火車停在目前的版本 HEAD。分支名稱可以移動，兩個名稱也能指向同一站。點站只會查看快照。</p>
+      <p>切換分岔的分支時，火車會經過共同祖先。若兩個分支在同一站，火車會原地冒煙。合併提交會亮起兩條進站線，快轉只沿既有路線前進。重播不會再次執行指令。</p>
       <div class="rail-key">${GitLab.visible(s).map(id=>{
         const refs=GitLab.labels(s,id);
         return refs.length?`<div><b>C${id}</b>　${esc(refs.join(' · '))}</div>`:''
       }).join('')}</div></details>`
   }
-  return {view,mount,stop}
+  return {mount,stop}
 })();

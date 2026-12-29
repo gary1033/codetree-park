@@ -206,7 +206,32 @@
 .rail-stop.above span{top:calc(50% - 39px)}
 .rail-stop:is(:hover,:focus-visible) b{background:#fff;border-color:#093c78;box-shadow:0 3px #17334a,0 0 0 4px #ffffffb3}
 .rail-stop:is(:hover,:focus-visible) span{background:white}
-.locomotive{left:50%;top:calc(50% - 34px);width:36px;height:23px}
+.locomotive{z-index:2;width:38px;height:24px;pointer-events:none;line-height:0}
+.locomotive.reverse{transform:scaleX(-1)}
+.locomotive svg{width:100%;height:100%}
+.rail-trace{stroke:#ffcb22;stroke-width:6;stroke-linecap:round}
+.rail-spark{fill:#fffad0;stroke:#b04b0c;stroke-width:2}
+.running .locomotive{will-change:transform}
+.running .piston{animation:rail-wheels .28s steps(4) infinite}
+.running .locomotive::before,.running .locomotive::after{content:"";position:absolute;left:27px;top:-2px;
+  width:5px;height:5px;background:#fff;box-shadow:3px -2px #fff,-2px -2px #fff,0 1px #bacdce;
+  animation:rail-steam .72s steps(9) infinite both}
+.running .locomotive::after{animation-delay:.35s}
+@keyframes rail-steam{
+  0%{opacity:0;transform:translate(0,0) scale(.5)}
+  15%{opacity:1}
+  100%{opacity:0;transform:translate(-25px,-16px) scale(1.65)}
+}
+@keyframes rail-wheels{
+  0%,100%{transform:translate(1px,0)}
+  25%{transform:translate(0,1px)}
+  50%{transform:translate(-1px,0)}
+  75%{transform:translate(0,-1px)}
+}
+.rail-trip{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font:700 14px/1.5 var(--mono)}
+.rail-trip span{display:flex;gap:3px 9px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;min-width:0}
+.rail-trip b{font:700 13px/1.7 var(--park-font);color:var(--ok)}
+.rail-trip button{font:700 14px var(--park-font);min-height:36px;flex-shrink:0;padding:0 5px}
 .rail-ref{font:700 13px/24px var(--mono);padding-inline:5px;text-align:center;color:#085742;
   background:#effff4;box-shadow:0 1px 0 #21354a73}
 .rail-ref.current{color:white;background:#203448}

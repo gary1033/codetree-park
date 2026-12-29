@@ -49,7 +49,6 @@ function fileView(s,free){
 function repositoryView(s,free){
   const id=GitLab.head(s),pending=s.pending;
   const status=pending?pending.unresolved.length?'衝突待解':'等待合併提交':s.branch?'目前分支':'尚未初始化';
-  const chips=refs=>Object.entries(refs).map(([name,n])=>`<code>${esc(name)} → C${n}</code>`).join(' ');
   return `<div class="state-title"><h2>${ic('fork',20)} 練習庫</h2>
     <span>${status} ${s.branch?`<b>${esc(s.branch)}</b>`:''} ${id?'· C'+id:''}</span></div>
     ${pending?`<p class="warning">${pending.unresolved.length?'先整理 '+esc(pending.unresolved.join('、'))+' 的衝突，再用 git add 標記已解決。':'衝突已處理。確認暫存內容後，還需要提交。'}</p>`:''}
@@ -59,11 +58,13 @@ function repositoryView(s,free){
       <p>工作目錄是編輯器裡的檔案，暫存區是準備提交的版本，HEAD 是目前的提交。橫線表示這裡沒有該檔案。表內狀態碼用「·」顯示空白欄。</p>
       <p><code>git add</code> 把工作目錄的內容放進暫存區，<code>git commit</code> 把暫存區記成一筆新提交。</p>
     </details>
-    ${s.stash.length?`<div class="stash-note">暫存工作 ${s.stash.length} 筆　${esc(s.stash[0].message)}</div>`:''}
-    <div class="history-title"><h3>版本鐵道</h3><small>${id?'舊 → 新　點車站看快照':'本機歷史'}</small></div>
-    ${Railway.view(s)}
-    ${s.remote?`<div class="remote-state"><b>模擬遠端 · origin</b>${chips(s.remote.refs)}${chips(s.remote.tags)}
-      <small>${s.upstream[s.branch]?'目前上游為 '+esc(s.upstream[s.branch])+'。':''}上圖的 origin/… 是本機上次得知的位置。</small></div>`:''}`
+    ${s.stash.length?`<div class="stash-note">暫存工作 ${s.stash.length} 筆　${esc(s.stash[0].message)}</div>`:''}`
+}
+function remoteView(s){
+  if(!s.remote)return '';
+  const chips=refs=>Object.entries(refs).map(([name,n])=>`<code>${esc(name)} → C${n}</code>`).join(' ');
+  return `<div class="remote-state"><b>模擬遠端 · origin</b>${chips(s.remote.refs)}${chips(s.remote.tags)}
+    <small>${s.upstream[s.branch]?'目前上游為 '+esc(s.upstream[s.branch])+'。':''}上圖的 origin/… 是本機上次得知的位置。</small></div>`
 }
 
 const samples=[
@@ -121,7 +122,9 @@ function classroom(u,sample){
         <div id="self-test"></div>
       </div>
       <div class="right-desk">
-        <section id="repo" class="paper repo" tabindex="-1" aria-label="檔案與提交狀態"></section>
+        <section id="repo" class="paper repo" tabindex="-1" aria-label="檔案與提交狀態">
+          <div id="repo-files"></div><div id="railway"></div><div id="repo-remote"></div>
+        </section>
         ${free?`<div class="lab-tips"><p>只在本分頁暫存自由練習，重新整理後回到初始狀態。使用單行小檔案，無須安裝、不會連線。</p>
           <a class="link" href="#guide">支援哪些指令？ ${ic('right',16)}</a></div>`:
           `<aside class="heads-up"><b>${ic('info',16)} 留意</b> ${esc(u.trap)}</aside>`}
@@ -188,13 +191,13 @@ function classroom(u,sample){
       ${r.output?`<pre${graph?' class="text-graph" tabindex="0" aria-label="提交圖，從新到舊"':''}>${esc(r.output)}</pre>`:'<small>（沒有輸出）</small>'}
       ${r.note?`<p>${esc(r.note)}</p>`:''}</div>`
   }
-  function refresh(){
-    const details=$('#repo details')?.open,railHelp=$('#rail-help')?.open;
+  function refresh(before,op){
+    const details=$('#repo-files details')?.open;
     taskView();renderQuiz();
-    $('#repo').innerHTML=repositoryView(session.repo,free);
-    if(details)$('#repo details').open=true;
-    if(railHelp&&$('#rail-help'))$('#rail-help').open=true;
-    Railway.mount(session.repo);
+    $('#repo-files').innerHTML=repositoryView(session.repo,free);
+    $('#repo-remote').innerHTML=remoteView(session.repo);
+    if(details)$('#repo-files details').open=true;
+    Railway.mount(session.repo,before,op);
     $('#terminal').innerHTML=recordHtml(session.records.at(-1));
     $('#undo').disabled=!session.undo.length;
     $('#past').hidden=session.records.length<2;
@@ -202,7 +205,7 @@ function classroom(u,sample){
     $('#past div').innerHTML=session.records.slice(0,-1).slice(-25).reverse().map(recordHtml).join('')
   }
   function run(raw){
-    const r=GitLab.run(session.repo,raw);
+    const before=session.repo,r=GitLab.run(before,raw);
     const step=current();
     const pass=step&&GitLab.matches(r,step.action);
     if(r.status!=='error'&&!free&&!pass&&!GitLab.readOnly(r.op)){
@@ -236,7 +239,7 @@ function classroom(u,sample){
       session.records.shift();
       session.undo.forEach(v=>v.size=Math.max(0,v.size-1))
     }
-    refresh();
+    refresh(before,r.op?.[0]);
     if(r.status==='error'){refocus(input);input.select()}
     else if(pass&&!current()){
       const question=$('.question');question.scrollIntoView({block:'nearest'});
