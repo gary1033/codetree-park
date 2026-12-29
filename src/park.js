@@ -78,18 +78,23 @@ const Park=(()=>{
     const buttons=el.querySelectorAll('.course');
     let scene;
     function resize(width,height){
-      const tall=width/height<1.06 || (width<730 && (width<540 || height>510));
+      const stacked=width<510;
+      const tall=stacked || height>510&&(width<900 || width/height<1.18);
       el.classList.toggle('portrait',tall);
-      const pixel=tall?Math.min(width/360,height/925):Math.min(width/1000,height/510);
+      el.classList.toggle('stacked',stacked);
+      const pixel=tall?Math.min(width/420,height/930):Math.min(width/1160,height/510);
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
       ctx.imageSmoothingEnabled=false;
-      scene=ParkArt.landing(w,h,tall);
+      scene=ParkArt.landing(w,h,tall,stacked);
       buttons.forEach((e,i)=>{
         const {x,y}=scene.bases[i];
         const unit=scene.scale*pixel;
-        const lbl=(y+85*scene.scale)*pixel;
-        e.style.left=(x*pixel)+'px';
+        const lbl=y*pixel+(stacked?12:85)*unit;
+        const left=stacked?width*(i%2?.27:.73):x*pixel;
+        e.style.left=left+'px';
         e.style.top=lbl+'px';
+        e.style.setProperty('--hitX',x*pixel-left+'px');
+        e.style.setProperty('--hitY',stacked?60*unit+'px':'0px');
         e.style.setProperty('--hitW',294*unit+'px');
         e.style.setProperty('--hitH',204*unit+'px');
       })

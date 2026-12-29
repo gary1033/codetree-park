@@ -604,6 +604,7 @@ const ParkArt=(()=>{
     }})
   }
   function ride(id,a,x,y,pal,blue){
+    if(id==='clock')clockTower(a,x,y);
     if(id==='beacon')beacon(a,x,y,blue);
     if(id==='launch')launchpad(a,x,y,pal);
     if(id==='oak')treeHouse(a,x,y,pal,true);
@@ -807,9 +808,58 @@ const ParkArt=(()=>{
     bar(u-8,v-5,u+1,v-5,white,2);bar(u-4,v-10,u-4,v,white,2);
     rect(u+6,v-8,12,2,yellow);rect(u+6,v-3,12,2,yellow)
   }
+  // The two tracks on the station sign share the same destination.
+  function clockTower(a,x,y){
+    const {rect,box,oval,bar,poly,ring,line}=a;
+    const tile='#d44532',brick='#af4a31',stone='#ffe4aa',shade='#e99650',slate='#195366';
+    oval(x,y,56,8,'#58403265');
+    for(const d of [-1,1]){
+      const u=x+35*d;
+      box(u-17,y-36,35,36,shade);
+      rect(u-16,y-32,31,25,stone);
+      for(let i=-1;i<=1;i++){
+        const v=u+i*10;
+        windowAt(a,v-3,y-26,7,13);
+        rect(v-3,y-9,7,3,brick)
+      }
+      poly([u-21,y-33,u-13,y-48,u+12,y-48,u+20,y-33],tile,ink);
+      rect(u-14,y-47,28,3,coral);rect(u-19,y-36,37,3,wine);
+      box(u-22,y-34,44,5,slate);
+      for(let j=-16;j<=16;j+=4)rect(u+j,y-40,2,3,'#f5803d')
+    }
+    box(x-22,y-88,45,89,brick);rect(x-19,y-85,35,84,stone);
+    rect(x+12,y-83,5,82,shade);
+    for(const u of [x-20,x+15]){
+      rect(u,y-91,5,90,'#c5693d');
+      for(let v=y-85;v<y-1;v+=8)rect(u,v,5,3,'#f1aa59')
+    }
+    box(x-24,y-46,49,6,gold);rect(x-22,y-45,44,1,white);
+    poly([x-26,y-87,x-14,y-100,x,y-127,x+14,y-100,x+26,y-87],tile,ink);
+    poly([x,y-123,x+13,y-99,x+23,y-89,x+6,y-91],wine);
+    line([x-23,y-89,x-12,y-100,x,y-123],yellow,2);
+    box(x-26,y-90,53,6,slate);rect(x-24,y-89,49,1,'#67c5b6');
+    flag(a,x,y-140,coral,14);
+    const cy=y-66;
+    oval(x,cy,21,21,ink);oval(x,cy,19,19,gold);oval(x,cy,17,17,ivory);
+    ring(x,cy,16,16,brick);
+    for(let j=0;j<12;j++)rect(x+13*cos(j*pi/6)-1,cy+13*sin(j*pi/6)-1,2,2,j%3?brick:ink);
+    a.motion(t=>{
+      bar(x,cy,x+8*sin(t*.07-1),cy-8*cos(t*.07-1),ink,3);
+      bar(x,cy,x+12*sin(t*.84+.7),cy-12*cos(t*.84+.7),ink,2);oval(x,cy,2,2,red)
+    });
+    oval(x,y-21,13,13,brick);rect(x-13,y-21,27,21,brick);
+    oval(x,y-21,10,10,slate);rect(x-10,y-21,21,20,slate);
+    for(let j=-1;j<=1;j++)rect(x+j*6-2,y-20,4,14,'#66bfd0');
+    box(x-17,y-3,35,5,'#dcc596');box(x-19,y+1,39,4,ivory)
+  }
   function island(blue,id=-1,discovery=false,landmark=null,math=false){
+    const station=landmark===clockTower;
     const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
-    const pal=math?{...palette[1],
+    const pal=station?{...palette[0],
+      leaf:['#643844','#a7482f','#cf5328','#fa8829','#ffb935','#ffe582'],
+      pine:['#343952','#15516a','#207673','#40a78c','#6ece8f','#cef48b'],
+      grass:['#836038','#b28139','#ddae46','#f5cb5b','#ffe184','#fff5bd']
+    }:math?{...palette[1],
       leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
       pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
       grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
@@ -828,7 +878,20 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(math){
+        if(station){
+          O(-96,-9,61);T(-127,1,40);H(-111,10,1);
+          O(92,-9,52);O(118,6,38);T(71,-9,53);H(108,14,.86);
+          clockTower(a,x-11,y+1);
+          // A miniature branching railway with painted stops and a passing train.
+          const track=[x-93,y+8,x-52,y+24,x+15,y+24,x+55,y+8,x+90,y+8];
+          const spur=[x-29,y+24,x-13,y+38,x+25,y+38,x+40,y+14];
+          for(const path of [track,spur]){
+            a.line(path,root,6);a.line(path,ivory,3);a.line(path,'#bd7241',1)
+          }
+          for(const [u,v] of [[-29,24],[25,38],[40,14]])a.ball(x+u,y+v,5,5,coral);
+          a.motion(t=>train(a,x-5+18*sin(t*.6),y+21,t));
+          brook(a,x,y,63,8,outline,pal);T(85,15,29);R(74,32,6)
+        }else if(math){
           observatory(a,x-3,y,pal);
           T(-130,7,36);O(-123,13,31,true);H(-60,17,.8,false);
           T(120,4,41);T(131,10,26);O(104,23,32,true);H(59,19,.76,true);
@@ -1104,38 +1167,42 @@ const ParkArt=(()=>{
     }
   }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
-  function landing(w,h,tall){
-    const isles=[island(false),island(true),island(false,-1,false,null,true)],sea=round(h*(tall?.27:.415));
-    const scale=tall?min(w/397,h/1090):min(w/1050,h/445);
-    const spots=tall?[[.396,.343],[.604,.591],[.396,.839]]:[[.17,.573],[.5,.625],[.83,.573]];
+  function landing(w,h,tall,stacked){
+    const isles=[island(false),island(true),island(false,-1,false,null,true),island(false,-1,false,clockTower)];
+    const sea=round(h*(stacked?.264:tall?.325:.415));
+    const scale=stacked?min(w/585,h/1240):tall?min(w/715,h/755):min(w/1380,h/440);
+    const spots=stacked?[[.283,.337],[.717,.52],[.283,.704],[.717,.887]]:
+      tall?[[.256,.443],[.744,.443],[.256,.799],[.744,.799]]:
+      [[.13,.564],[.376,.633],[.624,.633],[.87,.564]];
     const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B,C]=bases;
-      if(!tall){
-        outcrop(a,w*.336,sea+14,13,true);
-        outcrop(a,w*.662,sea+11,9,false);
+      const [A,B,C,D]=bases;
+      if(!stacked){
+        outcrop(a,w*.5,sea+14,13,true);
+        if(!tall)outcrop(a,w*.752,sea+11,9,false);
         outcrop(a,8,sea+16,24,false);
         outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round(C.x-110*scale),y=round(A.y+12*scale);
+        let x=round(A.x+110*scale),u=round((tall?B:D).x-110*scale),y=round(A.y+12*scale);
         bridge(a,x,y,u);
+        if(tall)bridge(a,x,round(C.y+12*scale),u,true);
         a.motion(t=>{
           const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
           const s=(u-x+95)*q-42;
           train(a,d?u-s:x+s,y-7,t,!!d)
         })
       }else{
-        outcrop(a,w*.952,h*.5,15,true);
-        outcrop(a,w*.056,h*.621,13,false);
+        outcrop(a,w*.952,h*.69,15,true);
+        outcrop(a,w*.056,h*.858,13,false);
         const x=A.x+70*scale,y=A.y+20*scale;
         bridge(a,x,round(y),w+16);
         a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
       }
       a.motion(t=>{
-        for(let j of [0,2,1]){
+        for(let j of [0,3,2,1]){
           const u=bases[j],item=isles[j];
           a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
         }
@@ -1143,15 +1210,15 @@ const ParkArt=(()=>{
       // Edge islets add foreground depth, leaving the controls in open water.
       outcrop(a,tall?-18:4,h*.938,tall?28:44,false);
       outcrop(a,tall?w+12:w-5,h*.963,tall?26:39,true);
-      outcrop(a,w*.922,h*(tall?.456:.796),tall?7:10,true,false);
-      outcrop(a,w*.101,h*(tall?.555:.847),8,false,false);
+      outcrop(a,w*.922,h*(tall?.605:.84),tall?7:10,true,false);
+      outcrop(a,w*.101,h*(tall?.612:.847),8,false,false);
       a.motion(t=>{
         balloon(a,round(w*(tall?.921:.099))+sin(t*.12)*7,h*(tall?.248:.198)+sin(t*.53)*4);
         if(!tall)balloon(a,w*.935+cos(t*.15)*5,h*.282+sin(t*.53+3)*5,true);
         const wave=sin(t*1.5)*1.4;
         const s=((t*.023+.46)%1)*(w+130)-65;
-        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,.143*w+sin(t*.13)*.042*w,h*.734+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.669+sin(t*.09)*w*.022,h*.824+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,(stacked?.11:.5)*w+sin(t*.13)*.042*w,h*.631+wave,cos(t*.13)<0,t);
+        if(!tall)boat(a,w*.752+sin(t*.09)*w*.022,h*.855+cos(t*.15)*6+wave,cos(t*.09)<0,t)
       })
     });
     return {art,bases,scale}

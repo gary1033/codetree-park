@@ -18,7 +18,7 @@ from site_config import SITE,COURSE
 prefix=urlsplit(SITE).path
 resources={p.relative_to(PUBLIC).as_posix():p.read_bytes() for p in PUBLIC.rglob('*') if p.is_file() and p.name!='.nojekyll'}
 assert (PUBLIC/'.nojekyll').is_file()
-expected={'index.html','python.html','cpp.html','math.html','steps.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip'}
+expected={'index.html','python.html','cpp.html','math.html','git.html','steps.html','404.html','cover.png','sitemap.xml','CodeTree-Park.zip','CodeTree-Obsidian.zip','practice/CodeTree-git.zip'}
 expected.update(('practice/CodeTree-math.zip','practice/CodeTree-python-projects.zip','practice/CodeTree-python-coursebook.zip','practice/CodeTree-cpp-coursebook.zip'))
 expected.update('practice/CodeTree-'+k+s+'.zip' for k in ('python','cpp') for s in ('','-electives'))
 manifest=json.loads((ROOT/'src/runtime/assets.json').read_text('utf-8'))
@@ -50,12 +50,14 @@ def audit(name,data):
         assert not re.search(r'([a-zA-Z]:[\\/]Users[\\/]|file:///|/home/[^ ]+/|\.local\.json|## 相關筆記|BEGIN [A-Z ]*PRIVATE KEY)',txt),name
 for k,b in resources.items():audit(k,b)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
-    assert set(z.namelist())=={'index.html','python.html','cpp.html','math.html','steps.html'}
+    assert set(z.namelist())=={'index.html','python.html','cpp.html','math.html','git.html','steps.html'}
     assert z.read('index.html')==resources['index.html']
     assert z.read('steps.html')==resources['steps.html']
-    mathpack=base64.b64encode(resources['practice/CodeTree-math.zip'])
-    assert resources['math.html'].count(b'"pack":""')==1 and mathpack not in resources['math.html']
-    assert z.read('math.html')==resources['math.html'].replace(b'"pack":""',b'"pack":"'+mathpack+b'"',1)
+    for track in ('math','git'):
+        page=track+'.html'
+        pack=base64.b64encode(resources[f'practice/CodeTree-{track}.zip'])
+        assert resources[page].count(b'"pack":""')==1 and pack not in resources[page]
+        assert z.read(page)==resources[page].replace(b'"pack":""',b'"pack":"'+pack+b'"',1)
     for track in ('cpp','python'):
         page=track+'.html'
         marker=b'"coursePack":""'
@@ -64,7 +66,14 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Park.zip'])) as z:
         assert z.read(page)==resources[page].replace(marker,b'"coursePack":"'+embedded+b'"',1)
 with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
     worksheets=set(z.namelist())
-    assert sum(k.endswith('.md') for k in worksheets)==1112
+    assert sum(k.endswith('.md') for k in worksheets)==1161
+    gitnotes=[k for k in worksheets if '/Git 時光島/' in k]
+    assert len(gitnotes)==50
+    assert sum(b'git.html#learn/G' in z.read(k) for k in gitnotes)==40
+    railway=json.loads(z.read(next(k for k in gitnotes if k.endswith('.canvas'))))
+    assert len(railway['nodes'])==8 and len(railway['edges'])==7
+    for a,b,edge in zip(railway['nodes'],railway['nodes'][1:],railway['edges']):
+        assert (edge['fromNode'],edge['toNode'])==(a['id'],b['id'])
     mathematics=[k for k in worksheets if '/數學島/' in k]
     assert len(mathematics)==226
     assert sum(b'math.html#learn/M' in z.read(k) for k in mathematics)==208
@@ -87,7 +96,7 @@ with zipfile.ZipFile(io.BytesIO(resources['CodeTree-Obsidian.zip'])) as z:
             assert sum('PowerShell 步驟' in z.read(k).decode('utf-8') for k in graded)==102
             assert sum('### 除錯挑戰' in z.read(k).decode('utf-8') for k in graded)==62
             assert sum('### 專題測試' in z.read(k).decode('utf-8') for k in graded)==102
-    assert sum(k.endswith('.canvas') for k in worksheets)==9
+    assert sum(k.endswith('.canvas') for k in worksheets)==10
     assert all(k.startswith('CodeTree/'+COURSE+'/') for k in worksheets)
     allnotes='\n'.join(z.read(k).decode('utf8') for k in worksheets)
     assert '- [x]' not in allnotes.lower() and allnotes.count('## 一分鐘自測')==122
@@ -170,9 +179,16 @@ def check_portable(browser):
             p.locator('#practice-pack').click()
         assert receipt.value.suggested_filename=='CodeTree-math.zip'
         assert receipt.value.path().read_bytes()==resources['practice/CodeTree-math.zip']
+        p.goto((Path(folder)/'git.html').as_uri()+'#learn/G01')
+        p.locator('#try-command').click()
+        assert 'main' in p.locator('#repo .state-title').inner_text()
+        with p.expect_download() as receipt:
+            p.locator('#git-pack').click()
+        assert receipt.value.suggested_filename=='CodeTree-git.zip'
+        assert receipt.value.path().read_bytes()==resources['practice/CodeTree-git.zip']
         assert not errors,errors
         ctx.close()
-    print('OK: all three course downloads from the published offline ZIP without network access.')
+    print('OK: all four course downloads from the published offline ZIP without network access.')
 
 def test(base):
     browser=pw.chromium.launch(headless=True)
@@ -204,7 +220,7 @@ def test(base):
     p.goto(base)
     assert p.title()=='CodeTree · 程式冒險樂園'
     click('.notebook')
-    assert '1112 份筆記與 9 張 Canvas' in L('[data-archive="CodeTree-Obsidian.zip"]').inner_text()
+    assert '1161 份筆記與 10 張 Canvas' in L('[data-archive="CodeTree-Obsidian.zip"]').inner_text()
     for name in ['CodeTree-Park.zip','CodeTree-Obsidian.zip']:
         assert download('[data-archive="'+name+'"]')==resources[name]
     q=note_link()
@@ -227,6 +243,25 @@ def test(base):
     click('#book-close')
     p.goto(base+'math.html#progress')
     assert download('#practice-pack')==resources['practice/CodeTree-math.zip']
+    p.goto(base)
+    click('.course.git-park .ticket')
+    assert L('.git-map .station').count()==8
+    click('[data-area="05"]')
+    click('.area-sheet [href="#learn/G21"]')
+    click('#notelink')
+    q=note_link()
+    assert q['vault']==['Workshop'] and '/Git 時光島/05 合流廣場/G21 ' in q['file'][0],q
+    assert 'CodeTree/'+COURSE+'/'+q['file'][0].split('/',2)[2]+'.md' in worksheets
+    click('#book-close')
+    gitpack='practice/CodeTree-git.zip'
+    assert L('#git-pack').get_attribute('href')==gitpack and base+gitpack not in requested
+    assert download('#git-pack')==resources[gitpack]
+    p.goto(base)
+    click('#guide')
+    click('.guides .git-park .express')
+    p.wait_for_url(base+'git.html#lab')
+    L('#scene').wait_for()
+    print('OK: Git map, lesson, notebook, download and practice entry.')
     for lang in ('python','cpp'):
         p.set_viewport_size(dict(width=1280,height=820))
         local=ROOT/(lang+'.html')

@@ -14,14 +14,14 @@ function showProgress(){
       <div class="actions"><button class="button primary" id="export">${ic('download',16)}匯出進度</button>
         <button class="button light" id="import">匯入 JSON</button><input type="file" id="import-file" accept=".json" hidden></div>
       <p id="import-status" role="status"></p>
-      <details><summary>離線版與另外兩座島如何同步？</summary>
-        <p>同一網站和瀏覽器直接讀取兩座程式島的分級進度。離線檔或不同瀏覽器可能無法共用，請先在程式島匯出，再到此匯入。只會保存已完成的課號快照，不改寫程式島的紀錄。同一島有可讀取的即時紀錄時以即時資料優先。</p></details>
+      <details><summary>離線版與其他三座島如何同步？</summary>
+        <p>同一網站和瀏覽器直接讀取 Python、C++ 與 Git 的進度。離線檔或不同瀏覽器可能無法共用，請先在各島匯出，再到此匯入。只保存已完成的課號快照。可讀取即時紀錄時以即時資料優先。</p></details>
       <a id="practice-pack" class="link" download="CodeTree-math.zip">${ic('download',16)}下載雙語實作與測資</a>
     </section>
     <section class="sheet"><h2>我的收藏 · ${star.length}</h2>
       ${star.map(id=>row(id)).join('')||'<p>點課堂上方的星號，把想深入的題目保存在這裡。</p>'}</section>
-    <section class="sheet"><h2>三島分級進度</h2>
-      <p>數學 ${count} / ${keys.length}　·　Python ${courseKeys.filter(k=>k[0]==='P'&&done(k)).length} / 270　·　C++ ${courseKeys.filter(k=>k[0]==='C'&&done(k)).length} / 354</p>
+    <section class="sheet"><h2>四島學習進度</h2>
+      <p>數學 ${count} / ${keys.length}　·　Python ${courseKeys.filter(k=>k[0]==='P'&&done(k)).length} / 270　·　C++ ${courseKeys.filter(k=>k[0]==='C'&&done(k)).length} / 354　·　Git ${courseKeys.filter(k=>k[0]==='G'&&done(k)).length} / 40</p>
       <a href="#plan" class="link">每週共 ${state.hours} 小時 · 前往排程 ${ic('arrow',16)}</a></section>
     </div></div>`;
   $('#practice-pack').href=MATH.pack?'data:application/zip;base64,'+MATH.pack:'practice/CodeTree-math.zip';
@@ -40,15 +40,17 @@ function showProgress(){
       if(valid(data)){
         dialog.querySelector('p').textContent='將以這份檔案取代本頁的數學進度與跨島計畫。現有程式草稿和程式島進度都會保留。可取消後先匯出備份。';
         apply=()=>state=Object.fromEntries(Object.keys(empty()).map(k=>[k,data[k]]))
-      }else if(data?.v===2&&languages.includes(data.track)&&data.courses&&typeof data.courses==='object'&&!Array.isArray(data.courses)&&
-          Object.entries(data.courses).every(([k,n])=>own(C,k)&&C[k].track===data.track&&bounded(n,3))){
-        const ids=Object.keys(data.courses).filter(k=>data.courses[k]===3);
+      }else{
+        const ids=data?.v===2&&languages.includes(data.track)&&data.courses&&typeof data.courses==='object'&&!Array.isArray(data.courses)&&
+          Object.entries(data.courses).every(([k,n])=>own(C,k)&&C[k].track===data.track&&bounded(n,3))?
+          Object.keys(data.courses).filter(k=>data.courses[k]===3):gitCompleted(data);
+        if(!ids)throw Error('無法辨認進度版本或課號。');
         dialog.querySelector('p').textContent=`匯入 ${tracks[data.track]} 已完成的 ${ids.length} 個課號，取代該島舊快照。其他資料維持原狀。`;
         apply=()=>{
           for(const k of Object.keys(state.records))if(C[k].track===data.track)delete state.records[k];
           ids.forEach(k=>state.records[k]=true)
         }
-      }else throw Error('無法辨認進度版本或課號。');
+      }
       dialog.returnValue='back';
       dialog.onclose=()=>{
         if(dialog.returnValue!=='ok')return;

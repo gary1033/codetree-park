@@ -27,7 +27,8 @@ def make_public(tracks, output, load, logo, math_model):
     tools=tools.replace('@@NOTE_COUNT@@',str(sum(path.endswith('.md') for path in notes)))
     tools=tools.replace('@@CANVAS_COUNT@@',str(sum(path.endswith('.canvas') for path in notes)))
     for page,subtitle,desc in [
-        ('index.html','程式冒險樂園','Python 森林島、C++ 機械島、數學島。三座互動地圖共 52 個大區，從公式推導和實驗走到雙語實作，依先修排出自己的每週學習計畫。'),
+        ('index.html','程式冒險樂園','Python 森林島、C++ 機械島、數學島、Git 時光島。四座互動地圖共 60 個大區，從數學推導到雙語實作和版本控制，依先修排出每週學習計畫。'),
+        ('git.html','Git 時光島','8 大區、32 堂互動課與 8 個實作挑戰。從第一次提交到分支合併、遠端協作與版本交付，透過瀏覽器裡的 Git 練習庫觀察每一步。'),
         ('math.html','數學島','16 大區、48 個方向、144 堂分級課和 64 個專題。逐步推導公式、調參數做實驗，用 Python 與 C++ 編輯程式和驗證測資，搭配診斷、複習與跨島計畫。'),
         ('python.html','Python 森林島','Python 18 個大區，252 堂繁中分級課、18 個整合專題與 84 個延伸案例。從變數和函式走到後端、並行、機器學習與生成式 AI。逐行執行，從名稱連線看物件變化，還能用自己的測資重播改過的程式。'),
         ('cpp.html','C++ 機械島','18 個大區，252 堂分級課、84 個方向專題、18 個整合專題與 102 份本機實作。逐行圖解 C++20 的複本、參考、儲存位置與生命週期，搭配可改寫的程式和測資。')
@@ -45,7 +46,7 @@ def make_public(tracks, output, load, logo, math_model):
 <meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島與數學島">
+<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島、數學島與 Git 時光島">
 <meta name="twitter:card" content="summary_large_image">"""
         html=output[page].decode().replace('<meta name="referrer" content="no-referrer">','')
         html=re.sub(r'<title>.*?</title>',lambda _:meta,html,count=1)
@@ -55,7 +56,7 @@ def make_public(tracks, output, load, logo, math_model):
         output[page]=html.encode('utf-8')
     output['sitemap.xml']=(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html','math.html','steps.html'))+
+        ''.join(f'  <url><loc>{SITE}{p}</loc></url>\n' for p in ('','python.html','cpp.html','math.html','git.html','steps.html'))+
         '</urlset>\n').encode()
     output['404.html']=f"""<!doctype html>
 <html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,5 +64,5 @@ def make_public(tracks, output, load, logo, math_model):
 <style>body{{font:17px/1.7 system-ui;text-align:center;color:#173b2d;background:#f6f8f5;padding:14vh 18px}}
 img{{width:116px}}a{{display:inline-block;background:#167450;color:white;border-radius:10px;padding:8px 20px;text-decoration:none;margin:4px}}a:last-child{{background:#285eaa}}</style>
 <main><img src="{icon}" alt=""><h1>找不到這個景點</h1><p>回到地圖，從島嶼或分支樹重新選課。</p>
-<a href="{SITE}">樂園首頁</a><a href="{SITE}python.html#atlas">Python 森林島</a><a href="{SITE}cpp.html#atlas">C++ 機械島</a><a href="{SITE}math.html#map">數學島</a></main></html>
+<a href="{SITE}">樂園首頁</a><a href="{SITE}python.html#atlas">Python 森林島</a><a href="{SITE}cpp.html#atlas">C++ 機械島</a><a href="{SITE}math.html#map">數學島</a><a href="{SITE}git.html#map">Git 時光島</a></main></html>
 """.encode()

@@ -1,4 +1,4 @@
-// One time budget, three independently owned progress stores. Math bridges are optional.
+// One time budget, four independently owned progress stores. Math bridges are optional.
 function itinerary(goals,bridge=state.bridge){
   const visited=new Set(),ordered=[];
   const visit=id=>{
@@ -39,7 +39,7 @@ function availablePlans(){
 }
 function programGoals(target){
   const [t,...parts]=(target||'').split('-'),area=parts.join('-');
-  return languages.includes(t)&&area?courseKeys.filter(k=>C[k].track===t&&(area==='all'||C[k].area===area)):[]
+  return own(tracks,t)&&area?courseKeys.filter(k=>C[k].track===t&&(area==='all'||C[k].area===area)):[]
 }
 function showPlan(preview){
   const shared=availablePlans();
@@ -51,10 +51,10 @@ function showPlan(preview){
   const preset=route&&MATH.plans[+route[1]-1];
   if(preset)goals=[...new Set(goals.concat(preset[1]))];
   function add(ids){goals=[...new Set(goals.concat(ids))];update()}
-  main.innerHTML=hero('跨島計畫','選想完成的課或作品。系統先排先修，同一堂只排一次，三座島共用每週時數。','數學　×　Python　×　C++')+
+  main.innerHTML=hero('跨島計畫','選想完成的課或作品。系統先排先修，同一堂只排一次，四座島共用每週時數。','數學　×　Python　×　C++　×　Git')+
     `<section class="sheet plan">
       <div class="filters">
-        <label>選擇課表<select id="plan-scope"><option value="math">數學 · 大區與課程</option><option value="python">Python</option><option value="cpp">C++</option></select></label>
+        <label>選擇課表<select id="plan-scope"><option value="math">數學 · 大區與課程</option><option value="python">Python</option><option value="cpp">C++</option><option value="git">Git 時光島</option></select></label>
         <label>搜尋目標<input type="search" id="goal-search" placeholder="輸入課名或編號"></label>
         <label>目標<select id="candidate"></select></label>
         <button class="button light" id="add">${ic('add',16)} 加入</button>
@@ -68,7 +68,7 @@ function showPlan(preview){
       </div>
       <div class="actions"><button id="apply" class="button primary">儲存跨島計畫</button>
        <button id="save-plan" class="button light">${ic('download',16)}下載週計畫</button><button id="undo-plan" class="link">取消變更</button><span id="changed" role="status"></span></div>
-      <p class="help">保留三座島原本的學習紀錄和單島計畫。時間為建議讀課與實作時數，進一步完善作品另計。週次按目前剩餘量重排。</p>
+      <p class="help">保留四座島原本的學習紀錄和單島計畫。時間為建議讀課與實作時數，進一步完善作品另計。週次按目前剩餘量重排。</p>
       ${location.protocol==='file:'?'<p class="help">離線單檔可能無法讀到其他頁的進度。請到「進度」匯入程式島的備份。</p>':''}
     </section><div id="schedule"></div>`;
   function filter(){
@@ -86,7 +86,7 @@ function showPlan(preview){
     const wasOpen=$('#goals details')?.open;
     const tags=goals.length?goals.map(k=>`<button data-remove="${k}" aria-label="移除 ${esc(goalTitle(k))}">${esc(goalTitle(k))} ${ic('close',15)}</button>`).join(''):'<p>尚未加入目標。可以從上面選一組，或直接從課堂帶入。</p>';
     const small=goals.length<=6;
-    const brief=['M','P','C'].map(prefix=>[prefix,goals.filter(k=>(own(U,k)||!own(C,k)?'M':k[0])===prefix).length])
+    const brief=['M','P','C','G'].map(prefix=>[prefix,goals.filter(k=>(own(U,k)||!own(C,k)?'M':k[0])===prefix).length])
         .filter(([,n])=>n).map(([k,n])=>label(k)+' '+n).join('　·　');
     $('#goals').innerHTML=(small?tags:`<details ${wasOpen?'open':''}><summary>管理目標　${brief}</summary>
       <div class="goal-tags">${tags}</div></details>`)+(goals.length>1?'<button id="empty-plan" type="button">清空預覽</button>':'');
@@ -96,7 +96,7 @@ function showPlan(preview){
     $('#undo-plan').hidden=!changed;
     $('#save-plan').disabled=!goals.length;
     const {sequence,list,weeks}=plan();
-    const counts=['M','P','C'].map(prefix=>[prefix,list.filter(k=>k[0]===prefix).length]).filter(([,n])=>n).map(([k,n])=>label(k)+' '+n).join('　·　');
+    const counts=['M','P','C','G'].map(prefix=>[prefix,list.filter(k=>k[0]===prefix).length]).filter(([,n])=>n).map(([k,n])=>label(k)+' '+n).join('　·　');
     $('#schedule').innerHTML=!goals.length?'':`<div class="sheet-title"><div><div class="eyebrow">已完成 ${sequence.filter(done).length} / ${sequence.length}　·　${full?'總計':'剩餘'} ${displayTime(weeks.reduce((m,w)=>m+w.used,0))}</div>
       <h2>${weeks.length?'預排 '+weeks.length+' 週':'選定路線已完成'}</h2><p>${counts}</p></div>
       ${list.length?`<a class="button primary" href="${hrefFor(list[0])}">前往 ${list[0]} ${ic('arrow',16)}</a>`:''}</div>

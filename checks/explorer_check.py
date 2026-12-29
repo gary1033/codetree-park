@@ -51,7 +51,7 @@ with sync_playwright() as p:
     L=page.locator
     page.goto((root/'index.html').as_uri())
     act('#guide')
-    assert L('.guides .express').count()==3
+    assert L('.guides .express').count()==4
     for track,data in tracks.items():
         page.goto((root/'index.html').as_uri());act('#guide')
         act('.guides .'+track+' .express')

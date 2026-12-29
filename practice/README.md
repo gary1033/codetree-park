@@ -2,6 +2,12 @@
 
 選擇一個練習包，下載後解壓即可在各自的目錄學習。
 
+## Git 時光島
+
+[下載 Git 練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-git.zip)　·　[課程地圖](https://gary1033.github.io/codetree-park/git.html#map)　·　[試著合併兩條分支](https://gary1033.github.io/codetree-park/git.html#learn/G21)
+
+解壓至其他專案以外的新資料夾。「講義」內有八區共 40 個單元，搭配網站同課號的模擬練習庫使用。要改用本機 Git，請從 `README.md` 開始，依序試做第一次提交、合併衝突、兩份本機副本同步。所有實驗都能在自己的電腦完成。
+
 ## 數學島雙語實作
 
 [下載數學島練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)　·　[線上教學](https://gary1033.github.io/codetree-park/math.html#catalog)　·　[64 個實作專題](https://gary1033.github.io/codetree-park/math.html#projects)

@@ -54,7 +54,7 @@ with sync_playwright() as p:
     page.evaluate("x=>localStorage.setItem('codetree.learning.v1',x)",old)
     page.reload()
     assert download('#old').decode()==old
-    assert L('.cards .course').count()==3
+    assert L('.cards .course').count()==4
     for sign in L('.ticket').all():
         assert sign.evaluate("el=>el.scrollHeight>0&&el.getBoundingClientRect().x>=0 && el.getBoundingClientRect().right<=innerWidth")
     for w in [320,360,390,580,760,811,950,1120,1366,1920]:width(w)

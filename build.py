@@ -58,7 +58,7 @@ def math_card(model):
     <a href="math.html#map">看全景 {arrow}</a></div>
     <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題{arrow}</a>
     <div class="route" role="group" aria-label="數學大區">{links}</div>
-    <a class="express" href="math.html#plan">排三島共用的週計畫{arrow}</a>
+    <a class="express" href="math.html#plan">排四島共用的週計畫{arrow}</a>
     <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
     <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article>"""
 
@@ -108,12 +108,19 @@ def build():
         print(track, len(data['weeks']), 'core,',len(data['lessons']), 'cases,',
               len(data.get('coursebook', {})), 'graded units,',len(data['res']),'resources')
     logo=page[page.index('<a class="logo"'):page.index('<nav id="nav"')]
+    from gitisle import card as git_card, page as git_page, UNITS
+    from gitisle.materials import practice as git_practice
+    git_pack=git_practice()
+    output['practice/CodeTree-git.zip']=git_pack
+    output['git.html']=git_page(load,render,logo,git_pack)
+    print('git',len(UNITS),'units,',sum(len(u['steps']) for u in UNITS),'practice steps')
     arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg>'
     output['math.html']=math_page(math_model,{k:v['runtime'] for k,v in tracks.items()},load,render,logo)
     print('math',len(math_model['regions']),'areas,',len(math_model['units']),'units,',
           sum(len(u['math']) for u in math_model['courses'].values()),'cross-island links')
     landing=render(load('portal.html'),**common,HOME=load('home.css'),
-                   LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,ARROWMATH=arrow,CARDS=''.join(map(card,tracks.values()))+math_card(math_model))
+                   LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,ARROWMATH=arrow,ARROWGIT=arrow,
+                   CARDS=''.join(map(card,tracks.values()))+math_card(math_model)+git_card())
     output['index.html']=landing.replace('@@OBS@@',uri(PORTAL)).encode()
     from steps import tour
     from steps.practice import catalog
@@ -127,11 +134,11 @@ def build():
         make_public(tracks,output,load,logo,math_model)
         output['engine/session.html']=load('runtime/session.html').encode()
         output['threads.js']=load('runtime/threads.js').encode()
-    # The five HTML files contain their own art, controls, data and exercises.
+    # The six HTML files contain their own art, controls, data and exercises.
     # Keep the navigation relative for moving the whole park to another device.
     portable=io.BytesIO()
     with zipfile.ZipFile(portable,'w') as z:
-        for name in ('index.html','python.html','cpp.html','math.html','steps.html'):
+        for name in ('index.html','python.html','cpp.html','math.html','git.html','steps.html'):
             info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
             content=output[name]
             if PUBLIC and name in ('python.html','cpp.html'):
@@ -139,9 +146,10 @@ def build():
                 assert content.count(marker)==1, name
                 book=output[f'practice/CodeTree-{Path(name).stem}-coursebook.zip']
                 content=content.replace(marker,b'"coursePack":"'+base64.b64encode(book)+b'"',1)
-            if PUBLIC and name=='math.html':
+            if PUBLIC and name in ('math.html','git.html'):
                 assert content.count(b'"pack":""')==1
-                content=content.replace(b'"pack":""',b'"pack":"'+base64.b64encode(exercises)+b'"',1)
+                workbook=output[f'practice/CodeTree-{Path(name).stem}.zip']
+                content=content.replace(b'"pack":""',b'"pack":"'+base64.b64encode(workbook)+b'"',1)
             z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
     output['CodeTree-Park.zip']=portable.getvalue()
     target=ROOT/'docs' if PUBLIC else ROOT
@@ -164,7 +172,11 @@ if __name__=='__main__':
     modes.add_argument('--add-courses',action='store_true',help='Add missing Python course notes without changing any existing notes.')
     modes.add_argument('--add-cpp-courses',action='store_true',help='Add missing C++ course notes without changing existing notes.')
     modes.add_argument('--add-math',action='store_true',help='Add only missing math notes and the math map to an existing course.')
+    modes.add_argument('--add-git',action='store_true',help='Add only missing Git notes and the Git map to an existing course.')
     args=parser.parse_args()
+    if args.add_git:
+        from gitisle.materials import install
+        install()
     tracks=build()
     if args.add_courses or args.add_cpp_courses:
         from course_notes import install_courses

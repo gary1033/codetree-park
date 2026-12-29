@@ -1,8 +1,8 @@
 # CodeTree 程式冒險樂園
 
-**[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)　·　[數學島](https://gary1033.github.io/codetree-park/math.html#map)**
+**[開始學習](https://gary1033.github.io/codetree-park/)　·　[Python 森林島](https://gary1033.github.io/codetree-park/python.html#map)　·　[C++ 機械島](https://gary1033.github.io/codetree-park/cpp.html#map)　·　[數學島](https://gary1033.github.io/codetree-park/math.html#map)　·　[Git 時光島](https://gary1033.github.io/codetree-park/git.html#map)**
 
-[![進入 Python 森林島、C++ 機械島與數學島星象館](preview/CodeTree-Park.png)](https://gary1033.github.io/codetree-park/)
+[![進入 Python 森林島、C++ 機械島、數學島星象館與 Git 時光島](preview/CodeTree-Park.png)](https://gary1033.github.io/codetree-park/)
 
 想先做實驗，可以直接[進數學島](https://gary1033.github.io/codetree-park/math.html#map)選地標，從[雙語專題](https://gary1033.github.io/codetree-park/math.html#projects)回推先修，或做[起點診斷](https://gary1033.github.io/codetree-park/math.html#diagnosis)。
 
@@ -52,6 +52,30 @@
 - **一個停點對應一次觀察**。同一行可能執行很多次，也可能只有編譯、宣告或跨行運算。Python 在下一個行事件等時機記錄狀態。C++ 會在敘述、條件、進出函式等位置觀察，`return` 等跳轉前也會停一次。以原始碼和當步說明一起判讀。
 - 編號限同次執行、同一條執行緒比較。圖解省略實體位址、函式庫內部細節、部分暫存物件、長容器和未支援的語法。並行排程、亂數與物件存留可能受追蹤影響。圖解只能解釋一次可見的過程，無法證明程式對所有輸入和所有執行順序都正確。內建範例可離線重播，改碼執行則沿用[網站執行環境](#在瀏覽器直接寫程式)。
 
+## Git 時光島
+
+[學習地圖](https://gary1033.github.io/codetree-park/git.html#map)　·　[第一堂課](https://gary1033.github.io/codetree-park/git.html#learn/G01)　·　[全部課程](https://gary1033.github.io/codetree-park/git.html#catalog)　·　[指令速查](https://gary1033.github.io/codetree-park/git.html#guide)　·　[自由練習](https://gary1033.github.io/codetree-park/git.html#lab)　·　[下載 Git 練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-git.zip)
+
+同事在 `tour` 加了導覽地圖，你在 `main` 把開園時間改成十點。哪一筆提交同時有這兩個改動？
+
+[![Git 時光島八個大區與合流廣場的五個單元](preview/CodeTree-Git.png)](https://gary1033.github.io/codetree-park/git.html#area/05)
+
+1. 進入 [G21 兩條線都前進了](https://gary1033.github.io/codetree-park/git.html#learn/G21)。一座車站是一筆提交，鐵軌連接它和父提交，小火車標出 `HEAD` 目前所在的版本。先點 C3 和 C4 看看各自的檔案。
+2. 試一次只允許快轉的 `git merge --ff-only tour`。兩邊都從 C2 往前走了，這次操作會被拒絕。觀察鐵道上哪些位置保持不變。
+3. 執行 `git merge tour`。點新車站 C5，打開[三版對照表](preview/CodeTree-Git-Snapshot.png)。地圖來自 C3，十點開園來自 C4。點表頭能回看父提交，這不會切換目前分支。
+
+[![G21 的版本鐵道從 C2 分岔，到 C5 合併](preview/CodeTree-Git-Lab.png)](https://gary1033.github.io/codetree-park/git.html#learn/G21)
+
+八區共有 **32 堂引導課、8 個實作挑戰**。每堂都會準備獨立的練習庫。可輸入指令或按「執行範例」，挑戰遇到困難再開提示。做完操作，答對觀察題就能完成這一課。
+
+- 從[第一次提交](https://gary1033.github.io/codetree-park/git.html#learn/G03)開始，再到 [G06](https://gary1033.github.io/codetree-park/git.html#learn/G06) 看工作目錄、暫存區和 HEAD 怎麼同時保有三版文字。
+- 在 [G18](https://gary1033.github.io/codetree-park/git.html#learn/G18) 切換分支，找回看似消失的地圖。在 [G23](https://gary1033.github.io/codetree-park/git.html#learn/G23) 親手合併衝突的公告。
+- 試試 [G30 推送被拒絕](https://gary1033.github.io/codetree-park/git.html#learn/G30) 和 [G40 交付版本](https://gary1033.github.io/codetree-park/git.html#learn/G40)。也能把 [Git 課程排入每週計畫](https://gary1033.github.io/codetree-park/math.html#plan/git-all)。
+
+課堂與九種自由練習都使用瀏覽器內的 Git 模擬器。支援的操作、單行文字檔與合併限制列在「指令速查」。輸入的指令只改變練習庫，不會啟動終端機或連線。要用真正的 Git，請另解壓練習包，按 `README.md` 在新資料夾做三個本機實驗。
+
+在[進度頁](https://gary1033.github.io/codetree-park/git.html#progress)可匯出與合併 JSON，保存通關、目前步驟、待練課號和收藏。重新開啟課堂會依步驟重建範例。自訂的提交訊息、操作紀錄和自由練習只保留在目前分頁，重新整理後不再保留。
+
 ## 數學島
 
 [動態地圖](https://gary1033.github.io/codetree-park/math.html#map)　·　[起點診斷](https://gary1033.github.io/codetree-park/math.html#diagnosis)　·　[符號字典](https://gary1033.github.io/codetree-park/math.html#symbols)　·　[方向速查](https://gary1033.github.io/codetree-park/math.html#guide)　·　[專題選擇](https://gary1033.github.io/codetree-park/math.html#projects)　·　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)　·　[雙語練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-math.zip)
@@ -88,14 +112,14 @@
 
 [![向量、投影與當下輸入的逐步計算](preview/CodeTree-Math-Lab.png)](https://gary1033.github.io/codetree-park/math.html#learn/M40B/lab)
 
-### 三座島一起學
+### 四座島一起學
 
 - **跨島先修**　97 個 Python 和 91 個 C++ 單元有對應的數學建議，共 306 條連結。從程式課進入能循原路回到同一課與練習方式。數學課也會列出可以接著做的程式題。
 - **逐步推導**　669 個步驟包含 1,685 行 LaTeX 公式，每行都附變形或判斷的理由。各步驟有對應的範例、圖解、參數比較和代入計算。另附 [154 條符號解釋](https://gary1033.github.io/codetree-park/math.html#symbols)和 [48 張方向速查與延伸練習](preview/CodeTree-Math-Guide.png)。
 - **互動實驗**　每個單元都附主題圖解、整數輸入範圍、即時代入、逐格播放、比較點、參數曲線與數值表。能匯出 CSV 和 Markdown 實驗紀錄。可先試[抽樣區間](https://gary1033.github.io/codetree-park/math.html#learn/M20D/lab)、[學習率](https://gary1033.github.io/codetree-park/math.html#learn/M35B/lab)、[矩陣次序](https://gary1033.github.io/codetree-park/math.html#learn/M41B/lab)或[閉迴路追蹤器](https://gary1033.github.io/codetree-park/math.html#learn/MR16/lab)。
 - **雙語實作**　兩種語言各有範例、挑戰和獨立草稿，可自訂標準輸入，檢查執行輸出與錯誤。每課 3 組課堂測資和第 4 組加測，64 個專題另有 191 組追加情境。共 1,023 組，每種語言都能核對。「專題測試」一次跑 6 或 7 組，保留目前輸入與進度。
 - **診斷複習**　先做全島 16 題，也可選一區做 9 題。診斷只提供建議。課堂另有 416 道觀念與推導檢查題。[複習清單](https://gary1033.github.io/codetree-park/math.html#diagnosis/review)把觀念、推導、實驗、Python、C++ 分開記錄。答錯後隔 1 天重做，按期通過後隔 3 天、7 天再做。
-- **共用時數**　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)可選 3、5、6 或 10 小時。依先修排序、合併重複課程並扣除完成項目。可關閉程式課的建議數學先修。預覽後按「儲存跨島計畫」，也能下載 Markdown。三島原有進度仍各自保存。
+- **共用時數**　[跨島週計畫](https://gary1033.github.io/codetree-park/math.html#plan)可選 3、5、6 或 10 小時。依先修排序、合併重複課程並扣除完成項目。可關閉程式課的建議數學先修。預覽後按「儲存跨島計畫」，也能下載 Markdown。四座島各自保存進度，也可以[加入 Git 課程](https://gary1033.github.io/codetree-park/math.html#plan/git-all)。
 
 一般單元完成條件為觀念題、推導題、實驗目標和至少一種語言的挑戰「跑 3 組」。專題另需親自確認作品、獨立驗證和延伸分析三件事，並可匯出專題紀錄。網頁只自動核對核心計算，測資通過無法證明一般情形或整份作品的品質。
 
@@ -354,7 +378,7 @@ python check.py P01 --answer
 
 [![C++ 第 17 章，以提早送達的通知說明等待條件，附驗證方法及教學影片](preview/CodeTree-Case.png)](https://gary1033.github.io/codetree-park/cpp.html#week/17)
 
-線上課表會在點選「下載練習包」時才取得整包檔案。下載離線網站後，五個網頁包含圖解教室和三座島的練習包。地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
+線上課表會在點選「下載練習包」時才取得整包檔案。下載離線網站後，六個網頁包含圖解教室和四座島的練習包。地圖、文字、程式推演、案例、自測、講義和練習包可離線使用。影片由原作者提供，點「開啟播放器」才連到 YouTube。網路、地區、影片授權或本機檔案的瀏覽器限制可能影響播放，遇到限制可用「原影片」。章節內容可獨立閱讀。
 
 ## 從一個目標開始
 
@@ -460,22 +484,22 @@ python check.py P01 --answer
 
 ## 儲存和備份
 
-- 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把五份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
+- 要移到其他裝置，可解壓縮 [CodeTree-Park.zip](https://gary1033.github.io/codetree-park/CodeTree-Park.zip)，把六份 HTML 留在同一個資料夾，再用瀏覽器開啟 index.html。壓縮檔只含網站與內嵌練習，學習進度請另外匯出。Obsidian 按鈕需要同名的本機筆記庫和筆記路徑。
 - 網頁的任務、程式推演、自測、收藏、偏好都按課程存在本機瀏覽器中。更換瀏覽器、移動頁面或清除資料前，請在各門課的「學習進度」分別匯出 JSON。私密瀏覽或瀏覽器儲存限制可能影響保存。
 - 在程式島匯入同一門課的備份會合併主線與選修的勾選、答對的輸入組合、自評熟悉標記、已排入方向、收藏及未填的答案，保留現有答案和設定。兩門分級課都會逐堂合併觀念題與改寫結果，C++ 也會合併已勾選的專題驗收項目。舊版 v2 備份即使沒有分級課欄位也能匯入。程式草稿不含在進度 JSON 內，請用編輯器的下載功能另存。程式島只接受所屬語言的進度備份，另可匯出 Markdown 留作進度快照。
-- [數學進度](https://gary1033.github.io/codetree-park/math.html#progress)另用專屬的 JSON。匯入數學備份經確認後會取代目前的數學紀錄與跨島計畫，先匯出原有資料。程式島進度與編輯器草稿繼續保留。若離線單檔讀不到另一座島，可匯入 Python 或 C++ 的已完成課號快照供排程，同站同瀏覽器有原始進度時優先讀取原始進度。
+- [數學進度](https://gary1033.github.io/codetree-park/math.html#progress)另用專屬的 JSON。匯入數學備份經確認後會取代目前的數學紀錄與跨島計畫，先匯出原有資料。程式島進度與編輯器草稿繼續保留。若離線單檔讀不到另一座島，可匯入 Python、C++ 或 Git 的已完成課號快照供排程，同站同瀏覽器有原始進度時優先讀取原始進度。
 
 ### 使用 Obsidian 筆記包
 
 1. 下載 [CodeTree-Obsidian.zip](https://gary1033.github.io/codetree-park/CodeTree-Obsidian.zip)，解壓縮到新位置，在 Obsidian 中將 `CodeTree` 資料夾開成筆記庫。
-2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。分級課可從 `Python/09 分級課程/00 Python 分級課程索引` 或 `C++/09 分級課程/00 C++ 分級課程索引` 開始。另有 `C++/09 分級課程/01 C++ 語法速查`，可以從課堂的行號索引點進語法說明。數學島可從「數學島/00 數學島」或「數學島/01 分支地圖」展開，區內含符號速查、練習解法和逐課講義。整包共 1,112 份 Markdown 筆記與 9 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
+2. 打開 `Python 與 C++ 精進之路/01 橫向學習地圖`。每門的 `08 橫向地圖` 內有大區總覽 Canvas、大區索引、路線指南、全站 Canvas 和先備索引。從總覽可點進各區的支線、起步先備和課堂。分級課可從 `Python/09 分級課程/00 Python 分級課程索引` 或 `C++/09 分級課程/00 C++ 分級課程索引` 開始。另有 `C++/09 分級課程/01 C++ 語法速查`，可以從課堂的行號索引點進語法說明。數學島可從「數學島/00 數學島」或「數學島/01 分支地圖」展開，區內含符號速查、練習解法和逐課講義。Git 時光島的入口是「Git 時光島/00 Git 時光島」，「01 學習地圖」串起八區講義。整包共 1,161 份 Markdown 筆記與 10 張 Canvas，含空白學習紀錄、學習單、練習包連結和自測解析。
 3. 在網頁點「Obsidian」，確認目前選擇後按「在 Obsidian 開啟這份筆記」。已經有這套筆記時，展開「連到自己的筆記庫」，填入筆記庫名稱和課程資料夾相對位置。若使用完整筆記包，請保留資料夾結構以維持筆記內連結。
 4. 在 Python 與 C++ 學習單的「逐行圖解與記憶體」先讀問題，點「先看前一步」預測，再打開指定停點。收合區塊附有實際紀錄中的狀態和解說。
-5. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出三座島的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
+5. 網頁與 Obsidian 各自保存進度。第一次從本機版切到線上版時，可以從本機的「學習進度」分別匯出四座島的 JSON，再到線上版各自匯入。網站不提供雲端帳號或自動同步。
 
 ## 維護與驗證
 
-[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建五份網頁、離線網站壓縮檔和八個練習包。
+[Python 課程](src/python.psv)、[C++ 課程](src/cpp.psv)、[路線和測驗](src/pathways.py)與[教材目錄](src/resources.psv)供網站和筆記產生程式使用。[地圖繪圖程式](src/park-art.js)以 Canvas 畫出景點，並把固定地形暫存在記憶體中。[動畫時鐘](src/park.js)控制播放和暫停，[地圖互動](src/park-map.js)負責鏡頭和分支導覽。下列指令使用 Python 標準函式庫重建六份網頁、離線網站壓縮檔和九個練習包。
 
 ```powershell
 python -X utf8 -B build.py
@@ -485,7 +509,7 @@ python -X utf8 -B build.py
 
 本機建置只寫入專案根目錄的網頁、網站壓縮檔和 `practice/` 練習包。以瀏覽器開啟 `index.html` 即可。首次產生本機筆記時可使用 `python -X utf8 -B build.py --notes`，預設輸出到 `.local/CodeTree`，遇到同名筆記就會停止。個人設定 `.codetree.local.json` 與本機產物由 Git 忽略。
 
-已安裝兩門地圖時，執行 `python -X utf8 -B build.py --add-courses` 即可加入 Python 分級課程索引、18 份區域課表和 270 份課堂筆記。執行 `python -X utf8 -B build.py --add-cpp-courses` 可加入 C++ 索引、語法速查、18 份區域課表與 354 份課堂筆記。在已安裝的課程加入數學島可執行 `python -X utf8 -B build.py --add-math`，只新增數學島入口、16 份大區筆記、208 份課堂筆記和 1 張 Canvas。這三種模式只建立缺少的檔案，原有筆記與進度都會保留。若要閱讀新版本講義，可把最新的 Obsidian 筆記包解壓到另一個位置。
+已安裝兩門地圖時，執行 `python -X utf8 -B build.py --add-courses` 即可加入 Python 分級課程索引、18 份區域課表和 270 份課堂筆記。執行 `python -X utf8 -B build.py --add-cpp-courses` 可加入 C++ 索引、語法速查、18 份區域課表與 354 份課堂筆記。在已安裝的課程加入數學島可執行 `python -X utf8 -B build.py --add-math`，只新增數學島入口、16 份大區筆記、208 份課堂筆記和 1 張 Canvas。執行 `python -X utf8 -B build.py --add-git` 可加入 Git 入口、8 份分區課表、40 份課堂筆記與 1 張 Canvas。這四種模式只建立缺少的檔案，原有筆記與進度都會保留。若要閱讀新版本講義，可把最新的 Obsidian 筆記包解壓到另一個位置。
 
 已安裝逐站地圖時，可用 `python -X utf8 -B build.py --add-regions` 新增每門的總覽 Canvas 和大區索引。若原有的「01 橫向學習地圖」仍是原始版本，會在檔案末尾附上入口。已編輯的入口會保持原樣。
 
@@ -533,6 +557,19 @@ python -X utf8 -B checks/step_live.py --track cpp --all --grouped --variants
 [語意檢查](checks/step_invariants.py)驗證共用、複本、巢狀修改、生成器暫停、迴圈次序、資源和教材下載檔。[介面檢查](checks/step_ui.py)會走過全部紀錄，確認程式行、輸出、預測題、觀察點與不同螢幕的版面。`--deep` 逐步顯示少於 120 步的範例，較長的執行抽查五步。改用 `--every` 可在手機與桌機寬度逐一顯示所有停點。[執行檢查](checks/step_live.py)另外啟動瀏覽器內的實際引擎，比較原稿及追蹤版輸出與結束碼。可用 `--after` 和 `--until` 指定從 0 起算、含起點不含終點的區間。
 
 [題庫檢查](checks/step_practice.py)會比對練習中的程式碼、前一步物件、解說與可跳轉的步數。[引擎下載測試](checks/step_assets.py)會模擬不完整的檔案、驗證失敗和取消下載，檢查重試時有無重複執行程式。[互動圖解教室檢查](checks/step_tour.py)涵蓋四次執行與對照範例。用 `python -X utf8 -B checks/step_preview.py --write` 可從本機建置好的網站更新上面的兩張課堂預覽。
+
+### 維護 Git 時光島
+
+[課程與情境](src/gitisle/course.py)定義每課起點、操作和觀察題。[模擬器](src/gitisle/engine.js)處理提交與分支，[版本鐵道](src/gitisle/railway.js)根據本機已知的提交與父子關係作圖。練習包和筆記共用[教材產生程式](src/gitisle/materials.py)。
+
+建置兩種網站後，可用下列指令驗收。`--pages` 只重建 `docs/`。第一項檢查使用 Node.js 和 Git，在獨立的本機測試庫逐步比對檔案、暫存區、HEAD 和最後的歷史。第二項用 Playwright 操作瀏覽器，逐課檢查車站、鐵軌、觀察題、進度與跨島排程。
+
+```powershell
+python -X utf8 -B build.py
+python -X utf8 -B build.py --pages
+python -X utf8 -B checks/git_reference.py
+python -X utf8 -B checks/git_ui.py
+```
 
 ### 維護數學島
 

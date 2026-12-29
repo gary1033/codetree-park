@@ -305,6 +305,9 @@ def working_source(selected=range(1,17)):
 
 def page(model, runners, load, render, logo):
     data={**model,'runners':runners,'uri':uri(INDEX),'online':SITE+'math.html'}
+    # Only the planner consumes Git units. Keep the math/practice pairing data unchanged.
+    from gitisle.course import planner
+    data['courses']={**model['courses'], **planner()}
     from .typesetting import assets, glossary
     data['symbols']=glossary()
     fonts, typesetter=assets()

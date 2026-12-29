@@ -36,7 +36,7 @@ def sweep(b,base):
     p,errors,_=fresh(b,base)
     at(p,base,'map')
     p.on("console",lambda m: errors.append(m.text[:220]) if m.type=='error' else None)
-    assert p.evaluate('keys.length===208&&courseKeys.length===624')
+    assert p.evaluate('keys.length===208&&courseKeys.length===664&&courseKeys.filter(k=>C[k].track==="git").length===40')
     for width in (344,1366):
         p.set_viewport_size(dict(width=width,height=880))
         report=[]
@@ -403,7 +403,7 @@ def planner(b,base):
       const result=[];
       for(const flag of [true,false]){
         const allTargets=itinerary([...keys,...courseKeys],flag);
-        if(allTargets.length!==832||new Set(allTargets).size!==832)return false;
+        if(allTargets.length!==872||new Set(allTargets).size!==872)return false;
         for(const [name,goals] of [...MATH.plans,['all',allTargets],...[...keys,...courseKeys].map(k=>[k,[k]])]){
           const ids=itinerary(goals,flag),seen=new Set();
           for(const k of ids){
@@ -458,7 +458,7 @@ def planner(b,base):
     L('#full').check()
     assert L('#schedule [data-row='+first+']').count()==1
     finish(p,errors)
-    print('PASS 832 targets, 4 time budgets, with/without math, presets, deduplication, export and restore')
+    print('PASS 872 targets, 4 time budgets, with/without math, presets, deduplication, export and restore')
     print('All math units, 10 hr/week:',n,'weeks')
 
 

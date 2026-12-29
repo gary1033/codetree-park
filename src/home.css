@@ -118,17 +118,43 @@
 .math-park .board-title strong{font-family:var(--park-font);font-size:1.28em;letter-spacing:.015em}
 .archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.57cqw,2.65cqh),26px);gap:.72em}
 .portrait .course .ticket.primary{font-size:clamp(14px,min(4.45vw,2.12cqh),22px);gap:.6em;padding-inline:.96em .69em}
-.portrait .course .hit{height:min(19cqh,var(--hitH))}
+.course.git-park{--accent:#b33f1d;--face:#e36132;--shadow:#a3321f}
+.guides .git-park{--main:#ad401c;--deep:#903219;--soft:#fff3e8}
+.guides .git-park :is(.course-entry,.primary){background:#ad401c;border-color:#903219}
+.guides .git-park :is(.course-entry,.primary):hover{background:#903219}
+.guides .git-park .express{margin-bottom:13px}
+.archipelago.stacked .ticket.primary{font-size:clamp(13px,3.53vw,18px);gap:.46em;padding-inline:.82em .62em}
+.stacked .go{width:2em;height:2em}
+.stacked .board-sub{font-size:clamp(11px,2.9vw,13px);letter-spacing:0}
+.stacked .course .hit{left:calc(50% + var(--hitX));bottom:calc(50% - var(--hitY));height:var(--hitH)}
+@media(max-width:363px){.stacked .go{display:none}}
+@media(min-width:900px) and (max-width:1030px){
+ .archipelago:not(.portrait) .ticket.primary{padding-inline:.87em .65em;gap:.5em}
+ .archipelago:not(.portrait) .go{width:2em;height:2em}
+}
+@media(min-width:510px) and (max-width:899px) and (max-height:510px){
+ .archipelago:not(.portrait) .board-sub{display:none}
+ .archipelago:not(.portrait) .ticket .go{display:none}
+ .archipelago:not(.portrait) .ticket.primary{font-size:clamp(12px,1.83vw,15px);padding-inline:.83em}
+}
 #timetable p a{font-weight:750;color:var(--deep);text-decoration:underline;text-underline-offset:3px}
 .guides .math-park{--main:#7941a4;--deep:#582982;--soft:#f7efff}
 .guides .math-park .course-entry,.guides .math-park .primary{background:#6d3c97}
 .guides .math-park .course-entry:hover,.guides .math-park .primary:hover{background:#4e2872}
 @media(min-width:1120px){
- #timetable{width:min(1270px,97%);padding-inline:19px}
- .guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #timetable{width:min(1580px,98%);padding-inline:15px}
+ .guides{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
  .guides article{padding:12px;display:flex;flex-direction:column}
  .guides .route a{font-size:14px;gap:6px;padding-inline:8px}
- .guides .route{flex:1}
+ .guides .route{align-content:start}
+ .guides .launch{margin-top:auto;padding-top:15px}
+}
+@media(min-width:1120px) and (max-width:1430px){
+ .guides article{padding-inline:8px}
+ .guides .route a{font-size:13px;padding-inline:5px;gap:4px}
+ .guides .route a svg{display:none}
+ .guides .route span{font-size:11px}
+ .guides .course-entry,.guides .trace-entry,.guides .express{font-size:13px}
 }
 @media(max-width:1119px) and (min-width:766px){
  #timetable{width:min(680px,95%)}
@@ -142,7 +168,8 @@
 @media(max-width:1119px){
  .guide-choice:has([value="cpp"]:checked) + .guides article:not(.cpp),
  .guide-choice:has([value="python"]:checked) + .guides article:not(.python),
- .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park){display:none}
+ .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park),
+ .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park){display:none}
 }
 @media(max-width:750px) and (max-height:715px){
  .archipelago.portrait .hero{top:61px}
