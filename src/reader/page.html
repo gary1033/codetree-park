@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f9f0">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="CodeTree 教材圖書館。從十一座島挑選課堂講義、實作與學習地圖，查閱解說，記下自己的練習心得。">
+<title>教材圖書館 · CodeTree</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<a class="skip" href="#content">跳至講義</a>
+<header class="top"><div class="wrap top-row">
+/*LOGO*/
+<a href="#shelf" class="crumb" id="crumb">教材圖書館</a>
+<div class="controls">
+<button id="journal" class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM8 10h7M8 14h5M5 8H3M5 12H3M5 16H3"/></svg>我的筆記</button>
+<a class="control" href="index.html">回樂園</a>
+</div></div></header>
+<main id="content" tabindex="-1" class="wrap reader-main">
+<section id="shelf" aria-label="教材圖書館" hidden>
+  <div class="shelf-heading">
+    <div><h1><span class="badge-book" aria-hidden="true"></span>教材圖書館</h1>
+      <p>選一座島，翻閱講義、學習地圖與課後練習。</p>
+    </div>
+    <a id="resume" hidden></a>
+  </div>
+  <div id="shelves"></div>
+</section>
+<div id="spread" hidden>
+  <aside id="directory" aria-label="本島教材目錄">
+    <div class="dir-head">
+      <div class="dir-title"><label for="islands">教材目錄</label><button id="shut" aria-label="關閉目錄">✕</button></div>
+      <select id="islands" aria-label="切換島嶼"></select>
+      <input id="search" aria-label="搜尋本島教材" placeholder="搜尋課號、章節或標題" type="search">
+      <div class="filters" aria-label="篩選教材"><button data-kind="all" aria-pressed="true">全部</button><button data-kind="map" aria-pressed="false">地圖</button><button data-kind="saved" aria-pressed="false">已收藏</button></div>
+    </div>
+    <nav id="entries" aria-label="章節"></nav>
+  </aside>
+  <div class="reading">
+    <div class="reading-bar">
+      <button id="menu" class="control" aria-controls="directory" aria-expanded="false">☰ 目錄</button>
+      <a id="course" class="control green"></a>
+      <button id="mark" class="control" aria-pressed="false">☆ 收藏</button>
+      <button id="memo" class="control">寫筆記</button>
+    </div>
+    <article class="paper">
+      <div id="context"></div>
+      <div id="article"></div>
+      <nav class="neighbours" aria-label="相鄰教材" id="neighbours"></nav>
+    </article>
+  </div>
+</div>
+<div role="status" id="status">正在準備書架…</div>
+</main>
+<dialog id="journal-dialog" aria-labelledby="journal-title">
+  <div class="dir-title"><h2 id="journal-title">我的筆記</h2><button id="close" aria-label="關閉筆記">✕</button></div>
+  <div id="writing" hidden>
+    <label for="draft" id="draft-title"></label>
+    <textarea id="draft" rows="6" placeholder="記下這一課的觀察、問題與下一步…"></textarea>
+    <small id="saved" role="status"></small>
+  </div>
+  <div id="records"></div>
+  <p class="hint">筆記、收藏與教材勾選只存在這個瀏覽器。換裝置或清除網站資料前，請匯出備份。</p>
+  <div class="backup"><button class="control green" id="export">匯出 JSON</button><button class="control" id="import">合併備份</button><input type="file" accept=".json,application/json" id="file" hidden></div>
+  <p id="feedback" role="status"></p>
+</dialog>
+<noscript>請啟用 JavaScript 來瀏覽教材。</noscript>
+<script>/*ART*/</script>
+<script>/*CANVAS*/</script>
+<script>
+const CodeTreeLibrary=Object.create(null);
+const LIBRARY_BASE='/*BASE*/';
+/*APP*/
+</script></body></html>

@@ -102,6 +102,8 @@ with sync_playwright() as p:
 print(len(fail),'issues')
 if fail:
     import json
-    (root/'.checks'/'x-sizes.json').write_text(json.dumps(fail,ensure_ascii=False,indent=1),'utf8')
+    report=root/'.artifacts'/'x-sizes.json'
+    report.parent.mkdir(exist_ok=True)
+    report.write_text(json.dumps(fail,ensure_ascii=False,indent=1),'utf8')
     print(*fail[:10],sep='\n')
     raise SystemExit(1)

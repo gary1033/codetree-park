@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$work = Join-Path $root '.checks/python-sdk'
+$work = Join-Path $root '.envs/python-sdk'
 $source = Join-Path $work 'sources'
 $output = Join-Path $work ('build-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $source,$output -Force | Out-Null

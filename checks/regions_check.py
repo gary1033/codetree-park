@@ -87,18 +87,23 @@ def portal(browser, base):
     p.goto(base)
     p.locator('#guide').click()
     quick = p.locator('#timetable')
-    assert quick.locator('.route a').count() == 60
+    assert quick.locator('.route a').count() == 116
     for wh in SIZES:
         resize(p, wh)
         assert quick.evaluate('e=>e.scrollWidth<=e.clientWidth+1'), ('portal', wh)
-        for i,lang in enumerate(['python','cpp','math-park','git-park']):
+        for i,lang in enumerate(['python','cpp','math-park','git-park','sql-park','web-park','cpu-park','os-park','net-park','algo-park','ml-park']):
             if p.locator('.guide-choice').is_visible():
                 p.locator('.guide-choice label').nth(i).click()
             language = quick.locator('.' + lang)
-            assert language.is_visible() and language.locator('.route a').count() == (18,18,16,8)[i]
+            assert language.is_visible() and language.locator('.route a').count() == (18,18,16,8,8,8,8,8,8,8,8)[i]
             assert language.locator('.guide-line a').get_attribute('href') == (lang.split('-')[0]+'.html#map' if i>=2 else lang+'.html#map/panorama')
             assert language.locator('.route a').evaluate_all(
                 "links=>links.every((e,i)=>e.scrollWidth<=e.clientWidth+1&&parseInt(e.textContent)===i+1)"), (lang, wh)
+        if p.locator('.guide-choice').is_visible():
+            p.locator('.guide-choice label').nth(11).click()
+        assert quick.locator('.cross-park').is_visible()
+        assert quick.locator('.plan-links a').evaluate_all("links=>links.map(x=>x.hash)")==[
+            '#plan/route-09','#plan/route-10','#plan/route-11','#plan/route-12','#plan/route-13','#plan/route-14','#plan/route-15','#plan/route-16']
     resize(p, (390, 844))
     p.locator('.guide-choice label').nth(1).click()
     quick.locator('.cpp .guide-line a').click()
@@ -106,7 +111,7 @@ def portal(browser, base):
     assert p.url.endswith('cpp.html#map/panorama')
     assert not errors, errors
     p.context.close()
-    print('OK 60 homepage shortcuts, island switch and panorama link at', len(SIZES), 'sizes.')
+    print('OK 116 homepage shortcuts, island switch and panorama link at', len(SIZES), 'sizes.')
 
 
 def sizes(browser, base, name):

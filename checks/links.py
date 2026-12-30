@@ -30,7 +30,7 @@ if __name__=='__main__':
     with cf.ThreadPoolExecutor(max_workers=7) as ex:
         results=list(ex.map(check,catalog().items()))
     for row in results: print(*row[:3])
-    folder=ROOT/'.checks'
+    folder=ROOT/'.artifacts'
     folder.mkdir(exist_ok=True)
     (folder/'links.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),'utf-8')
     print(len(results),'links, not confirmed:',[key for key,status,t,*_ in results if status!=200 or not t])

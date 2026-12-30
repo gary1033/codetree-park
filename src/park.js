@@ -79,24 +79,23 @@ const Park=(()=>{
     let scene;
     function resize(width,height){
       const stacked=width<510;
-      const tall=stacked || height>510&&(width<900 || width/height<1.18);
+      const tall=stacked || height>510&&(width<900 || width/height<1.075);
       el.classList.toggle('portrait',tall);
       el.classList.toggle('stacked',stacked);
-      const pixel=tall?Math.min(width/420,height/930):Math.min(width/1160,height/510);
+      const rows=stacked?[2,2,2,2,2,1]:tall?[3,3,3,2]:[4,3,4];
+      const pixel=Math.max(width/2220,Math.min(width/(stacked?480:tall?930:1300),height/(tall?1200:705)));
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
+      const top=(el.querySelector('.hero').getBoundingClientRect().bottom-el.getBoundingClientRect().top+5)/pixel;
+      const labelHeight=Math.max(...Array.from(buttons,b=>b.offsetHeight))/pixel;
       ctx.imageSmoothingEnabled=false;
-      scene=ParkArt.landing(w,h,tall,stacked);
+      scene=ParkArt.landing(w,h,tall,rows,top,labelHeight);
       buttons.forEach((e,i)=>{
         const {x,y}=scene.bases[i];
         const unit=scene.scale*pixel;
-        const lbl=y*pixel+(stacked?12:85)*unit;
-        const left=stacked?width*(i%2?.27:.73):x*pixel;
-        e.style.left=left+'px';
-        e.style.top=lbl+'px';
-        e.style.setProperty('--hitX',x*pixel-left+'px');
-        e.style.setProperty('--hitY',stacked?60*unit+'px':'0px');
-        e.style.setProperty('--hitW',294*unit+'px');
-        e.style.setProperty('--hitH',204*unit+'px');
+        e.style.left=x*pixel+'px';
+        e.style.top=(y+scene.offset)*pixel+'px';
+        e.style.setProperty('--hitW',302*unit+'px');
+        e.style.setProperty('--hitH',198*unit+'px');
       })
     }
     function draw(t){if(scene)scene.art.draw(ctx,t)}

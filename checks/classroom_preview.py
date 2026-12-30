@@ -11,7 +11,9 @@ if FILM:
     import imageio_ffmpeg
 
 def tour(browser):
-    options=dict(record_video_dir=ROOT/'.checks'/'film',record_video_size=SIZE) if FILM else {}
+    options=dict(record_video_dir=ROOT/'.artifacts'/'film',record_video_size=SIZE) if FILM else {}
+    if options:
+        options['record_video_dir'].mkdir(parents=True,exist_ok=True)
     ctx=browser.new_context(offline=True,viewport=SIZE,**options)
     p=ctx.new_page()
     p.set_default_timeout(6500)

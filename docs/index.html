@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#68c9f4">
 <title>CodeTree · 程式冒險樂園</title>
-<meta name="description" content="Python 森林島、C++ 機械島、數學島、Git 時光島。四座互動地圖共 60 個大區，從數學推導到雙語實作和版本控制，依先修排出每週學習計畫。">
+<meta name="description" content="十一座互動地圖共 116 個大區。從 Python、C++、數學、Git、SQL、Web 與 CPU 到作業系統、計算機網路、資料結構與演算法、人工智慧與機器學習，依先修安排每週實作。">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://gary1033.github.io/codetree-park/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM5IiBoZWlnaHQ9IjM5IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KPHBhdGggZmlsbD0iIzE3M2IyZCIgZD0iTTIgN2g5djJoNHYzaDNWN2gzVjRoNVYyaDh2OWgtMnY0aC01djJoLTZ2Nmg2djJoNHYzaDJ2NUg0di01aDJ2LTNoNXYtMmg1di01SDl2LTJINXYtM0gyeiIvPgo8cGF0aCBmaWxsPSIjNDliOTUwIiBkPSJNNSA5aDZ2MmgzdjJoMnYzSDl2LTJIN3YtMkg1ek0yMCAxMWgyVjdoNVY1aDV2NmgtM3YyaC01djJoLTR6Ii8+CjxwYXRoIGZpbGw9IiNhN2U2NTYiIGQ9Ik01IDloNnYySDV6TTIyIDdoNVY1aDV2MmgtNXYyaC01ek0xOCAxNmgxdjhoLTF6TTEwIDI3aDV2LTJoOHYyaDN2MkgxMHoiLz4KPHBhdGggZmlsbD0iIzQyYTQ1YiIgZD0iTTcgMjloMjJ2Mkg3eiIvPjwvc3ZnPg==">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CodeTree · 程式冒險樂園">
-<meta property="og:description" content="Python 森林島、C++ 機械島、數學島、Git 時光島。四座互動地圖共 60 個大區，從數學推導到雙語實作和版本控制，依先修排出每週學習計畫。">
+<meta property="og:description" content="十一座互動地圖共 116 個大區。從 Python、C++、數學、Git、SQL、Web 與 CPU 到作業系統、計算機網路、資料結構與演算法、人工智慧與機器學習，依先修安排每週實作。">
 <meta property="og:url" content="https://gary1033.github.io/codetree-park/">
 <meta property="og:image" content="https://gary1033.github.io/codetree-park/cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島、數學島與 Git 時光島">
+<meta property="og:image:alt" content="程式冒險樂園的十一座學習島，從程式語言到系統、網路、演算法與 AI">
 <meta name="twitter:card" content="summary_large_image">
 <style>*{box-sizing:border-box}
 :root{--ink:#172e28;--muted:#61736b;--main:#167450;--deep:#11573e;--soft:#e7f5ec;--line:#dde5de;--shadow:0 2px 3px #1f462306,0 5px 20px #1f462303;--bg:#f6f8f5;--sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -301,15 +301,15 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .park-head .tools{gap:11px}
 .archipelago{width:100%;height:100vh;height:100svh;min-height:550px;position:relative;isolation:isolate;overflow:hidden;container-type:size}
 .sea{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-.hero{position:absolute;top:8%;left:0;width:100%;text-align:center;color:#173654;pointer-events:none}
-.hero h1{gap:0;position:relative;white-space:nowrap;font:1000 min(5.65cqw,9.2cqh)/1.24 "Microsoft JhengHei","PingFang TC",var(--park-font);letter-spacing:.025em}
+.hero{position:absolute;top:3.1%;left:0;width:100%;text-align:center;color:#173654;pointer-events:none}
+.hero h1{gap:0;position:relative;white-space:nowrap;font:1000 min(4.5cqw,6.55cqh)/1.24 "Microsoft JhengHei","PingFang TC",var(--park-font);letter-spacing:.025em}
 .hero h1 span{color:#fffef3;-webkit-text-stroke:.125em #173552;paint-order:stroke fill;
   text-shadow:0 .075em #173552,0 .12em #173552,0 .16em #17588850}
 .hero h1 span:last-of-type{color:#ffe875}
 .hero h1 i{width:.13em;height:.13em;background:#fff9b3;margin-inline:.7em;position:relative;
   box-shadow:0 -.13em #ffe75c,0 .13em #fda22a,-.13em 0 #ffe04a,.13em 0 #ffe04a,0 -.26em #193952,0 .26em #193952,-.26em 0 #193952,.26em 0 #193952,-.13em -.13em #193952,.13em .13em #193952,.13em -.13em #193952,-.13em .13em #193952;animation:blink 3s ease-in-out infinite}
 .hero h1 i:first-child{animation-delay:-1.2s}
-.hero p{margin:clamp(10px,1.85cqh,26px) auto 0;color:#154563;font-weight:700;letter-spacing:.09em;font-size:clamp(14px,min(1.3vw,2.22cqh),23px);line-height:1.6;text-shadow:0 1px 0 #f6feffbf}
+.hero p{margin:clamp(7px,1.38cqh,20px) auto 0;color:#154563;font-weight:700;letter-spacing:.09em;font-size:clamp(14px,min(1.3vw,2.22cqh),23px);line-height:1.6;text-shadow:0 1px 0 #f6feffbf}
 @keyframes blink{0%,70%,100%{scale:1}80%{scale:.8}90%{scale:1.14}}
 .course{--accent:#12744b;--face:#1eab66;--shadow:#0f6843;--rim:#1b394a;position:absolute;translate:-50% -50%;z-index:2}
 .course.cpp{--accent:#1d55a3;--face:#387fea;--shadow:#254d98}
@@ -330,10 +330,9 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .course .ticket:is(:hover,:focus-visible){translate:0 -5px;background:#fffdf3;box-shadow:0 .14em 0 var(--rim),0 .52em 0 #0d406363,inset 0 -.22em #ffdf88,0 0 0 4px #fff7b1}
 .ticket:is(:hover,:focus-visible) .go{scale:1.055}
 .course .ticket:active{translate:0 1px}
-.archipelago.portrait .hero{top:max(9%,67px)}
-.portrait .hero h1{font-size:min(10.2vw,5.7cqh)}
-.portrait .hero p{font-size:clamp(13px,min(3.6vw,2.05cqh),19px);letter-spacing:.06em;margin-top:11px}
-.portrait .course .ticket.primary{font-size:clamp(15px,min(4.7vw,2.2cqh),23px)}
+.archipelago.portrait .hero{top:max(5.6%,62px)}
+.portrait .hero h1{font-size:min(9vw,4.7cqh)}
+.portrait .hero p{font-size:clamp(13px,min(3.45vw,1.95cqh),19px);letter-spacing:.04em;margin-top:7px}
 .portrait .board-sub{font-size:max(.70em,12px)}
 .portrait .hit{height:min(29cqh,var(--hitH))}
 #legacy{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -365,12 +364,9 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .guides .button.light{color:var(--deep)}
 @media(max-width:710px){.park-head{padding:14px}.park-head .tools{gap:7px}.park-head .logo{font-size:21px;gap:4px}.park-head .logo svg{width:32px}.park-head .toy{min-width:37px;height:38px;padding:0 9px;font-size:13px;gap:5px}.park-head .round{width:37px}.notebook span{display:none}.guides{grid-template-columns:1fr}.guides article{padding:14px}#timetable{padding:18px}}
 @media(max-width:370px){.park-head{padding:14px 9px}.park-head .tools{gap:5px}.park-head .logo{font-size:19px}.park-head .logo svg{width:26px}.park-head #guide svg{display:none}}
-@media(min-aspect-ratio: 11/6) and (min-width:800px){.hero{top:6%}}
-@media(max-height:735px) and (min-width:660px){.archipelago:not(.portrait) .hero{top:10.9%}.park-head{padding:12px 19px}}
-@media(max-height:650px){.portrait .hero h1{font-size:clamp(30px,5.2vh,36px)}.portrait .hero p{margin-top:6px;font-size:12px}.archipelago.portrait .hero{top:65px}}
-@media(max-height:680px){.portrait .hero p{display:none}.archipelago:not(.portrait) .hero{top:13%}.archipelago:not(.portrait) .hero h1{font-size:min(5.65cqw,8.3cqh)}.archipelago:not(.portrait) .hero p{margin:7px auto 0;font-size:13px}}
-@media(min-width:660px) and (max-width:920px){.archipelago:not(.portrait) .hero{top:13.8%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
-@media(max-width:659px){.archipelago:not(.portrait) .hero{top:14%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
+@media(max-height:735px) and (min-width:660px){.park-head{padding:12px 19px}}
+@media(max-height:680px){.hero p{display:none}}
+@media(min-width:711px) and (max-width:1119px){.portal .archipelago .hero{top:max(80px,calc(2.6vh + 56px))}.archipelago .hero h1{font-size:min(5vw,6cqh)}.archipelago .hero p{display:none}}
 .guides .course-entry{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#115c43;color:#fff;border-radius:8px;padding:10px 9px;margin:0 0 10px;font-size:clamp(13px,1.3vw,15px);font-weight:700;line-height:1.45}
 .guides .course-entry:hover,.guides .course-entry:focus-visible{background:#0c4734}
 .guides .course-entry svg{flex:none}
@@ -411,18 +407,38 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 }
 .course.math-park{--accent:#713ea1;--face:#9855ce;--shadow:#643287}
 .math-park .board-title strong{font-family:var(--park-font);font-size:1.28em;letter-spacing:.015em}
-.archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.57cqw,2.65cqh),26px);gap:.72em}
-.portrait .course .ticket.primary{font-size:clamp(14px,min(4.45vw,2.12cqh),22px);gap:.6em;padding-inline:.96em .69em}
+.archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.46cqw,2.21cqh),24px);gap:.72em}
+.portrait .course .ticket.primary{font-size:clamp(13px,min(2.04vw,1.92cqh),21px);gap:.6em;padding-inline:.96em .69em}
+.course.sql-park{--accent:#066961;--face:#0da994;--shadow:#05645b}
+.course.web-park{--accent:#a42d60;--face:#e75689;--shadow:#9f275b}
+.course.cpu-park{--accent:#374ea3;--face:#6665dc;--shadow:#303d93}
+.guides .sql-park{--main:#066961;--deep:#074f4a;--soft:#e7fbf7}
+.guides .web-park{--main:#a42d60;--deep:#812148;--soft:#fff0f4}
+.guides .cpu-park{--main:#374ea3;--deep:#283978;--soft:#eef0ff}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) :is(.course-entry,.primary){background:var(--main);border-color:var(--deep)}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) :is(.course-entry,.primary):hover{background:var(--deep)}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) .express{margin-bottom:13px}
+.course.os-park{--accent:#984612;--face:#e38828;--shadow:#a34d16}
+.course.net-park{--accent:#145d93;--face:#278cce;--shadow:#125481}
+.course.algo-park{--accent:#426315;--face:#75a929;--shadow:#485e12}
+.course.ml-park{--accent:#863486;--face:#b24ba9;--shadow:#752777}
+.guides .os-park{--main:#9a491b;--deep:#71320d;--soft:#ffeed9}
+.guides .net-park{--main:#125f99;--deep:#124472;--soft:#e0f2ff}
+.guides .algo-park{--main:#48661a;--deep:#324d0d;--soft:#edf5ce}
+.guides .ml-park{--main:#753f96;--deep:#572775;--soft:#f2e6ff}
 .course.git-park{--accent:#b33f1d;--face:#e36132;--shadow:#a3321f}
 .guides .git-park{--main:#ad401c;--deep:#903219;--soft:#fff3e8}
 .guides .git-park :is(.course-entry,.primary){background:#ad401c;border-color:#903219}
 .guides .git-park :is(.course-entry,.primary):hover{background:#903219}
 .guides .git-park .express{margin-bottom:13px}
-.archipelago.stacked .ticket.primary{font-size:clamp(13px,3.53vw,18px);gap:.46em;padding-inline:.82em .62em}
-.stacked .go{width:2em;height:2em}
-.stacked .board-sub{font-size:clamp(11px,2.9vw,13px);letter-spacing:0}
-.stacked .course .hit{left:calc(50% + var(--hitX));bottom:calc(50% - var(--hitY));height:var(--hitH)}
-@media(max-width:363px){.stacked .go{display:none}}
+.archipelago.stacked .course .ticket.primary{font-size:clamp(12px,3.45vw,17px);gap:.34em;padding-inline:.79em}
+.stacked .go{display:none}
+.stacked .board-sub{font-size:clamp(10px,2.85vw,13px);letter-spacing:0}
+@media(min-width:510px) and (max-width:680px){
+ .portrait .course .ticket .go{display:none}
+ .portrait .course .ticket.primary{font-size:clamp(12px,2.3vw,15px);padding-inline:.75em}
+ .portrait .board-sub{font-size:clamp(10px,1.82vw,12px);letter-spacing:0}
+}
 @media(min-width:900px) and (max-width:1030px){
  .archipelago:not(.portrait) .ticket.primary{padding-inline:.87em .65em;gap:.5em}
  .archipelago:not(.portrait) .go{width:2em;height:2em}
@@ -464,42 +480,66 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
  .guide-choice:has([value="cpp"]:checked) + .guides article:not(.cpp),
  .guide-choice:has([value="python"]:checked) + .guides article:not(.python),
  .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park),
- .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park){display:none}
+ .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park),
+ .guide-choice:has([value="sql"]:checked) + .guides article:not(.sql-park),
+ .guide-choice:has([value="web"]:checked) + .guides article:not(.web-park),
+ .guide-choice:has([value="cpu"]:checked) + .guides article:not(.cpu-park),
+ .guide-choice:has([value="os"]:checked) + .guides article:not(.os-park),
+ .guide-choice:has([value="net"]:checked) + .guides article:not(.net-park),
+ .guide-choice:has([value="algo"]:checked) + .guides article:not(.algo-park),
+ .guide-choice:has([value="ml"]:checked) + .guides article:not(.ml-park),
+ .guide-choice:has([value="plan"]:checked) + .guides article:not(.cross-park){display:none}
+}
+#timetable .cross-park>p{font-size:14px;line-height:1.55;margin:0 0 8px}
+.guides .plan-links{display:grid;gap:9px}
+.plan-links a{display:grid;gap:4px;font-size:14px;line-height:1.55;background:var(--soft);border-radius:10px;padding:11px}
+.plan-links a:hover,.plan-links a:focus-visible{background:#dff1e0}
+.plan-links strong{display:flex;justify-content:space-between;color:var(--deep);font-size:16px}
+@media(min-width:631px) and (max-width:1119px){
+ .guide-choice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .guide-choice label{padding-inline:1px;font-size:14px}
+}
+@media(max-width:630px){
+ .guide-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .guide-choice label{font-size:14px;padding-inline:1px}
 }
 @media(max-width:750px) and (max-height:715px){
  .archipelago.portrait .hero{top:61px}
  .archipelago.portrait .hero h1{font-size:clamp(26px,5.1vh,36px)}
  .archipelago.portrait .hero p{display:none}
 }
-@media(min-width:540px) and (max-height:510px){
+@media(min-width:510px) and (max-height:510px){
  .archipelago{min-height:320px}
- .archipelago:not(.portrait) .hero{top:56px}
+ .archipelago:not(.portrait) .hero{top:51px}
  .archipelago:not(.portrait) .hero p{display:none}
  .archipelago:not(.portrait) .hero h1{font-size:clamp(24px,7.6cqh,34px)}
  .park-head{padding:8px 13px}
  .archipelago:not(.portrait) .ticket.primary{font-size:clamp(13px,2cqw,16px);padding-inline:.86em .62em;gap:.5em}
 }
-@media(min-width:540px) and (max-width:620px) and (max-height:510px){
+@media(min-width:510px) and (max-width:620px) and (max-height:510px){
  .archipelago:not(.portrait) .ticket .go{display:none}
- .archipelago:not(.portrait) .ticket.primary{padding-inline:.9em}
+ .archipelago:not(.portrait) .ticket.primary{font-size:clamp(11px,2.22vw,13px);padding-inline:.79em}
 }
-#notebooks{width:min(500px,94vw);max-height:90svh;overscroll-behavior:contain;background:white;color:var(--ink);text-align:left;line-height:1.6;overflow-wrap:anywhere}
-#notebooks h2{font-size:21px}
-#notebooks .row{gap:10px}
-#notebooks p{color:var(--muted);font-size:15px;margin:14px 0}
-#notebooks .book-target{display:grid;background:var(--soft);color:var(--deep);border-radius:12px;padding:12px 16px;margin:14px 0}
-#notebooks .button{white-space:normal;text-align:center}
-#notebooks .primary{background:var(--main);color:white;border-color:var(--deep)}
-#notebooks .primary:not([href]){opacity:.55}
-#notebooks details{margin-top:16px}
-#notebooks summary,#notebooks .book-more a{color:var(--main);font-weight:650;cursor:pointer}
-#notebooks label{font-weight:600;font-size:14px}
-#notebooks input{display:block;width:100%;border:1px solid var(--line);padding:8px 11px;border-radius:10px;margin:4px 0 12px;background:#fff;color:var(--ink);font-size:16px;font-weight:400}
-#notebooks .book-more{border-top:1px solid var(--line);margin-top:18px;padding-top:13px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:14px}
-#book-status{display:block;font-size:14px;color:var(--main)}
-#book-status:not(:empty){margin-top:12px}
-@media(max-width:480px){#notebooks{padding:17px}#notebooks h2{font-size:18px}#notebooks p{font-size:14px}}
 
+/* Reserve the art above each ticket when the six rows share a short phone screen. */
+@media(max-width:509px){
+ .archipelago.stacked .course .ticket.primary{padding:.38em .82em .46em}
+ .stacked .board-sub{margin-top:.18em}
+ .archipelago.stacked .hero{top:61px}
+ .archipelago.stacked .hero h1{font-size:clamp(26px,8.7vw,37px)}
+ .archipelago.stacked .hero p{margin-top:3px}
+}
+@media(max-width:509px) and (max-height:690px){
+ .stacked .course .board-sub{display:none}
+ .archipelago.stacked .course .ticket.primary{font-size:clamp(12px,3.6vw,15px);min-height:35px}
+ .archipelago.stacked .hero h1{font-size:clamp(25px,7.7vw,31px)}
+}
+@media(min-width:510px) and (max-width:899px) and (max-height:510px){
+ .archipelago:not(.portrait) .ticket.primary{padding-block:.35em .42em}
+}
+@media(min-width:900px) and (max-height:570px){
+ .archipelago:not(.portrait) .ticket.primary{padding-block:.38em .46em}
+}
 </style>
 </head>
 <body class="portal">
@@ -513,7 +553,7 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 
 <div class="tools">
 <button class="toy" id="guide" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/></svg>快速選課</button>
-<a class="toy notebook" href="obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2F00%20Python%20%E8%88%87%20C%2B%2B%20%E6%8A%80%E8%83%BD%E6%A8%B9" aria-label="開啟 Obsidian 筆記"><svg width="17" height="21" viewBox="0 0 18 21" aria-hidden="true"><path fill="#744bd2" d="M1 15 4 5l7-5 6 9-2 10-7 2Z"/><path fill="#a786fb" d="M4 5 11 0 9 8 1 15Z"/><path fill="#5939ad" d="M9 8 8 21 1 15Z"/><path fill="#9873ec" d="M9 8 17 9 15 19Z"/></svg><span>Obsidian</span></a>
+<a class="toy notebook" href="reader.html" aria-label="開啟教材圖書館"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4Q7 2 12 6Q17 2 22 4V20Q17 18 12 21Q7 18 2 20Z" fill="#ffdc76"/><path d="M12 6V21M5 9L9 10M15 10L19 9"/></svg><span>教材圖書館</span></a>
 <button class="toy round" data-motion aria-label="暫停地圖動畫"></button>
 </div>
 </header>
@@ -540,6 +580,34 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <span class="hit"></span>
 <span class="plaque"><span class="board-title"><strong>Git</strong>時光島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
 </a></article>
+<article class="course sql-park"><a class="primary ticket" href="sql.html" aria-label="進入 SQL 資料島學習地圖" title="SQL 資料島">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>SQL</strong>資料島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course web-park"><a class="primary ticket" href="web.html" aria-label="進入 Web 前端島學習地圖" title="Web 前端島">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>Web</strong>前端島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course cpu-park"><a class="primary ticket" href="cpu.html" aria-label="進入 CPU 晶片島學習地圖" title="CPU 晶片島">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>CPU</strong>晶片島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course os-park"><a class="primary ticket" href="os.html" aria-label="進入 OS 調度島 · 作業系統學習地圖" title="OS 調度島 · 作業系統">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>OS</strong>調度島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course net-park"><a class="primary ticket" href="net.html" aria-label="進入 Net 通訊島 · 計算機網路學習地圖" title="Net 通訊島 · 計算機網路">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>Net</strong>通訊島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course algo-park"><a class="primary ticket" href="algo.html" aria-label="進入 Algo 演算島 · 資料結構與演算法學習地圖" title="Algo 演算島 · 資料結構與演算法">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>Algo</strong>演算島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
+<article class="course ml-park"><a class="primary ticket" href="ml.html" aria-label="進入 AI 智慧島 · 人工智慧與機器學習學習地圖" title="AI 智慧島 · 人工智慧與機器學習">
+<span class="hit"></span>
+<span class="plaque"><span class="board-title"><strong>AI</strong>智慧島</span><span class="board-sub">8 大區 · 32 堂 · 8 挑戰</span></span><span class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg></span>
+</a></article>
 </section>
 </main>
 <dialog id="timetable" aria-labelledby="timetable-title">
@@ -550,6 +618,14 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <label><input type="radio" name="quick-lang" value="cpp">C++</label>
 <label><input type="radio" name="quick-lang" value="math">數學</label>
 <label><input type="radio" name="quick-lang" value="git">Git</label>
+<label><input type="radio" name="quick-lang" value="sql">SQL</label>
+<label><input type="radio" name="quick-lang" value="web">Web</label>
+<label><input type="radio" name="quick-lang" value="cpu">CPU</label>
+<label><input type="radio" name="quick-lang" value="os">系統</label>
+<label><input type="radio" name="quick-lang" value="net">網路</label>
+<label><input type="radio" name="quick-lang" value="algo">演算法</label>
+<label><input type="radio" name="quick-lang" value="ml">AI</label>
+<label><input type="radio" name="quick-lang" value="plan">跨島</label>
 </div>
 <div class="guides"><article class="python"><div class="guide-line"><h3>Python</h3>
     <a href="python.html#map/panorama" aria-label="瀏覽 Python 全景">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
@@ -567,7 +643,7 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
     <a href="math.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
     <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="route" role="group" aria-label="數學大區"><a href="math.html#area/01"><span>01</span>邏輯與證明<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/02"><span>02</span>組合與計數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/03"><span>03</span>圖論與偏序<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/04"><span>04</span>離散最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/05"><span>05</span>數與代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/06"><span>06</span>機率模型<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/07"><span>07</span>統計推論<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/08"><span>08</span>實驗設計<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/09"><span>09</span>函數與極限<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/10"><span>10</span>微積分<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/11"><span>11</span>數值方法<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/12"><span>12</span>連續最佳化<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/13"><span>13</span>幾何與三角<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/14"><span>14</span>線性代數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/15"><span>15</span>微分方程<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="math.html#area/16"><span>16</span>訊號與控制<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
-    <a class="express" href="math.html#plan">排四島共用的週計畫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="express" href="math.html#plan">排十一座島的週計畫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
     <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article><article class="git-park"><div class="guide-line"><h3>Git 時光島</h3>
     <a href="git.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
@@ -579,11 +655,78 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
     <a class="trace-entry" href="git.html#learn/G23">親手解決合併衝突<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <a class="trace-entry" href="git.html#guide">查指令用法和範例<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     <div class="launch"><a class="button primary" href="git.html" aria-label="Git 時光島學習地圖">學習地圖</a>
-    <a class="button light" href="git.html#learn/G01">從第一堂開始</a></div></article></div>
+    <a class="button light" href="git.html#learn/G01">從第一堂開始</a></div></article><article class="sql-park"><div class="guide-line"><h3>SQL 資料島</h3>
+    <a href="sql.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="sql.html#catalog">SQL 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="SQL 大區"><a href="sql.html#area/01"><span>01</span>查詢碼頭<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/02"><span>02</span>篩選水閘<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/03"><span>03</span>統計糧倉<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/04"><span>04</span>關聯雙橋<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/05"><span>05</span>子查詢灣<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/06"><span>06</span>建表工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/07"><span>07</span>交易船塢<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="sql.html#area/08"><span>08</span>分析燈塔<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="sql.html#lab">自由查詢室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="sql.html#learn/S20">S20 · 一張不漏的營收表<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="sql.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="sql.html" aria-label="SQL 資料島學習地圖">學習地圖</a>
+    <a class="button light" href="sql.html#learn/S01">從第一堂開始</a></div></article><article class="web-park"><div class="guide-line"><h3>Web 前端島</h3>
+    <a href="web.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="web.html#catalog">Web 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="Web 大區"><a href="web.html#area/01"><span>01</span>結構廣場<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/02"><span>02</span>表單小站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/03"><span>03</span>樣式花園<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/04"><span>04</span>排版街區<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/05"><span>05</span>響應碼頭<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/06"><span>06</span>腳本工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/07"><span>07</span>事件劇場<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="web.html#area/08"><span>08</span>互動市集<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="web.html#lab">網頁試作室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="web.html#learn/W35">W35 · 加減票不會變成負數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="web.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="web.html" aria-label="Web 前端島學習地圖">學習地圖</a>
+    <a class="button light" href="web.html#learn/W01">從第一堂開始</a></div></article><article class="cpu-park"><div class="guide-line"><h3>CPU 晶片島</h3>
+    <a href="cpu.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="cpu.html#catalog">CPU 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="CPU 大區"><a href="cpu.html#area/01"><span>01</span>位元燈塔<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/02"><span>02</span>正負鏡湖<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/03"><span>03</span>邏輯閘門<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/04"><span>04</span>運算工廠<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/05"><span>05</span>時脈車站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/06"><span>06</span>記憶倉庫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/07"><span>07</span>指令機房<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="cpu.html#area/08"><span>08</span>控制中樞<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="cpu.html#lab">晶片實驗室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="cpu.html#learn/H37">H37 · 一拍一拍倒數<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="cpu.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="cpu.html" aria-label="CPU 晶片島學習地圖">學習地圖</a>
+    <a class="button light" href="cpu.html#learn/H01">從第一堂開始</a></div></article><article class="os-park"><div class="guide-line"><h3>OS 調度島</h3>
+    <a href="os.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="os.html#catalog">作業系統 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="作業系統 大區"><a href="os.html#area/01"><span>01</span>行程車站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/02"><span>02</span>排程塔台<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/03"><span>03</span>分頁旅館<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/04"><span>04</span>換頁倉庫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/05"><span>05</span>並行工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/06"><span>06</span>同步閘口<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/07"><span>07</span>檔案書庫<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="os.html#area/08"><span>08</span>復原港口<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="os.html#lab">系統實驗室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="os.html#learn/O10">O10 · 替三個互動視窗排班<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="os.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="os.html" aria-label="OS 調度島學習地圖">學習地圖</a>
+    <a class="button light" href="os.html#learn/O01">從第一堂開始</a></div></article><article class="net-park"><div class="guide-line"><h3>Net 通訊島</h3>
+    <a href="net.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="net.html#catalog">計算機網路 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="計算機網路 大區"><a href="net.html#area/01"><span>01</span>位元碼頭<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/02"><span>02</span>排隊匝道<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/03"><span>03</span>交換車站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/04"><span>04</span>路由燈塔<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/05"><span>05</span>重組工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/06"><span>06</span>名稱郵局<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/07"><span>07</span>網頁驛站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="net.html#area/08"><span>08</span>傳輸指揮<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="net.html#lab">封包實驗室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="net.html#learn/N24">N24 · 重複到達也只讀一次<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="net.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="net.html" aria-label="Net 通訊島學習地圖">學習地圖</a>
+    <a class="button light" href="net.html#learn/N01">從第一堂開始</a></div></article><article class="algo-park"><div class="guide-line"><h3>Algo 演算島</h3>
+    <a href="algo.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="algo.html#catalog">資料結構與演算法 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="資料結構與演算法 大區"><a href="algo.html#area/01"><span>01</span>陣列花圃<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/02"><span>02</span>堆疊棧橋<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/03"><span>03</span>排序廣場<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/04"><span>04</span>查找樹屋<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/05"><span>05</span>優先塔台<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/06"><span>06</span>走訪車站<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/07"><span>07</span>最短航線<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="algo.html#area/08"><span>08</span>規劃城堡<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="algo.html#lab">演算法實驗室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="algo.html#learn/D35">D35 · 設計值得繞路的票價<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="algo.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="algo.html" aria-label="Algo 演算島學習地圖">學習地圖</a>
+    <a class="button light" href="algo.html#learn/D01">從第一堂開始</a></div></article><article class="ml-park"><div class="guide-line"><h3>AI 智慧島</h3>
+    <a href="ml.html#map">看全景 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="course-entry" href="ml.html#catalog">人工智慧與機器學習 課表　32 堂 ＋ 8 挑戰<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="route" role="group" aria-label="人工智慧與機器學習 大區"><a href="ml.html#area/01"><span>01</span>資料田野<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/02"><span>02</span>回歸畫室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/03"><span>03</span>梯度山谷<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/04"><span>04</span>鄰居小鎮<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/05"><span>05</span>評估站台<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/06"><span>06</span>分群湖畔<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/07"><span>07</span>神經工坊<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="ml.html#area/08"><span>08</span>文字星台<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+    <a class="express" href="ml.html#lab">模型實驗室<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="ml.html#learn/L15">L15 · 三步內學會斜率<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <a class="trace-entry" href="ml.html#guide">觀念速查與延伸閱讀<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+    <div class="launch"><a class="button primary" href="ml.html" aria-label="AI 智慧島學習地圖">學習地圖</a>
+    <a class="button light" href="ml.html#learn/L01">從第一堂開始</a></div></article><article class="cross-park"><div class="guide-line"><h3>跨島計畫</h3>
+      <a href="math.html#plan">自行選課 →</a></div>
+      <p>先看看每週怎麼排。儲存後才會變更你的計畫。</p>
+      <div class="plan-links"><a href="math.html#plan/route-09">
+       <strong>售票資料與交易 <span aria-hidden="true">→</span></strong><span>用 SQL 核對售票金額，再用 Python 把操作包進交易，練習只撤回其中一步。</span></a><a href="math.html#plan/route-10">
+       <strong>互動售票台 <span aria-hidden="true">→</span></strong><span>做好售票表單，查出每項設施的營收，再到 Git 練習留下第一筆提交。</span></a><a href="math.html#plan/route-11">
+       <strong>位元與記憶體 <span aria-hidden="true">→</span></strong><span>先用位址預測哪一次讀取會命中，再用 C++ 寫出四槽直接映射快取。</span></a><a href="math.html#plan/route-12">
+       <strong>系統排程與換頁 <span aria-hidden="true">→</span></strong><span>比較三件工作的回應時間，再對照 CPU 快取與作業系統頁框各自留下了什麼。</span></a><a href="math.html#plan/route-13">
+       <strong>從網頁到封包 <span aria-hidden="true">→</span></strong><span>從互動售票台往下看，追一次亂序交付，再核對同一份公告何時需要重新下載。</span></a><a href="math.html#plan/route-14">
+       <strong>園區導航與最短路 <span aria-hidden="true">→</span></strong><span>用同一張路網比較最少跳數和最低費用，再到 Python 與 C++ 實作並驗證何時可以停下來。</span></a><a href="math.html#plan/route-15">
+       <strong>模型訓練與決策 <span aria-hidden="true">→</span></strong><span>在散點圖觀察權重更新，再用分類代價挑門檻，最後用 Python 驗算每一筆決策。</span></a><a href="math.html#plan/route-16">
+       <strong>四島全修 <span aria-hidden="true">→</span></strong><span>依序學作業系統、計算機網路、資料結構與演算法、人工智慧。共 160 個單元，約 66 小時 40 分。</span></a></div></article></div>
 <p><a class="tour-entry" href="steps.html">先看逐行圖解教室</a>　試試共用、複製、傳值和參考。<br>先猜下一步　<a href="steps.html#practice/python">Python 題庫</a>　·　<a href="steps.html#practice/cpp">C++ 題庫</a><br>進度可從各島的「學習進度」匯出。</p>
 </dialog>
 <section id="legacy" hidden><button id="old">下載舊版紀錄 JSON</button></section>
-<noscript>請啟用 JavaScript 後選擇 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a> 或 <a href="git.html">Git 時光島</a>。</noscript>
+<noscript>請啟用 JavaScript 後選擇 <a href="python.html">Python</a>、<a href="cpp.html">C++</a>、<a href="math.html">數學島</a>、<a href="git.html">Git 時光島</a>、<a href="sql.html">SQL 資料島</a>、<a href="web.html">Web 前端島</a>、<a href="cpu.html">CPU 晶片島</a>、<a href="os.html">OS 調度島 · 作業系統</a>、<a href="net.html">Net 通訊島 · 計算機網路</a>、<a href="algo.html">Algo 演算島 · 資料結構與演算法</a>、<a href="ml.html">AI 智慧島 · 人工智慧與機器學習</a>。</noscript>
 <script>
 'use strict';
 // CodeTree Park · original, procedurally drawn pixel scenery.
@@ -1191,7 +1334,239 @@ const ParkArt=(()=>{
       oval(x+(i%2?1:-1)*p*30,y-7-p*4,round(2+7*p),round(2+3*p),'rgba(255,251,226,'+(1-p)+')')
     }})
   }
+  // Landmarks fit both the harbour and a course map.
+  function dataTower(a,x,y){
+    const {box,rect,oval,ball,line}=a;
+    oval(x,y-1,45,8,'#24685d');
+    for(const side of [-1,1]){
+      const u=x+side*39;
+      line([x,y-43,u,y-43,u,y-4],ink,9);
+      line([x,y-43,u,y-43,u,y-4],gold,6);
+      line([x,y-45,u-1,y-45,u-1,y-6],ivory,2);
+      box(u-6,y-32,13,8,yellow);
+      box(u-6,y-12,13,11,'#29918c');
+    }
+    for(let j=0;j<3;j++){
+      const v=y-12-23*j;
+      oval(x,v,33,11,ink);
+      rect(x-33,v-21,67,22,ink);
+      oval(x,v-1,31,9,'#156575');
+      rect(x-31,v-20,63,20,'#156575');
+      rect(x-28,v-16,48,18,'#1bb9af');
+      rect(x-23,v-17,8,17,'#7af0cd');
+      rect(x-11,v-15,3,17,white);
+      oval(x,v-21,33,11,ink);
+      oval(x,v-21,31,9,ivory);
+      oval(x,v-22,27,7,'#45dfca');
+      rect(x-17,v-25,19,2,white);
+      box(x+4,v-8,20,7,dark);
+      a.motion(t=>{
+        for(let k=0;k<3;k++)rect(x+6+k*6,v-6,4,3,(floor(t*3)+j+k)%3===0?yellow:'#5ee9cd');
+      });
+    }
+    flag(a,x+15,y-82,red,13);
+    box(x-14,y-8,29,11,'#eda449');rect(x-10,y-6,21,9,ink);
+    for(let j=0;j<4;j++)box(x-17-j*2,y+3+3*j,35+j*4,4,ivory);
+    a.motion(t=>{for(let j=0;j<3;j++)ball(x-3+9*sin(t*2+j),y-83-(t*13+j*10)%31,3,3,'#a7ffea','#226a8c')});
+  }
+  function webTheater(a,x,y){
+    const {box,rect,oval,ball,line}=a;
+    oval(x,y,48,8,'#785169');
+    for(let s of [-1,1]){
+      line([x,y-73,x+s*19,y-99],ink,4);
+      ball(x+s*19,y-99,5,5,yellow);
+      box(x+s*32-6,y-20,13,21,'#da607e');
+    }
+    box(x-47,y-78,95,62,'#a63767');box(x-45,y-77,91,56,'#ff8197');
+    rect(x-41,y-75,79,3,'#ffd4bf');
+    box(x-40,y-68,68,42,ivory);box(x-37,y-65,62,36,'#24496c');
+    rect(x-36,y-64,60,6,'#69d6ec');
+    for(let i=0;i<3;i++)rect(x-34+i*5,y-63,3,3,[red,yellow,white][i]);
+    line([x-17,y-52,x-26,y-44,x-17,y-37],'#88f5cd',4);
+    line([x+5,y-52,x+14,y-44,x+5,y-37],'#88f5cd',4);
+    line([x-2,y-54,x-10,y-35],yellow,3);
+    for(let i=0;i<2;i++){ball(x+36,y-61+i*14,6,6,ivory);rect(x+33,y-63+i*14,7,2,wine)}
+    for(let i=0;i<4;i++)rect(x+31,y-37+i*3,11,2,wine);
+    box(x-24,y-18,49,21,ivory);box(x-12,y-13,25,16,'#6b315c');
+    rect(x-1,y-12,2,15,'#ffb673');
+    for(let i=0;i<9;i++)box(x-31+i*7,y-21,8,10,i%2?white:coral);
+    a.motion(t=>{
+      const u=x+9+round(sin(t*1.2)*9),v=y-42+round(cos(t*1.2)*5);
+      a.poly([u,v,u+12,v+9,u+7,v+9,u+10,v+15,u+6,v+16,u+3,v+10,u,v+13],white,ink);
+    });
+  }
+  function chipWorks(a,x,y){
+    const {rect,line,box,ball,oval}=a;
+    oval(x,y-2,49,10,'#494b80');
+    box(x-42,y-84,85,84,'#454697');box(x-40,y-82,81,78,'#556aca');
+    for(let side of [-1,1]){
+      for(let i=0;i<5;i++){
+        const j=i*8-16,v=y-44+j;
+        box(x+side*30-6,v-2,13,5,yellow);
+        box(x+j-2,y-44+side*30-6,5,13,yellow);
+        line([x+side*37,v,x+side*44,v,x+side*51,v+side*6],dark,3);
+        line([x+side*37,v,x+side*44,v,x+side*51,v+side*6],yellow);
+        ball(x+side*51,v+side*6,3,3,ivory);
+      }
+      for(let j of [-1,1])ball(x+side*34,y-44+j*31,4,4,ivory);
+    }
+    box(x-26,y-70,53,53,'#8596e9');box(x-23,y-67,47,47,dark);
+    box(x-18,y-62,37,37,'#264977');
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)box(x-16+i*8,y-60+j*8,9,9,'#4395c5');
+    box(x-16,y-11,33,14,'#9dacee');box(x-11,y-8,23,11,ink);
+    rect(x-2,y-7,4,10,ivory);flag(a,x-23,y-83,yellow,11);
+    a.motion(t=>{
+      const k=floor(t*5)%16;
+      for(let i=0;i<4;i++){
+        const j=(k+16-i)%16;
+        rect(x-15+j%4*8,y-59+floor(j/4)*8,7,7,[white,'#ffdf60','#73f8ec','#39c9d9'][i]);
+      }
+    });
+  }
+  // A dispatcher moves a time slice across three rails, one job at a time.
+  function dispatchHall(a,x,y){
+    const {rect,box,ball,oval,line,poly}=a;
+    oval(x,y,53,9,'#96513a');
+    for(const side of [-1,1]){
+      const p=x+side*36;
+      box(p-9,y-77,19,77,'#bd5231');rect(p-7,y-75,6,73,'#ff9948');
+      for(let j=0;j<4;j++)box(p-11,y-26-14*j,23,6,ivory);
+      box(p-12,y-80,25,10,red);rect(p-10,y-79,21,3,coral);
+      rect(p-7,y-8,15,8,wine);
+    }
+    box(x-34,y-66,69,67,'#814328');
+    box(x-31,y-63,63,62,'#ffc453');
+    poly([x-48,y-64,x-23,y-81,x+23,y-81,x+48,y-64],red,ink);
+    box(x-48,y-64,97,7,'#f07c35');rect(x-45,y-63,91,2,ivory);
+    box(x-30,y-55,61,35,ivory);box(x-27,y-52,55,29,dark);
+    for(let j=0;j<3;j++){
+      const v=y-47+j*9;
+      rect(x-24,v,49,3,'#405075');
+      rect(x-22+j*6,v-1,15,5,['#9af4c0','#62dbff',yellow][j]);
+      rect(x+12-j*5,v-1,10,5,['#9af4c0','#62dbff',yellow][j]);
+    }
+    box(x-13,y-16,27,18,wine);rect(x-1,y-14,3,15,'#ffde96');
+    for(let i=0;i<4;i++)box(x-18-2*i,y+2+i*3,37+4*i,4,ivory);
+    flag(a,x+18,y-99,'#fd9734',15);
+    a.motion(t=>{
+      gear(a,x,y-79,18,t*.52,yellow);
+      const u=x+floor(t*18%49)-24;
+      rect(u,y-52,2,29,white);rect(u-2,y-52,6,3,white);
+      for(let s of [-1,1])for(let i=0;i<3;i++){
+        const f=(t*.33+i/3+(s+1)/5)%1;
+        ball(x+36*s+sin(t*1.8+i)*f*7,y-84-f*23,3+f*3,3+f*3,'#ffecc5','#ca8e61');
+      }
+    });
+  }
+  function relayDish(a,x,y){
+    const {rect,box,ball,oval,line,poly,bar}=a;
+    oval(x,y,55,11,'#355b8a');
+    for(const side of [-1,1]){
+      const u=x+side*41;
+      box(u-7,y-21,15,23,'#297bc6');
+      line([u-9,y-21,u,y-76,u+9,y-21],dark,3);
+      for(let i=0;i<5;i++)bar(u-i-1,y-64+i*10,u+i+2,y-54+i*10,ivory,2);
+      ball(u,y-78,4,5,coral);
+    }
+    box(x-29,y-25,59,26,'#397bca');
+    box(x-24,y-29,49,22,'#69d4f9');
+    rect(x-23,y-28,46,4,white);box(x-13,y-18,27,20,'#1a447f');
+    for(let i=0;i<5;i++)rect(x-10+i*5,y-15,3,12,'#8bf4f7');
+    poly([x-18,y-29,x-12,y-68,x+11,y-68,x+18,y-29],ivory,dark);
+    box(x-21,y-34,43,8,'#4c85c8');ball(x,y-57,11,11,gold);
+    // Tilted parabolic antenna with a lit feed horn.
+    const arc=[];
+    for(let i=-38;i<=38;i+=2){
+      const q=(38*38-i*i)*.018;
+      arc.push(x+i*.83-q*.55-3,y-78+i*.55+q*.83);
+    }
+    poly(arc,'#edfaff',dark);line(arc,'#2976b6',4);line(arc.slice(6,-6),'#94def4',2);
+    bar(x-34,y-100,x+29,y-57,dark,5);bar(x-34,y-100,x+29,y-57,white,3);
+    line([x-21,y-92,x+10,y-99,x+16,y-66],dark,2);
+    bar(x-16,y-56,x+10,y-99,ink,4);bar(x-16,y-56,x+10,y-99,yellow,2);
+    ball(x+10,y-99,5,5,red);
+    a.motion(t=>{
+      for(let j=0;j<3;j++){
+        const r=10+(t*12+j*8)%24;
+        const points=[];
+        for(let k=0;k<=10;k++){const angle=-1.54+k*.112;points.push(x+10+cos(angle)*r,y-99+sin(angle)*r)}
+        line(points,dark,4);line(points,j%2?white:'#65f8f6',2);
+      }
+      for(const s of [-1,1])if((floor(t*3)+s+1)%4<2)star(a,x+s*41,y-79,5,yellow);
+    });
+  }
+  function branchingTree(a,x,y){
+    const {rect,box,bar,ball,oval}=a;
+    oval(x,y,49,9,'#508047');
+    for(let k=-2;k<=2;k++){
+      const h=47-abs(k)*6,v=y-h;
+      box(x+k*9-5,v,11,h+1,k%2?'#d48339':'#af5d2e',root);
+      rect(x+k*9-3,v+4,2,18,'#ffc466');
+    }
+    for(const sign of [-1,1]){
+      bar(x,y-19,x+sign*39,y-48,root,13);
+      bar(x,y-19,x+sign*39,y-48,'#df973d',8);
+    }
+    for(const [u,v,r] of [[0,-64,39],[-34,-52,24],[34,-52,24],[-23,-77,23],[24,-79,22],[0,-96,22]]){
+      ball(x+u,y+v,r,r*.87,'#1e915a','#163e43');
+      oval(x+u-3,y+v-5,r*.86,r*.65,'#82cb41');
+      oval(x+u-7,y+v-11,r*.49,r*.32,'#cced58');
+    }
+    const points=[[0,-91],[-25,-67],[25,-67],[-41,-43],[-13,-43],[13,-43],[41,-43]];
+    points.slice(1).forEach(([u,v],i)=>{
+      const [p,q]=points[floor(i/2)];
+      bar(x+p,y+q,x+u,y+v,dark,7);bar(x+p,y+q,x+u,y+v,ivory,3);
+    });
+    for(const [u,v] of points){
+      ball(x+u,y+v,11,11,'#773e40');ball(x+u,y+v-1,9,9,'#ff9548');
+      rect(x+u-5,y+v-6,4,3,white);
+    }
+    ball(x,y-12,11,15,ivory);box(x-10,y-13,21,14,ivory);
+    box(x-7,y-15,15,17,root);rect(x+3,y-9,2,2,yellow);
+    for(const s of [-1,1])ball(x+s*26,y-10,9,6,'#69b138','#29634f');
+    a.motion(t=>{
+      const k=[0,1,3,1,4,1,0,2,5,2,6,2][floor(t*2.4)%12],[u,v]=points[k];
+      ball(x+u,y+v-1,9,9,yellow);star(a,x+u,y+v-2,6,white);
+    });
+  }
+  function learningDome(a,x,y){
+    const {box,rect,ball,oval,bar,ring}=a;
+    oval(x,y,55,11,'#5d4174');
+    for(const s of [-1,1]){
+      const u=x+s*40;
+      box(u-10,y-40,21,40,'#8c4aa8');box(u-12,y-41,25,11,'#d185ce');
+      for(let i=0;i<3;i++)box(u-8,y-29+i*8,17,6,'#ffdcc1');
+    }
+    box(x-31,y-41,63,43,'#653494');
+    box(x-27,y-37,55,34,'#be79db');
+    ball(x,y-9,16,16,'#f4a5dd');box(x-16,y-10,33,13,'#f4a5dd');
+    box(x-11,y-16,23,18,'#352b60');rect(x-1,y-14,2,15,'#ffce7a');
+    for(let i=0;i<3;i++)box(x-16-3*i,y+2+i*3,33+6*i,4,ivory);
+    ball(x,y-67,42,40,'#7a58be');
+    ball(x,y-69,40,37,'#b1d7ff');ball(x,y-67,36,34,'#554b9d');
+    oval(x,y-67,33,31,'#262755');
+    ring(x,y-68,36,33,'#f5caff',2);
+    const pts=[[-21,-81],[-21,-57],[0,-90],[0,-68],[0,-46],[21,-80],[21,-56]];
+    for(let i=0;i<2;i++)for(let j=2;j<5;j++)for(let k of [i,5+i]){
+      bar(x+pts[k][0],y+pts[k][1],x+pts[j][0],y+pts[j][1],'#c69afb',2);
+    }
+    for(const [u,v] of pts)ball(x+u,y+v,6,6,'#ff9ac5');
+    box(x-8,y-112,17,8,'#ba82e7');
+    a.motion(t=>{
+      const col=floor(t*2.4)%4;
+      pts.forEach(([u,v],i)=>{if(col===(i<2?0:i<5?1:2))ball(x+u,y+v,6,6,'#7efdf1')});
+      star(a,x,y-118+sin(t*2)*2,7,yellow);
+      for(const s of [-1,1])star(a,x+s*43,y-89+sin(t*2+s)*8,3,white);
+    });
+  }
   function ride(id,a,x,y,pal,blue){
+    if(id==='os')dispatchHall(a,x,y);
+    if(id==='net')relayDish(a,x,y);
+    if(id==='algo')branchingTree(a,x,y);
+    if(id==='ml')learningDome(a,x,y);
+    if(id==='sql')dataTower(a,x,y);
+    if(id==='web')webTheater(a,x,y);
+    if(id==='cpu')chipWorks(a,x,y);
     if(id==='clock')clockTower(a,x,y);
     if(id==='beacon')beacon(a,x,y,blue);
     if(id==='launch')launchpad(a,x,y,pal);
@@ -1442,12 +1817,13 @@ const ParkArt=(()=>{
   }
   function island(blue,id=-1,discovery=false,landmark=null,math=false){
     const station=landmark===clockTower;
+    const dispatch=landmark===dispatchHall,relay=landmark===relayDish,branch=landmark===branchingTree,ai=landmark===learningDome;
     const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
-    const pal=station?{...palette[0],
+    const pal=station||dispatch?{...palette[0],
       leaf:['#643844','#a7482f','#cf5328','#fa8829','#ffb935','#ffe582'],
       pine:['#343952','#15516a','#207673','#40a78c','#6ece8f','#cef48b'],
       grass:['#836038','#b28139','#ddae46','#f5cb5b','#ffe184','#fff5bd']
-    }:math?{...palette[1],
+    }:math||ai?{...palette[1],
       leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
       pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
       grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
@@ -1466,7 +1842,30 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(station){
+        if(landmark && !station){
+          const web=landmark===webTheater,chip=landmark===chipWorks;
+          T(-127,3,42);O(-103,-6,48,web);T(125,7,44);O(101,-2,51,web);
+          H(-105,14,.92,chip);H(108,16,.87,web);
+          if(dispatch)crane(a,x-80,y-5,pal);
+          else if(relay)beacon(a,x-78,y-6,true);
+          else if(branch)windmill(a,x-80,y-5,pal);
+          else if(ai)robotLab(a,x-79,y-4,pal);
+          else if(chip)engine(a,x-77,y-8,pal);
+          else if(web)carousel(a,x-80,y-2);
+          else beacon(a,x-75,y-7,false);
+          if(dispatch)engine(a,x+76,y-4,pal);
+          else if(relay)launchpad(a,x+77,y-4,pal);
+          else if(branch)O(75,-5,71,false);
+          else if(ai)carousel(a,x+78,y-8);
+          else if(web)wheel(a,x+77,y-9,35);
+          else if(chip)robotLab(a,x+73,y-2,pal);
+          else windmill(a,x+75,y-4,pal);
+          landmark(a,x,y+4,pal,blue);
+          brook(a,x,y,53,8,outline,pal);
+          person(a,x-24,y+22,red);person(a,x+14,y+26,'#754acc');
+          pennants(a,x-73,y-10,x-34,y+9);
+          T(83,22,20);R(-55,34,6)
+        }else if(station){
           O(-96,-9,61);T(-127,1,40);H(-111,10,1);
           O(92,-9,52);O(118,6,38);T(71,-9,53);H(108,14,.86);
           clockTower(a,x-11,y+1);
@@ -1754,62 +2153,65 @@ const ParkArt=(()=>{
       oval(x+(4-f*31)*d,y-17-f*18,2+f*5,2+f*3,'rgba(255,255,250,'+((1-f)*.9)+')')
     }
   }
+  function attractions(){
+    return [()=>island(false),()=>island(true),()=>island(false,-1,false,null,true),()=>island(false,-1,false,clockTower),
+      ()=>island(false,-1,false,dataTower),()=>island(false,-1,false,webTheater),()=>island(true,-1,false,chipWorks),
+      ()=>island(false,-1,false,dispatchHall),()=>island(true,-1,false,relayDish),
+      ()=>island(false,-1,false,branchingTree),()=>island(true,-1,false,learningDome)];
+  }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
-  function landing(w,h,tall,stacked){
-    const isles=[island(false),island(true),island(false,-1,false,null,true),island(false,-1,false,clockTower)];
-    const sea=round(h*(stacked?.264:tall?.325:.415));
-    const scale=stacked?min(w/585,h/1240):tall?min(w/715,h/755):min(w/1380,h/440);
-    const spots=stacked?[[.283,.337],[.717,.52],[.283,.704],[.717,.887]]:
-      tall?[[.256,.443],[.744,.443],[.256,.799],[.744,.799]]:
-      [[.13,.564],[.376,.633],[.624,.633],[.87,.564]];
-    const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
+  function landing(w,h,tall,rows,top,labelHeight){
+    const isles=attractions().map(draw=>draw());
+    const columns=max(...rows),stride=(h-top)/rows.length;
+    const scale=min(w/(columns*332),(stride-labelHeight*.53)/206);
+    const cell=w/columns,offset=71*scale;
+    const sea=round(top+stride*.24);
+    const bases=[],rails=[];
+    for(const [row,n] of rows.entries()){
+      const spacing=n<columns?cell*1.1:cell*.985;
+      const y=round(top+stride*(row+1)-labelHeight*.5-offset-stride*.063);
+      for(let j=0;j<n;j++){
+        const x=round(w*.5+spacing*(j-(n-1)*.5));
+        const lift=n>2&&(!j||j===n-1)?stride*.048:0;
+        bases.push({x,y:round(y-lift)})
+      }
+      if(n>1)rails.push([round(bases.at(-n).x+86*scale),round(y+6*scale),round(bases.at(-1).x-86*scale)])
+    }
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B,C,D]=bases;
-      if(!stacked){
-        outcrop(a,w*.5,sea+14,13,true);
-        if(!tall)outcrop(a,w*.752,sea+11,9,false);
-        outcrop(a,8,sea+16,24,false);
-        outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round((tall?B:D).x-110*scale),y=round(A.y+12*scale);
-        bridge(a,x,y,u);
-        if(tall)bridge(a,x,round(C.y+12*scale),u,true);
-        a.motion(t=>{
-          const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
-          const s=(u-x+95)*q-42;
-          train(a,d?u-s:x+s,y-7,t,!!d)
-        })
-      }else{
-        outcrop(a,w*.952,h*.69,15,true);
-        outcrop(a,w*.056,h*.858,13,false);
-        const x=A.x+70*scale,y=A.y+20*scale;
-        bridge(a,x,round(y),w+16);
-        a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
-      }
+      outcrop(a,7,sea+16,21,false);
+      outcrop(a,w-9,sea+29,21,true);
+      rails.forEach(([x,y,u],i)=>bridge(a,x,y,u,i%2===1));
       a.motion(t=>{
-        for(let j of [0,3,2,1]){
-          const u=bases[j],item=isles[j];
-          a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
-        }
+        const [x,y,u]=rails[0];
+        const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
+        const s=(u-x+95)*q-42;
+        train(a,d?u-s:x+s,y-7,t,!!d)
       });
-      // Edge islets add foreground depth, leaving the controls in open water.
-      outcrop(a,tall?-18:4,h*.938,tall?28:44,false);
-      outcrop(a,tall?w+12:w-5,h*.963,tall?26:39,true);
-      outcrop(a,w*.922,h*(tall?.605:.84),tall?7:10,true,false);
-      outcrop(a,w*.101,h*(tall?.612:.847),8,false,false);
       a.motion(t=>{
-        balloon(a,round(w*(tall?.921:.099))+sin(t*.12)*7,h*(tall?.248:.198)+sin(t*.53)*4);
-        if(!tall)balloon(a,w*.935+cos(t*.15)*5,h*.282+sin(t*.53+3)*5,true);
+        bases.forEach((u,j)=>{
+          const item=isles[j];
+          a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
+        })
+      });
+      outcrop(a,tall?-10:1,h*.953,tall?22:36,false);
+      outcrop(a,tall?w+10:w-2,h*.965,tall?20:33,true);
+      outcrop(a,w*.96,top+stride*1.6,11,true,false);
+      outcrop(a,w*.04,top+stride*1.6,10,false,false);
+      a.motion(t=>{
+        balloon(a,round(w*.065)+sin(t*.12)*7,sea*.63+sin(t*.53)*4);
+        balloon(a,w*.939+cos(t*.15)*5,sea*.68+sin(t*.53+3)*5,true);
         const wave=sin(t*1.5)*1.4;
-        const s=((t*.023+.46)%1)*(w+130)-65;
-        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,(stacked?.11:.5)*w+sin(t*.13)*.042*w,h*.631+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.752+sin(t*.09)*w*.022,h*.855+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall){
+          boat(a,w*.912+sin(t*.09)*w*.025,top+stride*1.42+wave,cos(t*.09)<0,t);
+          boat(a,w*.085+sin(t*.12)*w*.04,top+stride*1.7+wave,cos(t*.12)<0,t);
+        }else boat(a,w*.12+sin(t*.18)*.035*w,h-stride*.42+wave,cos(t*.18)<0,t);
       })
     });
-    return {art,bases,scale}
+    return {art,bases,scale,offset}
   }
 
   // Coastline seen from above. No text is drawn here: all destinations stay keyboard accessible.
@@ -2108,7 +2510,7 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
+  return {picture,rand,star,island,attractions,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
 })();
 
 // A single animation clock per page. Pausing never disables selection or navigation.
@@ -2192,24 +2594,23 @@ const Park=(()=>{
     let scene;
     function resize(width,height){
       const stacked=width<510;
-      const tall=stacked || height>510&&(width<900 || width/height<1.18);
+      const tall=stacked || height>510&&(width<900 || width/height<1.075);
       el.classList.toggle('portrait',tall);
       el.classList.toggle('stacked',stacked);
-      const pixel=tall?Math.min(width/420,height/930):Math.min(width/1160,height/510);
+      const rows=stacked?[2,2,2,2,2,1]:tall?[3,3,3,2]:[4,3,4];
+      const pixel=Math.max(width/2220,Math.min(width/(stacked?480:tall?930:1300),height/(tall?1200:705)));
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
+      const top=(el.querySelector('.hero').getBoundingClientRect().bottom-el.getBoundingClientRect().top+5)/pixel;
+      const labelHeight=Math.max(...Array.from(buttons,b=>b.offsetHeight))/pixel;
       ctx.imageSmoothingEnabled=false;
-      scene=ParkArt.landing(w,h,tall,stacked);
+      scene=ParkArt.landing(w,h,tall,rows,top,labelHeight);
       buttons.forEach((e,i)=>{
         const {x,y}=scene.bases[i];
         const unit=scene.scale*pixel;
-        const lbl=y*pixel+(stacked?12:85)*unit;
-        const left=stacked?width*(i%2?.27:.73):x*pixel;
-        e.style.left=left+'px';
-        e.style.top=lbl+'px';
-        e.style.setProperty('--hitX',x*pixel-left+'px');
-        e.style.setProperty('--hitY',stacked?60*unit+'px':'0px');
-        e.style.setProperty('--hitW',294*unit+'px');
-        e.style.setProperty('--hitH',204*unit+'px');
+        e.style.left=x*pixel+'px';
+        e.style.top=(y+scene.offset)*pixel+'px';
+        e.style.setProperty('--hitW',302*unit+'px');
+        e.style.setProperty('--hitH',198*unit+'px');
       })
     }
     function draw(t){if(scene)scene.art.draw(ctx,t)}
@@ -2226,15 +2627,17 @@ modal.addEventListener('click',e=>{if(e.target===modal){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
 }});
 function refreshSigns(){
-  const git=document.querySelector('.course.git-park .board-sub');
-  git.textContent='8 大區 · 32 堂 · 8 挑戰';
-  try{
-    const s=JSON.parse(localStorage.getItem('codetree.git.v1'));
-    if(s?.v===1&&s.track==='git'&&s.units&&Object.keys(s.units).length){
-      const n=Object.entries(s.units).filter(([id,u])=>/^G(0[1-9]|[1-3]\d|40)$/.test(id)&&u?.done===true).length;
-      git.textContent=(n===40?'全島完成　★　':'學習進度　')+n+' / 40'
-    }
-  }catch{}
+  for(const [track,prefix] of Object.entries({"git":"G","sql":"S","web":"W","cpu":"H","os":"O","net":"N","algo":"D","ml":"L"})){
+    const label=document.querySelector('.course.'+track+'-park .board-sub');
+    label.textContent='8 大區 · 32 堂 · 8 挑戰';
+    try{
+      const s=JSON.parse(localStorage.getItem('codetree.'+track+'.v1'));
+      if(s?.v===1&&s.track===track&&s.units&&Object.keys(s.units).length){
+        const n=Object.entries(s.units).filter(([id,u])=>id[0]===prefix&&/^(0[1-9]|[1-3][0-9]|40)$/.test(id.slice(1))&&u?.done===true).length;
+        label.textContent=(n===40?'全島完成　★　':'學習進度　')+n+' / 40'
+      }
+    }catch{}
+  }
   const sign=document.querySelector('.course.math-park .board-sub');
   sign.textContent='16 大區 · 144 堂 · 64 專題';
   try{
@@ -2281,85 +2684,4 @@ try{
   }
 }catch{}
 </script>
-<dialog id="notebooks" aria-labelledby="book-title">
-  <div class="row">
-    <h2 id="book-title">Obsidian 學習筆記</h2>
-    <button type="button" class="iconbtn" id="book-close" aria-label="關閉">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="m5 5 10 10 M15 5 5 15"/></svg>
-    </button>
-  </div>
-  <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
-  <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
-  <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 1161 份筆記與 10 張 Canvas</a>
-  <details>
-    <summary>連到自己的筆記庫</summary>
-    <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>
-    <label>筆記庫名稱<input id="book-vault" autocomplete="off" maxlength="128" placeholder="CodeTree"></label>
-    <label>課程資料夾<input id="book-folder" autocomplete="off" maxlength="420" placeholder="Python 與 C++ 精進之路"></label>
-    <button type="button" class="button light" id="book-save">儲存設定</button>
-    <span id="book-status" role="status"></span>
-  </details>
-  <div class="book-more"><a data-archive="CodeTree-Park.zip" download="CodeTree-Park.zip">下載離線網站</a>
-  <a href="https://github.com/gary1033/codetree-park" rel="noopener noreferrer" target="_blank">GitHub 原始碼 ↗</a></div>
-</dialog>
-<script>
-(()=>{
-  const byId=id=>document.getElementById(id);
-  const popup=byId('notebooks'), launch=byId('book-open'), name=byId('book-name');
-  const vault=byId('book-vault'), folder=byId('book-folder'), status=byId('book-status');
-  const settingsKey='codetree.vault.v1',course='Python 與 C++ 精進之路';
-  let chosen='',lastSetting=null;
-  for(const a of popup.querySelectorAll('[data-archive]')){
-    a.href=location.protocol==='file:'?'https://gary1033.github.io/codetree-park/'+a.dataset.archive:a.dataset.archive
-  }
-  function apply(){
-    const title=vault.value.trim()||'CodeTree';
-    const path=folder.value.trim().replaceAll('\\','/').replace(/^\/+|\/+$/g,'')||course;
-    const good=!/[\\/:?#\x00-\x1F]/.test(title)&&!/[?:#\x00-\x1F]/.test(path)&&!path.split('/').some(s=>!s||s==='.'||s==='..');
-    if(!good){
-      launch.removeAttribute('href');
-      status.textContent='請輸入筆記庫名稱與相對路徑。';
-      return false
-    }
-    launch.href='obsidian://open?vault='+encodeURIComponent(title)+'&file='+encodeURIComponent(path+'/'+chosen);
-    status.textContent='';
-    return {title,path}
-  }
-  function show(anchor){
-    const target=new URL(anchor.href).searchParams.get('file')||'';
-    if(!target.startsWith(course+'/'))return;
-    chosen=target.slice(course.length+1);
-    name.textContent=chosen.split('/').at(-1);
-    let saved=lastSetting;
-    try{saved=JSON.parse(localStorage.getItem(settingsKey))||saved}catch{}
-    vault.value=typeof saved?.title==='string'?saved.title:'CodeTree';
-    folder.value=typeof saved?.path==='string'?saved.path:course;
-    popup.querySelector('details').open=false;
-    apply();
-    popup.showModal();
-    popup.scrollTop=0;
-  }
-  byId('book-save').onclick=()=>{
-    const prefs=apply();if(!prefs)return;
-    lastSetting=prefs;
-    try{localStorage.setItem(settingsKey,JSON.stringify(prefs));status.textContent='已儲存，按上方按鈕開啟。'}
-    catch{status.textContent='無法永久儲存，設定只在本頁有效。'}
-  };
-  vault.oninput=folder.oninput=apply;
-  byId('book-close').onclick=()=>popup.close();
-  popup.addEventListener('click',e=>{
-    if(e.target!==popup)return;
-    const r=popup.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()
-  });
-  document.addEventListener('click',e=>{
-    const a=e.target.closest('a[href^="obsidian://open"]');
-    if(!a||a===launch||e.defaultPrevented)return;
-    e.preventDefault();
-    show(a)
-  })
-})();
-</script>
-
 </body></html>

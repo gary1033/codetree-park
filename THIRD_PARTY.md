@@ -2,6 +2,25 @@
 
 課堂在第一次執行時從同站取得所需的壓縮檔，並比對 [下載大小與 SHA-256](src/runtime/assets.json)。程式碼和標準輸入透過瀏覽器的 MessageChannel 傳入 Worker。快取只有公開的引擎檔，草稿則依章節存在當地瀏覽器。完整授權見 [執行引擎](docs/engine/NOTICES.txt) 和 [編輯器](docs/engine/editor-LICENSE.txt)。
 
+## SQL 與 Web 教室
+
+SQL 與 Web 教室在建置時內嵌以下元件。離線包和公開版使用相同來源，兩者都無須從外站載入程式。每個教室的說明區保留相應的授權文字。
+
+| 元件 | 用途及授權 | 建置時核對 |
+| --- | --- | --- |
+| [sql.js 1.17.0](https://www.npmjs.com/package/sql.js/v/1.17.0) | [JavaScript 載入器](src/runtime/sqljs/sql-wasm.js)及 [WebAssembly](src/runtime/sqljs/sql-wasm.wasm) 在 Worker 內執行記憶體資料庫。[MIT 授權](src/runtime/sqljs/LICENSE) | [SQL 建置模組](src/studios/sql/__init__.py)比對兩個原始檔的 SHA-256。 |
+| [Acorn 8.19.2](https://www.npmjs.com/package/acorn/v/8.19.2) | [JavaScript 解析器](src/runtime/acorn/acorn.js)在獨立預覽畫面檢查教學語法與變數初始值。[MIT 授權](src/runtime/acorn/LICENSE) | [Web 建置模組](src/studios/web/__init__.py)比對原始檔的 SHA-256。 |
+
+重取固定版本時，在空白工作目錄執行下列 PowerShell 指令。分別比對套件壓縮檔的完整性，再從各自的 `package/dist` 取出同名檔案、從 `package` 取出 LICENSE。
+
+```powershell
+npm.cmd pack sql.js@1.17.0 --ignore-scripts
+npm.cmd pack acorn@8.19.2 --ignore-scripts
+```
+
+- sql.js 1.17.0　`sha512-HNdo5+2eSTEm7iLcfXUd2mjZX3Oe+5mJ0uDgIpirS7gSLHhZIw9kWDWxNcDVeFGEIBxJlkgo525g0CZJoH8GgA==`
+- Acorn 8.19.2　`sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==`
+
 ## 數學公式
 
 [KaTeX 0.19.4](https://www.npmjs.com/package/katex/v/0.19.4) 的壓縮 JavaScript、CSS 及 20 個 WOFF2 字型存放在 [src/runtime/katex](src/runtime/katex)。[建置程式](src/maths/typesetting.py)把字型改以資料網址內嵌，並在數學頁保留 [MIT 授權](src/runtime/katex/LICENSE) 與 [SIL Open Font License 1.1 和字型版權聲明](src/runtime/katex/fonts/OFL.txt)。可對照[字型授權說明](https://github.com/KaTeX/KaTeX/issues/339)與 [SIL OFL 全文](https://openfontlicense.org/documents/OFL.txt)。
@@ -39,7 +58,7 @@ npm.cmd run build --prefix tools/editor
 
 - [CPython 3.13.18](https://www.python.org/downloads/release/python-31318/) 依 PSF 授權散布。[建置程式](tools/python-wasm/compile.py) 以 [Emscripten 3.1.74](https://github.com/emscripten-core/emscripten/tree/3.1.74) 編譯單執行緒版和多執行緒版，連結 [SQLite 3.55.0](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) 與 [zlib 1.3.2](https://zlib.net/fossils/zlib-1.3.2.tar.gz)。
 - [封裝程式](tools/python-wasm/package.py) 移除測試、圖形桌面、安裝工具等模組，保留 `concurrent.futures.thread` 和 SQLite。因瀏覽器沒有本機 socket pair，`asyncio` 的內部喚醒通道改用 `os.pipe()`。JavaScript 載入器停用 WebSocket。每次使用全新的記憶體檔案系統執行單一腳本。
-- 在已啟動 Docker 的環境執行下列命令可建置比對檔案。腳本會抓取有固定雜湊的原始碼與固定映像，編譯階段停用容器網路。輸出保留在 `.checks/python-sdk/`，不覆蓋已部署的檔案。以 Windows、Python 3.13 及 Linux amd64 容器驗證。
+- 在已啟動 Docker 的環境執行下列命令可建置比對檔案。腳本會抓取有固定雜湊的原始碼與固定映像，編譯階段停用容器網路。輸出保留在 `.envs/python-sdk/`，不覆蓋已部署的檔案。以 Windows、Python 3.13 及 Linux amd64 容器驗證。
 
 ```powershell
 .\tools\python-wasm\build.ps1

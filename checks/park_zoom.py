@@ -3,6 +3,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
+out=root/'.artifacts/screenshots'
+out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(headless=True)
     page=b.new_page(offline=True,reduced_motion='reduce')
@@ -46,7 +48,7 @@ with sync_playwright() as p:
                 for _ in range(6):
                     page.mouse.wheel(0,-48)
                     page.wait_for_timeout(60)
-                page.screenshot(path=root/'.checks'/'zoom-target.png')
+                page.screenshot(path=out/'zoom-target.png')
         print(course,'zoom checks complete')
     b.close()
     print(total,'checks',failures[:6])

@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://gary1033.github.io/codetree-park/</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/reader.html</loc></url>
   <url><loc>https://gary1033.github.io/codetree-park/python.html</loc></url>
   <url><loc>https://gary1033.github.io/codetree-park/cpp.html</loc></url>
   <url><loc>https://gary1033.github.io/codetree-park/math.html</loc></url>
   <url><loc>https://gary1033.github.io/codetree-park/git.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/sql.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/web.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/cpu.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/os.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/net.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/algo.html</loc></url>
+  <url><loc>https://gary1033.github.io/codetree-park/ml.html</loc></url>
   <url><loc>https://gary1033.github.io/codetree-park/steps.html</loc></url>
 </urlset>

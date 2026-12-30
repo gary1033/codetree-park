@@ -9,7 +9,9 @@ dest.mkdir(exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(headless=True)
     size=dict(width=1366,height=768)
-    record={} if '--shots' in sys.argv else dict(record_video_dir=root/'.checks'/'film',record_video_size=size)
+    record={} if '--shots' in sys.argv else dict(record_video_dir=root/'.artifacts'/'film',record_video_size=size)
+    if record:
+        record['record_video_dir'].mkdir(parents=True,exist_ok=True)
     ctx=b.new_context(viewport=size,offline=True,**record)
     page=ctx.new_page()
     page.set_default_timeout(4500)

@@ -4,7 +4,7 @@ import base64
 import json
 
 from pathways import uri
-from site_config import PUBLIC, DEST
+from site_config import PUBLIC
 from .course import AREAS, SCENES, UNITS
 
 FOLDER = 'Git 時光島'
@@ -73,13 +73,11 @@ def card():
 
 
 def page(load, render, logo, pack):
-    def obs(path):
-        return uri(path) if PUBLIC or (DEST/(path+'.md')).is_file() else ''
     areas = regions()
     units = {}
     for u in UNITS:
         area = areas[int(u['area'])-1]
-        units[u['id']] = dict(u, note=obs(note_name(area, u)))
+        units[u['id']] = dict(u, note=uri(note_name(area, u)))
     guide = {}
     for verb, meaning in REFERENCE.items():
         examples = {}
@@ -91,11 +89,11 @@ def page(load, render, logo, pack):
         guide[verb] = dict(meaning=meaning, url=doc_url(verb), examples=examples,
                            lesson=next(u['id'] for u in UNITS if verb in u['docs']))
     assert {k for u in UNITS for k in u['docs']} == set(guide)
-    model = dict(areas=areas, units=units, scenes=SCENES, guide=guide, note=obs(INDEX),
+    model = dict(areas=areas, units=units, scenes=SCENES, guide=guide, note=uri(INDEX),
                  pack='' if PUBLIC else base64.b64encode(pack).decode('ascii'))
     payload = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('</','<\\/')
     return render(load('gitisle/page.html'), LOGO=logo, CONTENT=payload,
-                  CSS='\n'.join(load(f+'.css') for f in ('site','park','gitisle/island')),
-                  SHARED='\n'.join(load(f+'.js') for f in ('icons','park-art','park')),
+                  CSS='\n'.join(load(f+'.css') for f in ('site','park','isle-map','gitisle/island')),
+                  SHARED='\n'.join(load(f+'.js') for f in ('icons','park-art','park','isle-map')),
                   MODULES='\n'.join(load('gitisle/'+f+'.js') for f in
                                     ('engine','progress','map','train','railway','workspace','app'))).encode()

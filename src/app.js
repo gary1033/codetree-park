@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const {weeks:W,branches:B,res:R,plan:PL,quiz:Q}=DATA;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const two=v=>String(v).padStart(2,'0');
-const gem='<svg width="18" height="21" viewBox="0 0 18 21" aria-hidden="true"><path fill="#744bd2" d="M1 15 4 5l7-5 6 9-2 10-7 2Z"/><path fill="#a786fb" d="M4 5 11 0 9 8 1 15Z"/><path fill="#5939ad" d="M9 8 8 21 1 15Z"/><path fill="#9873ec" d="M9 8 17 9 15 19Z"/></svg>';
+const gem=ic('note',18);
 const {track,lang,prefix,steps}=DATA; const key='codetree.learning.v2.'+track;
 const empty=()=>({v:2,track,ex:emptyExplore(),review:{},study:{},familiar:[],hours:5,masks:Array(24).fill(0),saved:[],answers:[],last:1,order:[1,2,3,4]});
 function valid(s){
@@ -34,13 +34,13 @@ const duration=(n=24)=>Math.ceil(n*5/state.hours);
 const goWeek=n=>'#week/'+n;
 const tag=(n)=>prefix+two(n);
 
-const rootNote=(url,label='開啟 Obsidian')=>'<a class="obs-link" href="'+url+'">'+gem+label+ic('out',15)+'</a>';
+const rootNote=(url,label='開啟教材')=>'<a class="obs-link" href="'+url+'">'+gem+label+'</a>';
 const zipLink=()=>'<a class="button light" href="'+$('#pack').href+'" download="CodeTree-'+track+'.zip">'+ic('download',17)+'下載練習包</a>';
 const draw=()=>document.querySelectorAll('canvas[data-art]').forEach(c=>drawIsland(c,Number(c.dataset.art)));
 const art=i=>'<canvas aria-hidden="true" width="104" height="92" data-art="'+i+'"></canvas>';
 const pages=[['tree','park','學習地圖'],['atlas','compass','探索分支'],['library','books','資源庫'],['quiz','quiz','起點測驗'],['progress','chart','學習進度']];
-$('#obs').setAttribute('aria-label','開啟 '+lang+' 的 Obsidian 筆記');
-$('#obs').innerHTML=gem+'Obsidian '+ic('out',15);$('#obs').href=DATA.home;
+$('#obs').setAttribute('aria-label','開啟 '+lang+' 的教材');
+$('#obs').innerHTML=gem+'教材';$('#obs').href=DATA.home;
 $('#settings').innerHTML=ic('cog',20);
 $('#pack').innerHTML=ic('download',16)+'下載練習包';
 $('#pack').href=URL.createObjectURL(new Blob([Uint8Array.from(atob(archive),c=>c.charCodeAt(0))],{type:'application/zip'}));
@@ -134,7 +134,7 @@ function progress(){
     passport()+Courses.stats()+Classroom.stats()+compactExplore()+'<div class="x-summary review-summary"><div>'+ic('quiz',22)+'<div><strong>選修自測</strong><small>'+reviewCounts()+'</small></div></div>'+goReview()+'</div>'+'<div class="tracker"><section class="panel block"><div class="row"><h2>我的學習路線</h2><button class="text-action" data-action="settings">'+ic('edit',16)+'調整順序</button></div><p>選好優先分支後，導覽會按新順序跳轉。單元編號固定。</p>'+
     [0,...state.order,5].map(i=>{let b=B[i];return '<div class="track"><a class="branchheading" href="#tree/'+i+'">'+art(i)+'<h3>'+b.name+'</h3><small>'+count(b)+' / '+b.ids.length+'</small></a><div class="trackweeks">'+b.ids.map(m=>'<a class="'+(done(m)?'done':pg(m)?'started':'')+'" href="#week/'+m+'" title="'+W[m-1].title+'" aria-label="'+tag(m)+' '+W[m-1].title+' 已完成 '+pg(m)+' 個任務">'+tag(m)+(done(m)?ic('check',14):pg(m)?' · '+pg(m)+'/4':'')+'</a>').join('')+'</div></div>'}).join('')+'</section>'+
     '<div class="side"><section class="panel block"><h2>'+(n?'下一步':'全部完成')+'</h2><p>'+(n?tag(n)+'　'+W[n-1].title:'從作品中挑一個可以量測的改進，保留原本的基準。')+'</p><a class="button primary start" href="#week/'+(n||24)+'">'+(n?'繼續學習':'複習專案')+ic('arrow')+'</a><div class="links"><a href="#week/'+state.last+'">上次瀏覽 '+tag(state.last)+'</a><button class="text-action" data-action="favorites">我的收藏</button></div></section>'+
-    '<section class="panel block"><h2>備份與筆記</h2><p>網頁進度存於本機瀏覽器。更換瀏覽器或移動檔案前，請先匯出 JSON。匯入會合併本課程已勾選的主線與選修任務、路線、站內練習與收藏，保留目前的學習偏好與已有答案。</p><div class="stack"><button class="button light" data-action="export">'+ic('download')+'匯出進度 JSON</button><button class="button light" data-action="import">'+ic('upload')+'匯入進度 JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button class="button light" data-action="markdown">'+ic('note')+'下載 Markdown 進度表</button></div><p>筆記與網頁各自保存。可把進度表貼進 Obsidian，留下當天的紀錄。</p>'+rootNote(DATA.planNote,'學習紀錄')+'</section></div></div>'
+    '<section class="panel block"><h2>備份與筆記</h2><p>網頁進度存於本機瀏覽器。更換瀏覽器或移動檔案前，請先匯出 JSON。匯入會合併本課程已勾選的主線與選修任務、路線、站內練習與收藏，保留目前的學習偏好與已有答案。</p><div class="stack"><button class="button light" data-action="export">'+ic('download')+'匯出進度 JSON</button><button class="button light" data-action="import">'+ic('upload')+'匯入進度 JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button class="button light" data-action="markdown">'+ic('note')+'下載 Markdown 進度表</button></div><p>教材圖書館的收藏、勾選和筆記另外儲存。請在圖書館開啟「我的筆記」匯出備份。</p>'+rootNote(DATA.planNote,'學習紀錄')+'</section></div></div>'
 }
 function render(scroll=true) {
   StepLab.dispose();

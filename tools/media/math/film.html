@@ -1,0 +1,119 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<style>/*TEX*/
+*{box-sizing:border-box}html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden}
+body{background:#e7f0e9;color:#163d3c;font:29px/1.62 "Microsoft JhengHei",sans-serif}
+main{position:absolute;left:0;top:0;width:685px;height:1080px;background:#0b3e39;color:#fcfdf8;padding:68px 58px 0}
+header{display:flex;align-items:center;justify-content:space-between;font-size:25px;letter-spacing:.06em;font-weight:600}
+.brand{display:flex;align-items:center;gap:18px}
+.brand i{font-family:Georgia,serif;line-height:1;padding-bottom:4px;display:grid;place-items:center;height:54px;width:54px;border:2px solid #8dd9bf;border-radius:16px;color:#ffe092;font-weight:400;font-size:42px}
+header small{font:26px Consolas;color:#c0e6d9;letter-spacing:.03em}
+.rail{display:flex;gap:12px;padding:35px 0 58px}
+.rail span{height:5px;background:#ffffff38;flex:1;border-radius:3px}
+.rail .dim{background:#75b7a5}.rail .here{background:#ffd477}
+.num{font-size:26px;color:#a4d9c9;font-weight:650;letter-spacing:.08em}
+.num b{color:#ffe093;font:700 27px Consolas}
+h1{font-size:55px;line-height:1.36;letter-spacing:.024em;margin:16px 0 0;font-weight:750;text-wrap:balance;height:159px}
+p{margin:0;line-height:1.65;font-weight:500;font-size:29px;letter-spacing:.012em;color:#e4f1eb;text-wrap:pretty}
+#copy{min-height:167px;margin-top:14px}
+#math{display:flex;align-items:center;justify-content:center;height:122px;background:#144d46;border-radius:16px;border:1px solid #32695d;color:#fff3cf;font-size:31px}
+#math .katex-display{margin:0}
+#metric{height:175px;padding-top:39px}
+#metric section{font-weight:600;display:flex;align-items:center;gap:13px;color:#abd8cd;font-size:24px}
+#metric section:before{content:"";width:13px;height:13px;border-radius:12px;background:#f9c460}
+#measure{font:normal 72px/1.25 Georgia,"Microsoft JhengHei",serif;color:#ffdb8a;font-variant-numeric:lining-nums tabular-nums}
+#measure small{font:500 30px "Microsoft JhengHei";color:#fce9c4}
+footer{position:absolute;bottom:55px;left:58px;right:58px;border-top:1px solid #ffffff45;display:flex;align-items:center;gap:13px;font-size:24px;padding-top:23px;color:#dfefe8}
+footer .icon{font:600 22px/1.35 "Microsoft JhengHei";border-radius:6px;padding:4px 10px;color:#113c35;background:#b6ecd7;flex:none}
+#window{position:absolute;left:733px;top:40px;width:1140px;height:1000px;display:flex;align-items:center}
+#window:before{content:"";position:absolute;width:1235px;height:1080px;left:-48px;top:-40px;background:radial-gradient(#aec6bba1 1.3px, transparent 1.5px);background-size:25px 25px;z-index:-1}
+#frame{position:absolute;transform-origin:top left;width:1216px;border-radius:20px;box-shadow:0 22px 48px #053c3418,0 2px 4px #15423815;overflow:clip;background:white}
+iframe{width:1310px;height:2180px;border:0;position:absolute;left:0;top:0;transform-origin:top left;pointer-events:none}
+#halo{position:absolute;border:4px solid #e45b20;box-shadow:0 0 0 5px #ffcd7b88;border-radius:11px;pointer-events:none;display:none}
+</style></head>
+<body>
+<main>
+<header><div class="brand"><i>π</i>數學島　圖解教室</div><small id="code"></small></header>
+<div class="rail"><span></span><span></span><span></span></div>
+<div class="num"><b></b>　<span></span></div>
+<h1></h1>
+<p id="copy"></p>
+<div id="math"></div>
+<div id="metric"><section></section><div id="measure"></div></div>
+<footer><span class="icon">試試看</span><span id="try"></span></footer>
+</main>
+<div id="window"><div id="frame"><iframe id="lesson" src="about:blank"></iframe><div id="halo"></div></div></div>
+<script>/*ENGINE*/</script>
+<script>
+const frame=document.querySelector('iframe'),box=document.querySelector('#frame'),halo=document.querySelector('#halo');
+const q=s=>frame.contentDocument.querySelector(s),get=s=>document.querySelector(s);
+const routes=['M38D/proof/2','M27B/proof/3','M28B/proof/1'];
+const cards=[
+ ['角速度與高度','轉了半圈，<br>座艙會在哪裡？','第 3 號座艙離地高度','拖動秒數，對照橘色標尺。'],
+ ['極限與連續','缺了一個點，<br>極限還存在嗎？','取樣點到原點的水平距離','切換原函數與補點後。'],
+ ['導數的乘積法則','面積成長率，<br>為何有兩項？','這段時間的平均面積變化率','把時間間隔縮到 0.01 秒。']
+];
+let active=0,current=0;
+async function prepare(n){
+ active=n;current=0;
+ const [topic,title,metric,tip]=cards[n];
+ get('#code').textContent=routes[n].split('/')[0];
+ get('.num b').textContent='0'+(n+1)+' / 03';get('.num span').textContent=topic;
+ get('h1').innerHTML=title;get('#metric section').textContent=metric;get('#try').textContent=tip;
+ [...document.querySelectorAll('.rail span')].forEach((el,i)=>el.className=i===n?'here':i<n?'dim':'');
+ await new Promise(resolve=>{frame.onload=resolve;frame.src='math.html?lesson='+n+'#learn/'+routes[n]});
+ await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));
+ q('#play-proof').click();q('#play-proof').click();
+ await Promise.all([...frame.contentDocument.fonts].filter(f=>f.family.includes('KaTeX')).map(f=>f.load()));
+ await frame.contentDocument.fonts.ready;
+ frame.contentWindow.scrollTo(0,0);
+ return q('#step-label').textContent
+}
+async function render({n,row,copy,math,param,fill=0,focus,limit=false}){
+ if(n!==active)throw Error('wrong lesson');
+ while(current<row){q('#next-line').click();current++}
+ while(current>row){q('#prev-line').click();current--}
+ let mark;
+ if(n===0){
+  mark=q('#proof [data-tune="1"]');
+  mark.value=param;mark.dispatchEvent(new Event('input',{bubbles:true}));
+ }else{
+  mark=q('#proof [data-probe="'+param+'"]');mark.click();
+  if(n===1)q('#proof [data-fill="'+fill+'"]').click()
+ }
+ const from=q('#proof').getBoundingClientRect(),widthScale=1140/from.width,ratio=Math.min(1000/from.height,widthScale);
+ if(from.bottom>frame.clientHeight-1||from.top<0)throw Error('cropped area '+from.bottom+' '+from.top);
+ box.style.width=from.width+'px';box.style.height=from.height+'px';
+ box.style.transform='scale('+ratio+')';
+ box.style.left=(1140-ratio*from.width)/2+'px';box.style.top=[84,59,94][n]+'px';
+ frame.style.transform='translate('+(-from.left)+'px,'+(-from.top)+'px)';
+ if(focus==='fill')mark=q('#proof [data-fill="'+fill+'"]');
+ if(focus==='equation')mark=q('.current-line');
+ if(focus==='line')mark=q('#next-line');
+ if(focus==='result')mark=q('#proof .proof-out');
+ if(focus){
+   const area=mark.getBoundingClientRect();halo.style.display='block';
+   halo.style.left=(area.x-from.x-5)+'px';halo.style.top=(area.y-from.y-5)+'px';
+   halo.style.width=(area.width+10)+'px';halo.style.height=(area.height+10)+'px'
+ }else halo.style.display='none';
+ get('#copy').textContent=copy;
+ get('#math').innerHTML=katex.renderToString(math,{displayMode:true,trust:false,throwOnError:true});
+ const numeric=Number(q('.proof-out b').textContent);
+ if(n===0){
+  if(Math.abs(numeric-12-10*Math.cos(param*Math.PI/30))>1e-7)throw Error('height misread')
+ }else if(n===1){
+  if(numeric!==0)throw Error('limit misread')
+ }else if(numeric!==7)throw Error('rate misread');
+ const measure=n===0?Number(numeric.toFixed(2)):n===1?[2,1,.5,.1,.01][param]:limit?7:Number((7+3*[1,.5,.1,.01][param]).toFixed(2));
+ const unit=['公尺','','平方公分／秒'][n];
+ get('#metric section').textContent=(n===2&&limit?'起始瞬間的面積變化率':cards[n][2])+(n===0?'　·　'+param+' 秒':'');
+ get('#measure').innerHTML=measure+' <small>'+unit+'</small>';
+ await document.fonts.ready;
+ box.scrollTo(0,0);window.scrollTo(0,0);
+ const embeddedLeft=frame.getBoundingClientRect().left+from.left*ratio;
+ if(Math.abs(embeddedLeft-box.getBoundingClientRect().left)>1)throw Error('frame horizontally clipped');
+ const a=get('#copy').getBoundingClientRect(),m=get('#math').getBoundingClientRect();
+ if(m.bottom+175>get('footer').getBoundingClientRect().top+3||get('#math .katex-display').scrollWidth>555)
+  throw Error('caption overflow '+a.height+' '+m.bottom+' '+get('#math .katex-display').scrollWidth);
+ return [from.height,ratio,q('.proof-out b').textContent]
+}
+</script></body></html>

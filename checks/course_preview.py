@@ -5,8 +5,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ('preview' if '--write' in sys.argv else '.checks')
-OUT.mkdir(exist_ok=True)
+OUT = ROOT / ('preview' if '--write' in sys.argv else '.artifacts/screenshots')
+OUT.mkdir(parents=True,exist_ok=True)
 shots = [
     ('Park', 'index.html', '', 1366, 768, '.ticket'),
     ('Panorama', 'python.html', '#map/panorama', 1440, 900, '.land-link'),

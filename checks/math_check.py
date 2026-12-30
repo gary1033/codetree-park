@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.parse import parse_qs, urlparse
+from reader_sources import public_notes, reader_targets
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,14 +26,8 @@ LANGS = {'python':'py', 'cpp':'cpp'}
 
 def read_model(name):
     page = (DOCS / (name+'.html')).read_text(encoding='utf8')
-    key = 'MATH' if name == 'math' else 'DATA'
+    key = 'MATH' if name=='math' else 'DATA' if name in LANGS else 'COURSE'
     return json.JSONDecoder().raw_decode(page.split('const '+key+'=',1)[1])[0]
-
-
-def note_name(uri):
-    parts=parse_qs(urlparse(uri).query)
-    assert parts['vault']==['CodeTree']
-    return 'CodeTree/'+parts['file'][0]+'.md'
 
 
 def verify_courses(m):
@@ -75,9 +69,25 @@ def verify_courses(m):
             if dest['math']:links[k]=[[key,units[key]['title']] for key in dest['math']]
         assert links==payload['mathLinks']
         print(lang,len(book),'lessons,',len(links),'bridged,',sum(map(len,links.values())),'math links')
-    assert seen==set(programs) and len(m['plans'])==8
-    for name,goals in m['plans']:
-        assert name and {k[0] for k in goals}=={'M','P','C'}
+    for track in ('git','sql','web','cpu','os','net','algo','ml'):
+        payload=read_model(track)
+        book=payload['units']
+        assert len(book)==40 and not seen.intersection(book)
+        seen.update(book)
+        topics={a['id']:a['topic'] for a in payload['areas']}
+        for k,u in book.items():
+            dest=programs[k]
+            assert dest['track']==track and dest['math']==[]
+            assert all(u[f]==dest[f] for f in ['title','area','prior','minutes']),k
+            assert dest['topic']==(topics[u['area']] if track=='git' else u['topic'])
+        print(track,len(book),'planner entries match the published lessons')
+    assert seen==set(programs) and len(seen)==944 and len(m['plans'])==16
+    groups=[{'M','P','C'}]*8+[{'S','P'},{'W','S','G'},{'H','C'},
+                               {'O','H'},{'N','W'},{'D','P','C'},{'L','P'},{'O','N','D','L'}]
+    assert m['plans'][15][1]==[f'{letter}{i:02}' for letter in 'ONDL' for i in range(1,41)]
+    assert sum(programs[k]['minutes'] for k in m['plans'][15][1])==4000
+    for (name,goals),letters in zip(m['plans'],groups,strict=True):
+        assert name and {k[0] for k in goals}==letters
         assert all(k in units or k in programs for k in goals)
     for k,u in units.items():
         for name,v in expected[k].items():
@@ -101,11 +111,12 @@ def verify_courses(m):
 
 
 def check_pack(m):
-    with ZipFile(PACK) as pack, ZipFile(DOCS/'CodeTree-Obsidian.zip') as notes:
-        assert pack.testzip() is None and notes.testzip() is None
+    notes={name:text for name,text in public_notes().items() if name.startswith('數學島/')}
+    targets=reader_targets(notes)
+    assert len(notes)==226 and all(targets.get(x['uri']) in notes for x in [m,*m['regions']])
+    with ZipFile(PACK) as pack:
+        assert pack.testzip() is None
         assert len(pack.namelist())==len(set(pack.namelist()))==1250
-        assert len([n for n in notes.namelist() if '/數學島/' in n])==226
-        assert all(note_name(x['uri']) in notes.namelist() for x in [m,*m['regions']])
         assert 'CodeTree-math/README.md' in pack.namelist()
         assert pack.read('CodeTree-math/check.py')==(ROOT/'src/maths/practice_check.py').read_text('utf8').encode()
         counts={}
@@ -114,9 +125,9 @@ def check_pack(m):
             def read(path):
                 return pack.read(prefix+path).decode('utf8')
             guide=read('README.md')
-            note=notes.read(note_name(u['uri'])).decode('utf8')
+            note=notes[targets[u['uri']]]
             for g in unit_guides(m,u):
-                zone=notes.read(note_name(m['regions'][int(u['area'])-1]['uri'])).decode('utf8')
+                zone=notes[targets[m['regions'][int(u['area'])-1]['uri']]]
                 for field in ('question','solution','meaning','scope'):
                     assert text(g[field]) in guide and text(g[field]) in zone,(k,field)
                 assert display(g['tex']) in guide and display(g['tex']) in zone,(k,g['key'])

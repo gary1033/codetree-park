@@ -6,15 +6,15 @@
 .park-head .tools{gap:11px}
 .archipelago{width:100%;height:100vh;height:100svh;min-height:550px;position:relative;isolation:isolate;overflow:hidden;container-type:size}
 .sea{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-.hero{position:absolute;top:8%;left:0;width:100%;text-align:center;color:#173654;pointer-events:none}
-.hero h1{gap:0;position:relative;white-space:nowrap;font:1000 min(5.65cqw,9.2cqh)/1.24 "Microsoft JhengHei","PingFang TC",var(--park-font);letter-spacing:.025em}
+.hero{position:absolute;top:3.1%;left:0;width:100%;text-align:center;color:#173654;pointer-events:none}
+.hero h1{gap:0;position:relative;white-space:nowrap;font:1000 min(4.5cqw,6.55cqh)/1.24 "Microsoft JhengHei","PingFang TC",var(--park-font);letter-spacing:.025em}
 .hero h1 span{color:#fffef3;-webkit-text-stroke:.125em #173552;paint-order:stroke fill;
   text-shadow:0 .075em #173552,0 .12em #173552,0 .16em #17588850}
 .hero h1 span:last-of-type{color:#ffe875}
 .hero h1 i{width:.13em;height:.13em;background:#fff9b3;margin-inline:.7em;position:relative;
   box-shadow:0 -.13em #ffe75c,0 .13em #fda22a,-.13em 0 #ffe04a,.13em 0 #ffe04a,0 -.26em #193952,0 .26em #193952,-.26em 0 #193952,.26em 0 #193952,-.13em -.13em #193952,.13em .13em #193952,.13em -.13em #193952,-.13em .13em #193952;animation:blink 3s ease-in-out infinite}
 .hero h1 i:first-child{animation-delay:-1.2s}
-.hero p{margin:clamp(10px,1.85cqh,26px) auto 0;color:#154563;font-weight:700;letter-spacing:.09em;font-size:clamp(14px,min(1.3vw,2.22cqh),23px);line-height:1.6;text-shadow:0 1px 0 #f6feffbf}
+.hero p{margin:clamp(7px,1.38cqh,20px) auto 0;color:#154563;font-weight:700;letter-spacing:.09em;font-size:clamp(14px,min(1.3vw,2.22cqh),23px);line-height:1.6;text-shadow:0 1px 0 #f6feffbf}
 @keyframes blink{0%,70%,100%{scale:1}80%{scale:.8}90%{scale:1.14}}
 .course{--accent:#12744b;--face:#1eab66;--shadow:#0f6843;--rim:#1b394a;position:absolute;translate:-50% -50%;z-index:2}
 .course.cpp{--accent:#1d55a3;--face:#387fea;--shadow:#254d98}
@@ -35,10 +35,9 @@
 .course .ticket:is(:hover,:focus-visible){translate:0 -5px;background:#fffdf3;box-shadow:0 .14em 0 var(--rim),0 .52em 0 #0d406363,inset 0 -.22em #ffdf88,0 0 0 4px #fff7b1}
 .ticket:is(:hover,:focus-visible) .go{scale:1.055}
 .course .ticket:active{translate:0 1px}
-.archipelago.portrait .hero{top:max(9%,67px)}
-.portrait .hero h1{font-size:min(10.2vw,5.7cqh)}
-.portrait .hero p{font-size:clamp(13px,min(3.6vw,2.05cqh),19px);letter-spacing:.06em;margin-top:11px}
-.portrait .course .ticket.primary{font-size:clamp(15px,min(4.7vw,2.2cqh),23px)}
+.archipelago.portrait .hero{top:max(5.6%,62px)}
+.portrait .hero h1{font-size:min(9vw,4.7cqh)}
+.portrait .hero p{font-size:clamp(13px,min(3.45vw,1.95cqh),19px);letter-spacing:.04em;margin-top:7px}
 .portrait .board-sub{font-size:max(.70em,12px)}
 .portrait .hit{height:min(29cqh,var(--hitH))}
 #legacy{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -70,12 +69,9 @@
 .guides .button.light{color:var(--deep)}
 @media(max-width:710px){.park-head{padding:14px}.park-head .tools{gap:7px}.park-head .logo{font-size:21px;gap:4px}.park-head .logo svg{width:32px}.park-head .toy{min-width:37px;height:38px;padding:0 9px;font-size:13px;gap:5px}.park-head .round{width:37px}.notebook span{display:none}.guides{grid-template-columns:1fr}.guides article{padding:14px}#timetable{padding:18px}}
 @media(max-width:370px){.park-head{padding:14px 9px}.park-head .tools{gap:5px}.park-head .logo{font-size:19px}.park-head .logo svg{width:26px}.park-head #guide svg{display:none}}
-@media(min-aspect-ratio: 11/6) and (min-width:800px){.hero{top:6%}}
-@media(max-height:735px) and (min-width:660px){.archipelago:not(.portrait) .hero{top:10.9%}.park-head{padding:12px 19px}}
-@media(max-height:650px){.portrait .hero h1{font-size:clamp(30px,5.2vh,36px)}.portrait .hero p{margin-top:6px;font-size:12px}.archipelago.portrait .hero{top:65px}}
-@media(max-height:680px){.portrait .hero p{display:none}.archipelago:not(.portrait) .hero{top:13%}.archipelago:not(.portrait) .hero h1{font-size:min(5.65cqw,8.3cqh)}.archipelago:not(.portrait) .hero p{margin:7px auto 0;font-size:13px}}
-@media(min-width:660px) and (max-width:920px){.archipelago:not(.portrait) .hero{top:13.8%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
-@media(max-width:659px){.archipelago:not(.portrait) .hero{top:14%}.archipelago:not(.portrait) .hero p{margin:9px auto 0}}
+@media(max-height:735px) and (min-width:660px){.park-head{padding:12px 19px}}
+@media(max-height:680px){.hero p{display:none}}
+@media(min-width:711px) and (max-width:1119px){.portal .archipelago .hero{top:max(80px,calc(2.6vh + 56px))}.archipelago .hero h1{font-size:min(5vw,6cqh)}.archipelago .hero p{display:none}}
 .guides .course-entry{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#115c43;color:#fff;border-radius:8px;padding:10px 9px;margin:0 0 10px;font-size:clamp(13px,1.3vw,15px);font-weight:700;line-height:1.45}
 .guides .course-entry:hover,.guides .course-entry:focus-visible{background:#0c4734}
 .guides .course-entry svg{flex:none}
@@ -116,18 +112,38 @@
 }
 .course.math-park{--accent:#713ea1;--face:#9855ce;--shadow:#643287}
 .math-park .board-title strong{font-family:var(--park-font);font-size:1.28em;letter-spacing:.015em}
-.archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.57cqw,2.65cqh),26px);gap:.72em}
-.portrait .course .ticket.primary{font-size:clamp(14px,min(4.45vw,2.12cqh),22px);gap:.6em;padding-inline:.96em .69em}
+.archipelago:not(.portrait) .ticket.primary{font-size:clamp(14px,min(1.46cqw,2.21cqh),24px);gap:.72em}
+.portrait .course .ticket.primary{font-size:clamp(13px,min(2.04vw,1.92cqh),21px);gap:.6em;padding-inline:.96em .69em}
+.course.sql-park{--accent:#066961;--face:#0da994;--shadow:#05645b}
+.course.web-park{--accent:#a42d60;--face:#e75689;--shadow:#9f275b}
+.course.cpu-park{--accent:#374ea3;--face:#6665dc;--shadow:#303d93}
+.guides .sql-park{--main:#066961;--deep:#074f4a;--soft:#e7fbf7}
+.guides .web-park{--main:#a42d60;--deep:#812148;--soft:#fff0f4}
+.guides .cpu-park{--main:#374ea3;--deep:#283978;--soft:#eef0ff}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) :is(.course-entry,.primary){background:var(--main);border-color:var(--deep)}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) :is(.course-entry,.primary):hover{background:var(--deep)}
+.guides :is(.sql-park,.web-park,.cpu-park,.os-park,.net-park,.algo-park,.ml-park) .express{margin-bottom:13px}
+.course.os-park{--accent:#984612;--face:#e38828;--shadow:#a34d16}
+.course.net-park{--accent:#145d93;--face:#278cce;--shadow:#125481}
+.course.algo-park{--accent:#426315;--face:#75a929;--shadow:#485e12}
+.course.ml-park{--accent:#863486;--face:#b24ba9;--shadow:#752777}
+.guides .os-park{--main:#9a491b;--deep:#71320d;--soft:#ffeed9}
+.guides .net-park{--main:#125f99;--deep:#124472;--soft:#e0f2ff}
+.guides .algo-park{--main:#48661a;--deep:#324d0d;--soft:#edf5ce}
+.guides .ml-park{--main:#753f96;--deep:#572775;--soft:#f2e6ff}
 .course.git-park{--accent:#b33f1d;--face:#e36132;--shadow:#a3321f}
 .guides .git-park{--main:#ad401c;--deep:#903219;--soft:#fff3e8}
 .guides .git-park :is(.course-entry,.primary){background:#ad401c;border-color:#903219}
 .guides .git-park :is(.course-entry,.primary):hover{background:#903219}
 .guides .git-park .express{margin-bottom:13px}
-.archipelago.stacked .ticket.primary{font-size:clamp(13px,3.53vw,18px);gap:.46em;padding-inline:.82em .62em}
-.stacked .go{width:2em;height:2em}
-.stacked .board-sub{font-size:clamp(11px,2.9vw,13px);letter-spacing:0}
-.stacked .course .hit{left:calc(50% + var(--hitX));bottom:calc(50% - var(--hitY));height:var(--hitH)}
-@media(max-width:363px){.stacked .go{display:none}}
+.archipelago.stacked .course .ticket.primary{font-size:clamp(12px,3.45vw,17px);gap:.34em;padding-inline:.79em}
+.stacked .go{display:none}
+.stacked .board-sub{font-size:clamp(10px,2.85vw,13px);letter-spacing:0}
+@media(min-width:510px) and (max-width:680px){
+ .portrait .course .ticket .go{display:none}
+ .portrait .course .ticket.primary{font-size:clamp(12px,2.3vw,15px);padding-inline:.75em}
+ .portrait .board-sub{font-size:clamp(10px,1.82vw,12px);letter-spacing:0}
+}
 @media(min-width:900px) and (max-width:1030px){
  .archipelago:not(.portrait) .ticket.primary{padding-inline:.87em .65em;gap:.5em}
  .archipelago:not(.portrait) .go{width:2em;height:2em}
@@ -169,22 +185,63 @@
  .guide-choice:has([value="cpp"]:checked) + .guides article:not(.cpp),
  .guide-choice:has([value="python"]:checked) + .guides article:not(.python),
  .guide-choice:has([value="math"]:checked) + .guides article:not(.math-park),
- .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park){display:none}
+ .guide-choice:has([value="git"]:checked) + .guides article:not(.git-park),
+ .guide-choice:has([value="sql"]:checked) + .guides article:not(.sql-park),
+ .guide-choice:has([value="web"]:checked) + .guides article:not(.web-park),
+ .guide-choice:has([value="cpu"]:checked) + .guides article:not(.cpu-park),
+ .guide-choice:has([value="os"]:checked) + .guides article:not(.os-park),
+ .guide-choice:has([value="net"]:checked) + .guides article:not(.net-park),
+ .guide-choice:has([value="algo"]:checked) + .guides article:not(.algo-park),
+ .guide-choice:has([value="ml"]:checked) + .guides article:not(.ml-park),
+ .guide-choice:has([value="plan"]:checked) + .guides article:not(.cross-park){display:none}
+}
+#timetable .cross-park>p{font-size:14px;line-height:1.55;margin:0 0 8px}
+.guides .plan-links{display:grid;gap:9px}
+.plan-links a{display:grid;gap:4px;font-size:14px;line-height:1.55;background:var(--soft);border-radius:10px;padding:11px}
+.plan-links a:hover,.plan-links a:focus-visible{background:#dff1e0}
+.plan-links strong{display:flex;justify-content:space-between;color:var(--deep);font-size:16px}
+@media(min-width:631px) and (max-width:1119px){
+ .guide-choice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .guide-choice label{padding-inline:1px;font-size:14px}
+}
+@media(max-width:630px){
+ .guide-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .guide-choice label{font-size:14px;padding-inline:1px}
 }
 @media(max-width:750px) and (max-height:715px){
  .archipelago.portrait .hero{top:61px}
  .archipelago.portrait .hero h1{font-size:clamp(26px,5.1vh,36px)}
  .archipelago.portrait .hero p{display:none}
 }
-@media(min-width:540px) and (max-height:510px){
+@media(min-width:510px) and (max-height:510px){
  .archipelago{min-height:320px}
- .archipelago:not(.portrait) .hero{top:56px}
+ .archipelago:not(.portrait) .hero{top:51px}
  .archipelago:not(.portrait) .hero p{display:none}
  .archipelago:not(.portrait) .hero h1{font-size:clamp(24px,7.6cqh,34px)}
  .park-head{padding:8px 13px}
  .archipelago:not(.portrait) .ticket.primary{font-size:clamp(13px,2cqw,16px);padding-inline:.86em .62em;gap:.5em}
 }
-@media(min-width:540px) and (max-width:620px) and (max-height:510px){
+@media(min-width:510px) and (max-width:620px) and (max-height:510px){
  .archipelago:not(.portrait) .ticket .go{display:none}
- .archipelago:not(.portrait) .ticket.primary{padding-inline:.9em}
+ .archipelago:not(.portrait) .ticket.primary{font-size:clamp(11px,2.22vw,13px);padding-inline:.79em}
+}
+
+/* Reserve the art above each ticket when the six rows share a short phone screen. */
+@media(max-width:509px){
+ .archipelago.stacked .course .ticket.primary{padding:.38em .82em .46em}
+ .stacked .board-sub{margin-top:.18em}
+ .archipelago.stacked .hero{top:61px}
+ .archipelago.stacked .hero h1{font-size:clamp(26px,8.7vw,37px)}
+ .archipelago.stacked .hero p{margin-top:3px}
+}
+@media(max-width:509px) and (max-height:690px){
+ .stacked .course .board-sub{display:none}
+ .archipelago.stacked .course .ticket.primary{font-size:clamp(12px,3.6vw,15px);min-height:35px}
+ .archipelago.stacked .hero h1{font-size:clamp(25px,7.7vw,31px)}
+}
+@media(min-width:510px) and (max-width:899px) and (max-height:510px){
+ .archipelago:not(.portrait) .ticket.primary{padding-block:.35em .42em}
+}
+@media(min-width:900px) and (max-height:570px){
+ .archipelago:not(.portrait) .ticket.primary{padding-block:.38em .46em}
 }

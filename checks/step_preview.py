@@ -8,7 +8,7 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--write',action='store_true',help='Refresh the published README captures')
     args=cli.parse_args()
-    dest=ROOT/('preview' if args.write else '.checks/step-preview')
+    dest=ROOT/('preview' if args.write else '.artifacts/step-preview')
     dest.mkdir(exist_ok=True,parents=True)
     with pages(False) as base,sync_playwright() as pw:
         browser=pw.chromium.launch()

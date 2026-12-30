@@ -12,8 +12,8 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--write',action='store_true',help='Refresh public README screenshots')
     args=cli.parse_args()
-    out=ROOT/('preview' if args.write else '.checks')
-    out.mkdir(exist_ok=True)
+    out=ROOT/('preview' if args.write else '.artifacts/screenshots')
+    out.mkdir(parents=True,exist_ok=True)
     with pages(False) as base,sync_playwright() as pw:
         b=pw.chromium.launch()
         for name,target,w,h,selector in [

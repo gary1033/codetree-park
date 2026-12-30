@@ -2,7 +2,7 @@
 """Public education page status, title & final URL. Reuses a local audit until --refresh."""
 from links import check, ROOT, cf, json, sys, catalog
 from catalog import rows
-folder=ROOT/'.checks'
+folder=ROOT/'.artifacts'
 folder.mkdir(exist_ok=True)
 data=folder/'extension-links.json'
 existing={r[0]:r for r in json.loads(data.read_text('utf-8'))} if data.exists() else {}

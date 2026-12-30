@@ -8,7 +8,9 @@ OUT=ROOT/'preview'
 SIZE=dict(width=1440,height=900)
 with sync_playwright() as pw:
     b=pw.chromium.launch(headless=True)
-    opts={} if '--shots' in sys.argv else dict(record_video_dir=ROOT/'.checks'/'film',record_video_size=SIZE)
+    opts={} if '--shots' in sys.argv else dict(record_video_dir=ROOT/'.artifacts'/'film',record_video_size=SIZE)
+    if opts:
+        opts['record_video_dir'].mkdir(parents=True,exist_ok=True)
     ctx=b.new_context(offline=True,viewport=SIZE,**opts)
     p=ctx.new_page()
     p.set_default_timeout(6000)

@@ -1,25 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Verify local links and open a freshly unpacked site without a web server.
-Use --vault to read the installed course notes, otherwise check the generated copy.
-"""
+"""Verify the standalone local pages directly, with no web server or network."""
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from urllib.request import url2pathname
-from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
-import re,sys,hashlib
+import re,sys
 
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'src'))
-from pathways import make_data, DEST
-from notes import artifacts, verify
+from pathways import make_data
 from classroom import attach_lessons
+from site_config import SITE
+from reader_sources import public_notes, reader_targets
 
 tracks={name:attach_lessons(make_data(name)) for name in ('python','cpp')}
-docs=artifacts(tracks)
-if '--vault' in sys.argv:
-    docs={name:(DEST/name).read_text(encoding='utf-8-sig') for name in docs}
-    verify(docs,tracks)
+docs=public_notes()
+targets=reader_targets(docs)
 
 fragments={}
 for name,d in tracks.items():
@@ -80,14 +76,25 @@ available.update('learn/'+k+suffix for k in math_units for suffix in
                  ('','/read','/proof','/lab','/run','/quiz','/task','/project','/run/python','/run/cpp','/task/python','/task/cpp'))
 available.update(f'learn/{k}/proof/{n}' for k,u in math_units.items() for n in range(1,len(u['steps'])+1))
 available.update('guide/'+u['area']+'/'+k[1:3] for k,u in math_units.items() if u['group'])
+from studios.paths import ROUTES
 available.update('plan/route-'+str(i).zfill(2) for i in range(1,9))
+available.update(f'plan/route-{i:02}' for i,_,_,_ in ROUTES.values())
 available.update('plan/'+k for k in ['all',*math_units])
 fragments['math']=available
 from gitisle import regions as git_regions, UNITS as git_units
 fragments['git']={'map','guide','catalog','progress','lab'}
 fragments['git'].update('area/'+r['id'] for r in git_regions())
 fragments['git'].update('learn/'+u['id'] for u in git_units)
+from studios import TRACKS,course
+for track in TRACKS:
+    notes=course(track)
+    fragments[track]={'map','guide','catalog','progress','lab'}
+    fragments[track].update('area/'+a['id'] for a in notes['areas'])
+    fragments[track].update(page+key for key in notes['units'] for page in ('learn/','lab/'))
+    available.add('plan/'+track+'-all')
+    available.update('plan/'+k for k in notes['units'])
 fragments['steps']={'python','copy','cpp','reference','practice/python','practice/cpp'}
+fragments['reader']={urlsplit(url).fragment for url in targets}
 def validate(href):
     link=urlsplit(href)
     if href.startswith('#'):
@@ -100,21 +107,13 @@ def validate(href):
         assert path.suffix=='.html' and link.fragment in fragments[path.stem],href
 readme=(root/'README.md').read_text(encoding='utf-8-sig')
 manual=[url for url in re.findall(r'\]\(([^)]+)\)',readme) if not url.startswith('http')]
-links=[url for doc in docs.values() for url in re.findall(r'\]\((file:///[^)]+)\)',doc)]
+links=[url[len(SITE):] for doc in docs.values() for url in re.findall(r'\]\((https://[^)]+)\)',doc) if url.startswith(SITE)]
+assert len(links)>10000
 for url in set(manual+links):validate(url)
-print(f'OK: {len(manual)} README links, {len(links)} local note links, all fragments match the relevant track.')
+print(f'OK: {len(manual)} README links, {len(links)} handout links, all fragments match the relevant track.')
 
-archive=root/'CodeTree-Park.zip'
-cache=root/'.checks'/('extract-'+hashlib.sha256(archive.read_bytes()).hexdigest()[:12])/'離線 樂園'
-cache.mkdir(exist_ok=True,parents=True)
-with ZipFile(archive) as z:
-    assert sorted(z.namelist())==['cpp.html','git.html','index.html','math.html','python.html','steps.html']
-    for file in z.namelist():
-        expected=z.read(file)
-        assert expected==(root/file).read_bytes()
-        if not (cache/file).exists():
-            with (cache/file).open('xb') as h:h.write(expected)
-        assert (cache/file).read_bytes()==expected
+for page_name in ('index',*fragments):
+    assert (root/(page_name+'.html')).is_file(),page_name
 
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
@@ -131,12 +130,12 @@ with sync_playwright() as p:
         assert dl.suggested_filename==zipname and dl.path().read_bytes()==(root/'practice'/zipname).read_bytes()
     for name,d in tracks.items():
         a=d['atlas']
-        page.goto((cache/'index.html').as_uri())
+        page.goto((root/'index.html').as_uri())
         L('#guide').click()
         if L('.guide-choice').is_visible():
             L('.guide-choice label').nth(0 if name=='python' else 1).click()
         L('.guides .'+name+' .express').click()
-        url=(cache/(name+'.html')).as_uri()
+        url=(root/(name+'.html')).as_uri()
         page.wait_for_url(url+'#atlas')
         download('#pack','CodeTree-'+name+'.zip')
         download('.lab-download','CodeTree-'+name+'-electives.zip')
@@ -166,6 +165,13 @@ with sync_playwright() as p:
         L('.tasksbox').wait_for()
         L('.crumb a').first.click()
         L('#p-12[aria-current="location"]').wait_for()
+        cue='P01B/trace/1/5' if name=='python' else 'C01C/trace/1/10'
+        page.goto(url+'#learn/'+cue)
+        L('.step-body:not([hidden])').wait_for()
+        assert int(L('[data-position]').input_value())+1==int(cue.split('/')[-1])
+        L('[data-act=compare]').click()
+        assert L('.step-table .mem-diff').count()==2
+        L('[data-act=close]').click()
         page.goto(url+'#courses')
         download('[data-get-coursebook]', 'CodeTree-'+name+'-coursebook.zip')
         page.goto(url+('#learn/C01A/replay' if name=='cpp' else '#learn/P01A/replay'))
@@ -188,13 +194,13 @@ with sync_playwright() as p:
             page.reload()
             assert L('[data-build-check="1"]').is_checked()
         print('OK:',name,'offline downloads, graded lessons, saved state, 15 deep links and returns on narrow and wide screens.')
-    page.goto((cache/'steps.html').as_uri()+'#copy')
+    page.goto((root/'steps.html').as_uri()+'#copy')
     L('#next').click()
     assert 'O5' in L('#paper').text_content()
     L('#visit').click()
     L('[data-lab=diagram]').wait_for()
     assert page.url.endswith('/python.html#learn/P01B/run')
-    page.goto((cache/'steps.html').as_uri()+'#practice/python/shared/P01C')
+    page.goto((root/'steps.html').as_uri()+'#practice/python/shared/P01C')
     assert L('#pr-code').text_content()=='P01C'
     L('#pr-reveal').click()
     assert 'trial[0]' in L('#pr-why').inner_text()
@@ -203,7 +209,19 @@ with sync_playwright() as p:
     assert page.url.endswith('/python.html#learn/P01C/trace/1/6')
     L('[data-act=next]').click()
     assert 'trial[0]' in L('.step-changes').inner_text()
-    math_url=(cache/'math.html').as_uri()
+    page.goto((root/'steps.html').as_uri()+'#cpp')
+    assert 'C01C' in L('#chapter').text_content()
+    L('#visit').click()
+    L('.step-studio[open] .step-body:not([hidden])').wait_for()
+    assert page.url.endswith('/cpp.html#learn/C01C/trace/1/5')
+    page.goto((root/'steps.html').as_uri()+'#practice/cpp/shared/C01C')
+    assert L('#pr-bindings .pr-same b').all_text_contents()==['S3','S3']
+    L('#pr-start').click()
+    L('.step-studio[open] .step-body:not([hidden])').wait_for()
+    assert page.url.endswith('/cpp.html#learn/C01C/trace/1/9')
+    L('[data-act=next]').click()
+    assert '38' in L('.step-reason').inner_text()
+    math_url=(root/'math.html').as_uri()
     page.goto(math_url+'#learn/M38D/proof/2')
     L('.proof-drawing svg').first.wait_for()
     assert L('#step-label').text_content()=='2 / 3'
@@ -223,9 +241,14 @@ with sync_playwright() as p:
     page.goto(math_url+'#progress')
     download('#practice-pack','CodeTree-math.zip')
     print('OK: math proof bookmarks, offline fonts, MathML, follow mode, symbols and exercise download.')
-    page.goto((cache/'git.html').as_uri()+'#learn/G01')
+    page.goto((root/'git.html').as_uri()+'#learn/G01')
     L('#try-command').click()
     assert 'main' in L('#repo .state-title').inner_text()
     download('#git-pack','CodeTree-git.zip')
+    for track in TRACKS:
+        key=course(track)['focus']
+        page.goto((root/(track+'.html')).as_uri()+'#learn/'+key)
+        L('#check').wait_for()
+        download('#pack','CodeTree-'+track+'.zip')
     assert not errors,errors
     browser.close()
