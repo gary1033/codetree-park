@@ -1,0 +1,30 @@
+.sql-top label,.source-row,.editor-head{display:flex;align-items:center;gap:8px}
+.sql-top label,.editor-head{font-weight:700;font-size:14px}
+.sql .sql-top{margin-bottom:8px}
+.sql .sql-top h2{color:var(--deep)}
+.sql .sql-top select{padding:5px 9px}
+.source-row{flex-wrap:wrap;gap:5px;margin:12px 0 6px}
+.source-row button{font:700 14px var(--mono);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:37px}
+.source-row button span{font:600 13px var(--sans)}
+.source-row [aria-pressed=true]{background:var(--soft);border-color:var(--main);color:var(--deep)}
+.sql-scroll{overflow:auto;max-height:255px;border:1px solid var(--line);border-radius:10px;margin-block:8px 13px}
+.sql-scroll table{border-collapse:separate;border-spacing:0;min-width:100%;font:14px/1.4 var(--mono);text-align:left}
+.sql-scroll caption{padding:6px 12px;font:650 13px var(--sans);text-align:left;color:var(--deep);background:var(--soft)}
+.sql-scroll :is(th,td){padding:5px 12px;border-top:1px solid var(--line);min-width:50px;max-width:400px;white-space:pre-wrap}
+.sql-scroll th{background:#edf4f5;color:#234e54;position:sticky;top:0}
+.sql-scroll td i{color:#885231}
+.sql-scroll tr:nth-child(even){background:#f6f9f9}
+.sql-scroll tbody tr:hover{background:#fff7d7}
+.sql .editor-head{margin:14px 0 6px}
+.sql #sql-editor{background:#122e40;color:#f0ffff;border:1px solid #0d2432;caret-color:#ffe278}
+.sql #reports details{border-top:1px solid var(--line)}
+.sql #reports details>p:last-child{margin-bottom:10px}
+.sql .sql-note{margin-top:10px}
+.sql .sql-note summary,.sql .sql-note p{font-size:14px}
+.sql .sql-note p{margin-bottom:7px}
+@media(max-width:600px){
+ .source-row button{font-size:13px;padding:6px 8px}.source-row button span{display:none}
+ .sql-scroll :is(th,td){padding:5px 8px}.sql-scroll table{font-size:13px}
+ .sql-top label{font-size:13px}.sql .sql-top h2{font-size:17px}
+ .sql .actions .link{margin-right:6px}.sql .sql-top{gap:6px}
+}

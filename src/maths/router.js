@@ -45,7 +45,7 @@ function watchState(){
   }catch{blocked=true;showSaved(false)}
 }
 window.addEventListener('storage',e=>{
-  if(e.key===gitKey||languages.some(k=>keyOf(k)===e.key))refreshHistory();
+  if(practiceTracks.some(k=>practiceKey(k)===e.key)||languages.some(k=>keyOf(k)===e.key))refreshHistory();
   if(e.key===mKey)watchState()
 });
 window.addEventListener('pageshow',e=>{if(e.persisted){watchState();refreshHistory()}});

@@ -17,7 +17,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'src'
 OBS=SRC/'steps'
-CACHE=ROOT/'.checks'/'trace-record'
+CACHE=ROOT/'.cache'/'trace-record'
 sys.path.insert(0,str(SRC))
 from pathways import make_data
 from classroom import attach_lessons

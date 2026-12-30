@@ -86,9 +86,18 @@ def pages(d):
             core='\n'.join(resource(R[k]) for k in w['refs'][:2])
             more='\n'.join(resource(R[k]) for k in w['refs'][2:])
             task='第一個練習刻意保留了未完成的 snapshot。先預測、執行，再修到測試通過。' if n==1 else '動手之前，先用一個最小輸入寫下預期結果。'
+            station=f'{pre}{n:02}'
+            info=d['trails']['stations'][station]
+            prerequisites=wiki(N['trailIndex']+'#'+station+' '+info['label'],'查看直接先備')
+            trace=web(d,'追溯所有先備',f'map/pre-{station}/{station}')
             docs[w['note']]=fm(lang+' · '+w['title'],f'{pre}{n:02}',lang,'learning/practice',branch=b['name'],hours=5)+f"""# {pre}{n:02}　{w['title']}
 
 {home} · {label} · {web(d,'單元網頁','week/'+str(n))} · {web(d,'編輯執行本章程式','week/'+str(n)+'/run')}
+
+> [!info] 動手前先確認
+> {info['ability']}
+>
+> {prerequisites}　·　{trace}
 
 > [!question] 先做預測
 > {w['q']}
@@ -269,7 +278,7 @@ def portal(data):
 
 {wiki('01 橫向學習地圖','從 18 大區出發，查看各站先備與跨域作品')}
 
-四座島分開保存進度。數學島的 208 個單元約需 232 小時，跨島週計畫可以安排四座島的課程與先修。以下週數只估算 Python 與 C++ 的 24 章主線，選修與分級課另計。
+十一座島分開保存進度。數學島的 208 個單元約需 232 小時，跨島週計畫可以安排十一座島的課程與先修。以下週數只估算 Python 與 C++ 的 24 章主線，選修與分級課另計。
 
 - **分開專攻**　每週 10 小時專心學一門，約 12 週修完。再接續另一門，兩門合計約 24 週。
 - **同時學習**　每週 Python 和 C++ 各 5 小時，各完成一個單元，約 24 週修完兩門。
@@ -325,6 +334,16 @@ def artifacts(tracks,math_model=None):
     files.update(git_worksheets())
     git=wiki(git_index,'Git 時光島')+'　·　'+wiki(git_map,'學習地圖')+f"　·　[第一次提交]({site_path('git.html')}#learn/G01)　·　[自由練習]({site_path('git.html')}#lab)"
     files[PORTAL+'.md']=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+git,files[PORTAL+'.md'],count=1)
+    from studios import TRACKS, course
+    from studios.materials import names, worksheets as studio_worksheets
+    links=[]
+    for track in TRACKS:
+        model=course(track)
+        paths=names(model)
+        files.update(studio_worksheets(track))
+        links.append(wiki(paths['index'],model['name'])+'　·　'+wiki(paths['canvas'],'學習地圖')+
+                     f"　·　[{model['lab']}]({site_path(track+'.html')}#lab)")
+    files[PORTAL+'.md']=re.sub(r'(?m)^# [^\n]+',lambda m:m.group()+'\n\n'+'\n\n'.join(links),files[PORTAL+'.md'],count=1)
     verify(files,tracks)
     return files
 
@@ -332,7 +351,7 @@ def verify(files,tracks):
     from trail_notes import DIRECTORY
     from course_notes import BOOKS
     math_files=[k for k in files if k.startswith('數學島/')]
-    assert len(files)==895+226+50 and sum(name.endswith('.md') for name in files)==887+225+49
+    assert len(files)==895+226+8*50 and sum(name.endswith('.md') for name in files)==887+225+8*49
     assert sum(k.startswith('Git 時光島/') for k in files)==50
     assert len(math_files)==226 and sum(s.endswith('.canvas') for s in math_files)==1
     for key, count in (('python',289),('cpp',374)):
@@ -422,7 +441,14 @@ def verify(files,tracks):
             else:
                 assert not PUBLIC and p.is_relative_to(CS.resolve()) and p.is_file(), (name,key)
             refs+=1
-    print(f"{len(files)} files, {refs} internal links and 10 Canvas graphs verified.")
+    graphs=[path for path in files if path.endswith('.canvas')]
+    assert len(graphs)==17
+    for path in graphs:
+        graph=json.loads(files[path])
+        nodes={node['id'] for node in graph['nodes']}
+        assert nodes and len(nodes)==len(graph['nodes']),path
+        assert all({edge['fromNode'],edge['toNode']}<=nodes for edge in graph['edges']),path
+    print(f"{len(files)} files, {refs} internal links and {len(graphs)} Canvas graphs verified.")
 
 def publish(data):
     files=artifacts(data)

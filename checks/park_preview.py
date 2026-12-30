@@ -3,6 +3,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
+out=root/'.artifacts/screenshots'
+out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as driver:
     chromium=driver.chromium.launch(headless=True)
     ctx=chromium.new_context(viewport={'width':1366,'height':768},offline=True)
@@ -13,7 +15,7 @@ with sync_playwright() as driver:
         tab.wait_for_load_state('networkidle')
     def shot(name):
         tab.wait_for_timeout(400)
-        tab.screenshot(path=root/'.checks'/(name+'.png'))
+        tab.screenshot(path=out/(name+'.png'))
     go("index")
     tab.locator("#guide").click()
     shot("parkguide")

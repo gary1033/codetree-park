@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT/'src'))
 import cpp_coursebook as cxx
 from pathways import make_data
 
-OUT = ROOT / '.checks/cxx'
+OUT = ROOT / '.cache/cxx'
 FLAGS = ['-std=c++20', '-pthread', '-Wall', '-Wextra', '-pedantic-errors', '-O0']
 NO_WIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 

@@ -6,7 +6,7 @@ from html import escape
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'src'))
-from pathways import make_data,LANGUAGES,PORTAL,uri
+from pathways import make_data,LANGUAGES
 from labs import bundle
 from classroom import attach_lessons
 from playground import runtime
@@ -58,7 +58,7 @@ def math_card(model):
     <a href="math.html#map">看全景 {arrow}</a></div>
     <a class="course-entry" href="math.html#catalog">數學課表　144 堂 ＋ 64 專題{arrow}</a>
     <div class="route" role="group" aria-label="數學大區">{links}</div>
-    <a class="express" href="math.html#plan">排四島共用的週計畫{arrow}</a>
+    <a class="express" href="math.html#plan">排十一座島的週計畫{arrow}</a>
     <div class="launch"><a class="button primary" href="math.html" aria-label="數學島學習地圖">學習地圖</a>
     <a class="button light" aria-label="數學島起點診斷" href="math.html#diagnosis">起點診斷</a></div></article>"""
 
@@ -82,7 +82,7 @@ def build():
         from course_pack import course_pack,workshop_pack
         package = course_pack(data)
         output[f'practice/CodeTree-{track}-coursebook.zip']=package
-        # On Pages the download already has its own URL. Embed it only for portable use.
+        # On Pages the download already has its own URL. Embed it only for local preview.
         data['coursePack']='' if PUBLIC else base64.b64encode(package).decode('ascii')
         if track=='cpp':
             data['workshopPacks']={name:base64.b64encode(workshop_pack(name,w)).decode('ascii')
@@ -114,14 +114,26 @@ def build():
     output['practice/CodeTree-git.zip']=git_pack
     output['git.html']=git_page(load,render,logo,git_pack)
     print('git',len(UNITS),'units,',sum(len(u['steps']) for u in UNITS),'practice steps')
+    from studios import TRACKS, card as studio_card, course as studio_course, page as studio_page, portal_fields
+    from studios.materials import practice as studio_practice
+    from studios.paths import plan_card
+    for track in TRACKS:
+        exercises=studio_practice(track)
+        output[f'practice/CodeTree-{track}.zip']=exercises
+        output[track+'.html']=studio_page(track,load,render,logo,exercises)
+        print(track,len(studio_course(track)['units']),'interactive units')
     arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 8h9V5H8V2h4v3h3v3h3v4h-3v3h-3v3H8v-3h3v-3H2z"/></svg>'
     output['math.html']=math_page(math_model,{k:v['runtime'] for k,v in tracks.items()},load,render,logo)
     print('math',len(math_model['regions']),'areas,',len(math_model['units']),'units,',
           sum(len(u['math']) for u in math_model['courses'].values()),'cross-island links')
     landing=render(load('portal.html'),**common,HOME=load('home.css'),
                    LOGO=logo,ARROWPY=arrow,ARROWCPP=arrow,ARROWMATH=arrow,ARROWGIT=arrow,
-                   CARDS=''.join(map(card,tracks.values()))+math_card(math_model)+git_card())
-    output['index.html']=landing.replace('@@OBS@@',uri(PORTAL)).encode()
+                   **portal_fields(arrow),
+                   CARDS=''.join(map(card,tracks.values()))+math_card(math_model)+git_card()+
+                         ''.join(map(studio_card,TRACKS))+plan_card())
+    output['index.html']=landing.encode()
+    from reader.publish import page as library_page
+    output['reader.html']=library_page(load,logo)
     from steps import tour
     from steps.practice import catalog
     practice_app=render(load('steps/practice.js'),CATALOG=catalog(tracks))
@@ -134,24 +146,6 @@ def build():
         make_public(tracks,output,load,logo,math_model)
         output['engine/session.html']=load('runtime/session.html').encode()
         output['threads.js']=load('runtime/threads.js').encode()
-    # The six HTML files contain their own art, controls, data and exercises.
-    # Keep the navigation relative for moving the whole park to another device.
-    portable=io.BytesIO()
-    with zipfile.ZipFile(portable,'w') as z:
-        for name in ('index.html','python.html','cpp.html','math.html','git.html','steps.html'):
-            info=zipfile.ZipInfo(name,date_time=(2026,12,20,0,0,0))
-            content=output[name]
-            if PUBLIC and name in ('python.html','cpp.html'):
-                marker=b'"coursePack":""'
-                assert content.count(marker)==1, name
-                book=output[f'practice/CodeTree-{Path(name).stem}-coursebook.zip']
-                content=content.replace(marker,b'"coursePack":"'+base64.b64encode(book)+b'"',1)
-            if PUBLIC and name in ('math.html','git.html'):
-                assert content.count(b'"pack":""')==1
-                workbook=output[f'practice/CodeTree-{Path(name).stem}.zip']
-                content=content.replace(b'"pack":""',b'"pack":"'+base64.b64encode(workbook)+b'"',1)
-            z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
-    output['CodeTree-Park.zip']=portable.getvalue()
     target=ROOT/'docs' if PUBLIC else ROOT
     for name,content in output.items():
         path=target/name
@@ -173,9 +167,13 @@ if __name__=='__main__':
     modes.add_argument('--add-cpp-courses',action='store_true',help='Add missing C++ course notes without changing existing notes.')
     modes.add_argument('--add-math',action='store_true',help='Add only missing math notes and the math map to an existing course.')
     modes.add_argument('--add-git',action='store_true',help='Add only missing Git notes and the Git map to an existing course.')
+    modes.add_argument('--add-studios',action='store_true',help='Add missing practice island notes to an existing course.')
     args=parser.parse_args()
     if args.add_git:
         from gitisle.materials import install
+        install()
+    if args.add_studios:
+        from studios.materials import install
         install()
     tracks=build()
     if args.add_courses or args.add_cpp_courses:

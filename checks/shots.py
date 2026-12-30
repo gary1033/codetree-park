@@ -3,8 +3,8 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
 root=Path(__file__).resolve().parents[1]
-out=root/'.checks'
-out.mkdir(exist_ok=True)
+out=root/'.artifacts/screenshots'
+out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
     page=browser.new_page()

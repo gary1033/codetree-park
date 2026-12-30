@@ -5,7 +5,9 @@ root=Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
     viewport={'width':1366,'height':768}
-    ctx=browser.new_context(viewport=viewport,record_video_dir=root/'.checks'/'film',record_video_size=viewport,offline=True,reduced_motion='no-preference')
+    film=root/'.artifacts'/'film'
+    film.mkdir(parents=True,exist_ok=True)
+    ctx=browser.new_context(viewport=viewport,record_video_dir=film,record_video_size=viewport,offline=True,reduced_motion='no-preference')
     page=ctx.new_page()
     page.set_default_timeout(3000)
     video=page.video

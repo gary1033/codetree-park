@@ -1,7 +1,7 @@
 """Check material teaching claims against the actual classroom states.
 
 No figure snapshots and no learner code are run. Links are checked against
-the independently built lesson, handout and Obsidian archives.
+the public reader sources and course handout archives.
 """
 from pathlib import Path
 from collections import Counter
@@ -14,6 +14,7 @@ from classroom import attach_lessons
 from steps import demos,decode,signature,validate
 from steps.sheets import observations,packets,routes,complete,md
 from site_config import SITE
+from reader_sources import public_notes
 
 def parser_kit():
     """Unpacked releases must match the pinned npm distributions, including MIT notices."""
@@ -130,16 +131,13 @@ def semantics():
     print('PASS Python/C++ semantics, shared and separate storage, nested writes, scopes, visit numbers')
 
 def archives():
-    with ZipFile(ROOT/'docs/CodeTree-Obsidian.zip') as z:
-        notes={}
-        for filename in z.namelist():
-            if not filename.endswith('.md'):continue
-            raw=z.read(filename).decode()
-            if '## 逐行圖解與記憶體' in raw:
-                key=re.search('(?m)^chapter: "([^"]+)"',raw)[1]
-                assert key not in notes,key
-                notes[key]=raw
-        assert len(notes)==792
+    notes={}
+    for filename,raw in public_notes().items():
+        if filename.endswith('.md') and '## 逐行圖解與記憶體' in raw:
+            key=re.search('(?m)^chapter: "([^"]+)"',raw)[1]
+            assert key not in notes,key
+            notes[key]=raw
+    assert len(notes)==792
     for name in ('python','cpp'):
         d=attach_lessons(make_data(name))
         route=routes(d)
@@ -175,7 +173,7 @@ def archives():
                     assert raw.count('## 逐行圖解與記憶體')==1,key
                     assert all(v in raw for v in (focus,md(g['ask']),md(g['why']),md(g['experiment']),text)),key
                     assert proof in re.sub(r'(?m)^> ?','',raw),key
-        print('PASS',name,len(refs),'units',dict(totals),'course sheets',len(sheets),'and all Obsidian links')
+        print('PASS',name,len(refs),'units',dict(totals),'course sheets',len(sheets),'and all reader handout links')
     assert not notes
 if __name__=='__main__':
     semantics()

@@ -36,7 +36,7 @@ def sweep(b,base):
     p,errors,_=fresh(b,base)
     at(p,base,'map')
     p.on("console",lambda m: errors.append(m.text[:220]) if m.type=='error' else None)
-    assert p.evaluate('keys.length===208&&courseKeys.length===664&&courseKeys.filter(k=>C[k].track==="git").length===40')
+    assert p.evaluate('keys.length===208&&courseKeys.length===944&&["git","sql","web","cpu","os","net","algo","ml"].every(t=>courseKeys.filter(k=>C[k].track===t).length===40)')
     for width in (344,1366):
         p.set_viewport_size(dict(width=width,height=880))
         report=[]
@@ -403,7 +403,7 @@ def planner(b,base):
       const result=[];
       for(const flag of [true,false]){
         const allTargets=itinerary([...keys,...courseKeys],flag);
-        if(allTargets.length!==872||new Set(allTargets).size!==872)return false;
+        if(allTargets.length!==1152||new Set(allTargets).size!==1152)return false;
         for(const [name,goals] of [...MATH.plans,['all',allTargets],...[...keys,...courseKeys].map(k=>[k,[k]])]){
           const ids=itinerary(goals,flag),seen=new Set();
           for(const k of ids){
@@ -458,7 +458,7 @@ def planner(b,base):
     L('#full').check()
     assert L('#schedule [data-row='+first+']').count()==1
     finish(p,errors)
-    print('PASS 872 targets, 4 time budgets, with/without math, presets, deduplication, export and restore')
+    print('PASS 1152 targets, 4 time budgets, with/without math, presets, deduplication, export and restore')
     print('All math units, 10 hr/week:',n,'weeks')
 
 
@@ -571,12 +571,21 @@ def gallery(b,base):
     L('#tabs [href="#projects"]').click()
     L('#pj-state').select_option('started')
     assert L('.project-card').count()==1 and L('.project-card').get_attribute('data-project')=='MR16'
-    for i in range(1,9):
+    for i in range(1,17):
         at(p,base,f'plan/route-{i:02}')
         p.wait_for_function("i=>all('[data-remove]').map(x=>x.dataset.remove).join()===MATH.plans[i-1][1].join()",arg=i)
         assert p.evaluate('state.goals.length===0')
+    assert p.evaluate("""()=>{
+      const ordered=all('.week [data-row]').map(r=>r.dataset.row);
+      return ordered.join()===MATH.plans[15][1].join() && ordered.length===160 &&
+        all('.week[data-minutes]').reduce((s,el)=>s+Number(el.dataset.minutes),0)===4000
+    }""")
+    for hours in ['3','5','6','10']:
+        L('#pace').select_option(hours)
+        assert p.evaluate("limit=>all('.week').every(el=>Number(el.dataset.minutes)<=limit)",int(hours)*60)
+    assert not p.evaluate('state.goals.length')
     finish(p,errors)
-    print('PASS project gallery, workload, status and keyword filters, 15 widths, 8 shareable uncommitted plans')
+    print('PASS project gallery, workload, status and keyword filters, 15 widths, 16 shareable uncommitted plans')
 
 
 def suites(b,base):

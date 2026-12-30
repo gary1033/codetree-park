@@ -1,15 +1,14 @@
 """Verify all Python reading desks, independent drafts and repair tasks in real browsers."""
 import argparse
-import zipfile
+from reader_sources import public_notes
 
-from runner_check import ROOT, fresh, pages, replace, start, sync_playwright
+from runner_check import fresh, pages, replace, start, sync_playwright
 from classroom import lessons
 from intensive import guides
 
 
 def inspect(guides):
-    with zipfile.ZipFile(ROOT / 'docs/CodeTree-Obsidian.zip') as notes:
-        docs = [notes.read(k).decode('utf-8') for k in notes.namelist() if k.endswith('.md')]
+    docs = [text for name, text in public_notes().items() if name.endswith('.md')]
     for key, data in guides.items():
         n = [d for d in docs if data['goal'] in d]
         assert len(n)==1, key

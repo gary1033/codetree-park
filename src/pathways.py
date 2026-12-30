@@ -2,6 +2,7 @@
 """Independent curriculum, quiz, exercise pack and note addresses for each course."""
 from catalog import ROOT, rows, catalog
 from atlas import attach
+from reader import href as uri
 from urllib.parse import quote
 from site_config import VAULT, CS, DEST, RELATED
 PORTAL = '00 Python 與 C++ 技能樹'
@@ -47,10 +48,6 @@ STEPS = {
     'python':('python .\\week01.py','python .\\week01.py --check','在 week01.py 畫出名稱與物件的關係，修改 snapshot 後再執行檢查。'),
     'cpp':('g++ -std=c++20 -Wall -Wextra -g .\\week01.cpp -o .\\week01.exe\n.\\week01.exe','g++ -std=c++20 -Wall -Wextra -g .\\week01.cpp -o .\\week01.exe\n.\\week01.exe --check','在 week01.cpp 觀察值與參考，完成 snapshot。每次修改原始檔後需重新編譯。')
 }
-def uri(name):
-    target=(DEST/name).relative_to(VAULT).as_posix()
-    return 'obsidian://open?vault='+quote(VAULT.name,safe='')+'&file='+quote(target,safe='')
-
 def make_data(track):
     lang=LANGUAGES[track]
     prefix=lang[0]

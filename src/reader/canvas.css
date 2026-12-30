@@ -1,0 +1,268 @@
+/* Course maps share the published Canvas coordinates; only the board scales. */
+.cr-map-root {
+  --cr-map-ink:#163f35;
+  --cr-map-forest:#185844;
+  --cr-map-paper:#fffcef;
+  --cr-map-gold:#ffbf54;
+  color:var(--cr-map-ink);
+  font:inherit;
+  width:100%;
+  min-width:0;
+  border:2px solid var(--cr-map-ink);
+  border-radius:8px;
+  box-shadow:0 4px 0 #153c3026;
+  background:var(--cr-map-paper);
+  overflow:hidden;
+  margin:1em 0;
+}
+.cr-map-root,.cr-map-root * {box-sizing:border-box}
+.cr-map-root [hidden] {display:none!important}
+.cr-map-toolbar,.cr-map-footer,.cr-map-modes,.cr-map-zoom {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+}
+.cr-map-toolbar {
+  padding:10px;
+  gap:10px;
+  background:var(--cr-map-ink);
+}
+.cr-map-root :is(.cr-map-button,.cr-map-jump) {
+  position:static;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:36px;
+  min-height:36px;
+  height:auto;
+  width:auto;
+  padding:5px 10px;
+  margin:0;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.4;
+  letter-spacing:normal;
+  color:var(--cr-map-ink);
+  background:var(--cr-map-paper);
+  border:1px solid var(--cr-map-ink);
+  border-radius:4px;
+  box-shadow:0 2px 0 #082b23;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.cr-map-root .cr-map-button:hover:not(:disabled) {background:#ffdfa4}
+.cr-map-root .cr-map-button[aria-pressed="true"] {background:var(--cr-map-gold)}
+.cr-map-root .cr-map-button:disabled {cursor:default;opacity:.58}
+.cr-map-root .cr-map-jump {
+  appearance:auto;
+  flex:1 1 120px;
+  min-width:0;
+  max-width:100%;
+  padding:6px 8px;
+  text-overflow:ellipsis;
+}
+.cr-map-root .cr-map-zoom {margin-left:auto}
+.cr-map-root .cr-map-zoom .cr-map-button:first-child,
+.cr-map-root .cr-map-zoom .cr-map-button:nth-child(3) {font:800 20px/1 monospace;padding:5px}
+.cr-map-root .cr-map-zoom .cr-map-button:nth-child(2) {width:62px;font-variant-numeric:tabular-nums;padding:4px}
+.cr-map-root :is(button,select):focus-visible {outline:3px solid #ffdb80;outline-offset:1px}
+.cr-map-root .cr-map-viewport {
+  position:relative;
+  isolation:isolate;
+  height:clamp(340px,65vh,670px);
+  overflow:auto;
+  scroll-behavior:auto;
+  overflow-anchor:none;
+  scrollbar-color:#4f806e #d5e4cf;
+  cursor:grab;
+  background-color:#eaf1dc;
+  background-image:radial-gradient(#4c81663d 1.1px,transparent 1.1px);
+  background-size:18px 18px;
+  background-attachment:local;
+  user-select:none;
+}
+.cr-map-viewport:focus-visible {outline:3px solid #bd661e;outline-offset:-3px}
+.cr-map-viewport.cr-map-dragging,.cr-map-viewport.cr-map-dragging * {cursor:grabbing!important}
+.cr-map-bounds {
+  position:relative;
+  min-width:100%;
+  min-height:100%;
+  overflow:clip;
+}
+.cr-map-board,.cr-map-card,.cr-map-wires,.cr-map-group {
+  position:absolute;
+  width:var(--cr-map-w);
+  height:var(--cr-map-h);
+}
+.cr-map-board {
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%) scale(var(--cr-map-scale,1));
+}
+.cr-map-board .cr-map-wires {
+  inset:0;
+  pointer-events:none;
+  max-width:none;
+  z-index:1;
+}
+.cr-map-wire {stroke-width:var(--cr-map-line,5px)}
+.cr-map-wires text {
+  fill:var(--cr-map-ink);
+  font-size:18px;
+  font-weight:800;
+  stroke:#eaf1dc;
+  stroke-width:6px;
+  paint-order:stroke;
+}
+.cr-map-card,.cr-map-group {
+  left:var(--cr-map-x);
+  top:var(--cr-map-y);
+  border:2px solid var(--cr-map-ink);
+  border-radius:7px;
+}
+.cr-map-group {
+  padding:6px 14px;
+  background:color-mix(in srgb,var(--cr-map-accent) 13%,transparent);
+  border:3px dashed var(--cr-map-accent);
+  font-weight:800;
+}
+.cr-map-card {
+  z-index:2;
+  background:var(--cr-map-paper);
+  box-shadow:4px 5px 0 #19453445;
+  overflow:auto;
+  scrollbar-width:thin;
+  border-top:9px solid var(--cr-map-accent);
+}
+.cr-map-card:is(:hover,:focus-within) {
+  box-shadow:0 0 0 3px var(--cr-map-ink),5px 7px 0 var(--cr-map-gold);
+}
+.cr-map-card .cr-map-content {
+  font-size:17px;
+  line-height:1.48;
+  text-align:left;
+  color:var(--cr-map-ink);
+  padding:16px 18px;
+  overflow-wrap:anywhere;
+}
+.cr-map-content :is(h1,h2,h3,h4,h5,h6,p,li,ul,ol) {
+  position:static;
+  font:inherit;
+  margin:0;
+  padding:0;
+  color:inherit;
+  border:0;
+  background:none;
+  letter-spacing:normal;
+}
+.cr-map-card .cr-map-content > * + * {margin-top:9px}
+.cr-map-content :is(h1,h2,h3,h4,h5,h6),.cr-map-content > p:first-child > strong,.cr-map-content .cr-map-file {
+  font-size:21px;
+  line-height:1.35;
+  font-weight:850;
+}
+.cr-map-card .cr-map-content :is(ul,ol) {padding-inline-start:1.4em}
+.cr-map-card .cr-map-content li + li {margin-top:4px}
+.cr-map-card .cr-map-content li:has(input[type=checkbox]) {list-style:none}
+.cr-map-card .cr-map-content input[type=checkbox] {margin:0 .55em 0 -1.3em;accent-color:var(--cr-map-forest)}
+.cr-map-card .cr-map-content a {
+  color:#115e48;
+  font-weight:700;
+  border:0;
+  text-decoration:underline;
+  text-underline-offset:.19em;
+  text-decoration-color:#74a18a;
+  text-decoration-thickness:1px;
+  cursor:pointer;
+}
+.cr-map-card .cr-map-content a:hover,.cr-map-card .cr-map-content a:focus-visible {
+  background:#ffe29f;
+  color:#133c31;
+  text-decoration-color:currentColor;
+  outline:2px solid #ca7323;
+  outline-offset:2px;
+}
+/* The main destination fills blank paper. Other links and any task controls stay independent. */
+.cr-map-root:not(.cr-map-list) .cr-map-content a.cr-map-primary {position:static}
+.cr-map-root:not(.cr-map-list) .cr-map-primary::after {content:"";position:absolute;inset:0}
+.cr-map-root:not(.cr-map-list) .cr-map-content :is(a:not(.cr-map-primary),button,label,input) {
+  position:relative;
+  z-index:1;
+}
+.cr-map-root:not(.cr-map-list) .cr-map-compact .cr-map-content {font-size:16px;line-height:1.4;padding:12px 14px}
+.cr-map-root:not(.cr-map-list) .cr-map-compact .cr-map-content > * + * {margin-top:6px}
+.cr-map-root:not(.cr-map-list) .cr-map-course .cr-map-content {font-size:18px;padding:19px 20px}
+.cr-map-root:not(.cr-map-list) .cr-map-course li + li {margin-top:7px}
+.cr-map-root .cr-map-card .cr-map-summary {display:none}
+.cr-map-overview:not(.cr-map-list) .cr-map-content {display:none}
+.cr-map-overview:not(.cr-map-list) .cr-map-card {overflow:hidden;border-width:6px;border-top-width:18px}
+.cr-map-overview:not(.cr-map-list) .cr-map-card .cr-map-summary {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  height:100%;
+  white-space:normal;
+  text-align:center;
+  overflow-wrap:anywhere;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
+  font-size:34px;
+  line-height:1.2;
+}
+.cr-map-summary .cr-map-intro {font-size:25px;font-weight:500;line-height:1.5;margin:18px}
+.cr-map-tiny:not(.cr-map-list) .cr-map-summary .cr-map-intro {display:none}
+.cr-map-tiny:not(.cr-map-list) .cr-map-card .cr-map-summary {font-size:0;padding:0}
+.cr-map-tiny:not(.cr-map-list) .cr-map-card .cr-map-summary::before {content:attr(data-short);font-size:var(--cr-map-short)}
+.cr-map-footer {
+  padding:8px 12px;
+  justify-content:space-between;
+  background:#f9f3df;
+  border-top:1px solid #aec3ad;
+  color:#34584d;
+  font-size:13px;
+  line-height:1.5;
+}
+.cr-map-total {font-weight:750}
+.cr-map-list .cr-map-viewport {
+  height:auto;
+  overflow:visible;
+  cursor:auto;
+  user-select:text;
+}
+.cr-map-list .cr-map-bounds {width:auto!important;height:auto!important;overflow:visible}
+.cr-map-list .cr-map-board {
+  display:grid;
+  gap:16px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
+  padding:14px;
+  width:auto;
+  height:auto;
+  transform:none;
+}
+.cr-map-list :is(.cr-map-board,.cr-map-card,.cr-map-group) {
+  position:static;
+  width:auto;
+  height:auto;
+  min-width:0;
+  overflow:visible;
+}
+.cr-map-list .cr-map-group {grid-column:1/-1}
+.cr-map-list .cr-map-wires {display:none}
+.cr-map-list .cr-map-content {font-size:16px;padding:14px}
+.cr-map-list .cr-map-content li + li {margin-top:9px}
+@media (max-width:620px) {
+  .cr-map-toolbar {gap:8px;padding:8px}
+  .cr-map-root .cr-map-zoom {flex:1 0 100%;justify-content:center}
+  .cr-map-root .cr-map-modes .cr-map-button {padding-inline:7px}
+  .cr-map-root .cr-map-jump {flex-basis:70px;font-size:16px}
+  .cr-map-root .cr-map-button {min-height:40px;min-width:40px}
+  .cr-map-root .cr-map-viewport {height:clamp(305px,54svh,530px)}
+  .cr-map-list .cr-map-viewport {height:auto}
+  .cr-map-list .cr-map-board {padding:9px}
+  .cr-map-list .cr-map-content {padding:12px}
+  .cr-map-footer {justify-content:center}
+  .cr-map-footer .cr-map-total {display:none}
+}

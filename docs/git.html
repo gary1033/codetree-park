@@ -16,7 +16,7 @@
 <meta property="og:description" content="8 大區、32 堂互動課與 8 個實作挑戰。從第一次提交到分支合併、遠端協作與版本交付，透過瀏覽器裡的 Git 練習庫觀察每一步。">
 <meta property="og:url" content="https://gary1033.github.io/codetree-park/git.html">
 <meta property="og:image" content="https://gary1033.github.io/codetree-park/cover.png">
-<meta property="og:image:alt" content="程式冒險樂園的 Python 森林島、C++ 機械島、數學島與 Git 時光島">
+<meta property="og:image:alt" content="程式冒險樂園的十一座學習島，從程式語言到系統、網路、演算法與 AI">
 <meta name="twitter:card" content="summary_large_image">
 <style>*{box-sizing:border-box}
 :root{--ink:#172e28;--muted:#61736b;--main:#167450;--deep:#11573e;--soft:#e7f5ec;--line:#dde5de;--shadow:0 2px 3px #1f462306,0 5px 20px #1f462303;--bg:#f6f8f5;--sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -295,6 +295,46 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .portal :focus-visible,.in-park .world :focus-visible{outline:3px solid #142d49;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.park-head *,.archipelago *,.in-park .world *{animation:none!important;transition:none!important}}
 
+/* Eight-stop map and common course list. */
+.island-total{display:block;width:205px;flex:none}
+.island-total span,.eyeline,.sheet-links,.version-key,.state-title,.history-title,.route-help,.desk-links,.lesson-nav,.progress-line,.guide-cmd{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.island-total span{font-size:14px;margin-bottom:6px;font-weight:700}
+.island-total b{font:800 21px/1.4 var(--park-font);color:var(--main)}
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,389px);gap:18px}
+:is(.git-map,.isle-map){min-width:0;position:relative;isolation:isolate;overflow:hidden;border-radius:19px;border:2px solid var(--edge);background:#38c8d0;box-shadow:0 3px 0 #14375315;min-height:clamp(486px,61vh,620px);container-type:inline-size}
+:is(.git-map,.isle-map) canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.map-toolbar{position:absolute;top:12px;left:13px;right:13px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:2}
+.map-toolbar span,.station{display:flex;align-items:center;background:var(--paper);border:2px solid var(--navy);color:var(--navy);box-shadow:inset 0 -3px #ecc189,0 2px 0 var(--navy),0 5px 0 #18395a33;font:800 15px/1.4 var(--park-font)}
+.map-toolbar span{border-radius:12px;font-size:13px;gap:6px;padding:8px 12px}
+.map-toolbar button{pointer-events:auto}
+.station{position:absolute;translate:-50% -50%;border-radius:12px;gap:6px;white-space:nowrap;padding:7px 11px 8px 8px;transition:background .14s,translate .14s;font-size:clamp(14px,1.9cqw,18px)}
+.station b{display:grid;place-items:center;min-width:1.78em;height:1.78em;border-radius:50%;background:var(--navy);color:white;font:800 .85em/1.1 var(--park-font)}
+.station-art{position:absolute;width:var(--sprite);height:var(--art-height);bottom:60%;left:50%;transform:translateX(-50%);clip-path:polygon(20% 0,80% 0,100% 55%,100% 100%,0 100%,0 55%)}
+.station[aria-current]{color:#582916;background:#ffe278;box-shadow:inset 0 -3px #eaa435,0 2px 0 var(--navy),0 0 0 4px #fff7ab,0 7px 0 #5d46254d}
+.station[aria-current] b{background:var(--main)}
+.station:hover,.station:focus-visible{background:#fff;translate:-50% calc(-50% - 4px)}
+.station[aria-current]::before{content:"";border:8px solid transparent;border-top:11px solid #ffe05e;filter:drop-shadow(0 2px 0 var(--navy));position:absolute;bottom:calc(var(--art-height) + 7px);left:calc(50% - 8px)}
+:is(.git,.studio) .area-sheet{display:flex;flex-direction:column;scroll-margin-top:12px;padding:clamp(17px,1.65vw,24px)}
+.eyeline{color:var(--main);font-weight:750;font-size:14px;line-height:1.5}
+.eyeline span{color:var(--muted);font-size:13px;font-weight:650}
+:is(.git,.studio) .area-sheet h2{margin:10px 0 6px;font-size:26px}
+.area-sheet p,.side-panels p,.reference-grid p,.guide-intro p{font-size:15px}
+.course-list{margin:14px 0 18px}
+.course-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto 15px;gap:8px;align-items:center;min-height:54px;padding:8px 1px;border-top:1px solid var(--line);font-size:15px;font-weight:650;line-height:1.48}
+.course-row:hover,.progress-line:hover{color:var(--main);background:#fff9f2}
+.unit-no{font:700 13px/1.1 var(--mono);text-align:center;display:grid;place-items:center;background:#f4f0e9;color:#5b6061;min-height:28px;border-radius:7px}
+.challenge .unit-no{background:var(--soft);color:var(--main)}
+.challenge span small{display:block;color:var(--main);font-weight:650;font-size:12px}
+.course-row>small,.progress-line span{font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
+.complete .unit-no{background:#e0f6ec;color:var(--ok)}
+.complete>small{color:var(--ok)}
+.area-sheet .start-unit{margin-top:auto;min-height:46px}
+.sheet-links{flex-wrap:wrap;margin-top:15px}
+.sheet-links a,.lesson-links a,.route-help a,.lesson-nav a,.crumbs a,.crumbs button,.route-help>span,.state-title h2,.concept h2,.heads-up b,.finder label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.route-help{margin-top:16px;flex-wrap:wrap}
+.route-help span{font-weight:500;color:var(--muted)}
+.route-help a{color:var(--main)}
+
 /* Autumn station palette, with the same type and navigation as the other islands. */
 .git{--main:#ae3e1b;--deep:#8d2d10;--soft:#ffebdd;--line:#e4ddd2;--ink:#21354a;--muted:#566472;--bg:#faf8f2;--ok:#116b56;--mono:Consolas,"Cascadia Mono",monospace}
 .git .frame{width:min(1280px,93%)}
@@ -348,44 +388,6 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 .git .paper{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 0 #54462c08;min-width:0;padding:22px}
 .git .map-intro,.git .page-title{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:26px 0 22px}
 .git .map-intro p,.git .page-title p,.git .lesson-heading p{margin-top:6px}
-.island-total{display:block;width:205px;flex:none}
-.island-total span,.eyeline,.sheet-links,.version-key,.state-title,.history-title,.route-help,.desk-links,.lesson-nav,.progress-line,.guide-cmd{display:flex;align-items:center;gap:9px;justify-content:space-between}
-.island-total span{font-size:14px;margin-bottom:6px;font-weight:700}
-.island-total b{font:800 21px/1.4 var(--park-font);color:var(--main)}
-.map-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,389px);gap:18px}
-.git-map{min-width:0;position:relative;isolation:isolate;overflow:hidden;border-radius:19px;border:2px solid var(--edge);background:#38c8d0;box-shadow:0 3px 0 #14375315;min-height:clamp(486px,61vh,620px);container-type:inline-size}
-.git-map canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-.map-toolbar{position:absolute;top:12px;left:13px;right:13px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:2}
-.map-toolbar span,.station{display:flex;align-items:center;background:var(--paper);border:2px solid var(--navy);color:var(--navy);box-shadow:inset 0 -3px #ecc189,0 2px 0 var(--navy),0 5px 0 #18395a33;font:800 15px/1.4 var(--park-font)}
-.map-toolbar span{border-radius:12px;font-size:13px;gap:6px;padding:8px 12px}
-.map-toolbar button{pointer-events:auto}
-.station{position:absolute;translate:-50% -50%;border-radius:12px;gap:6px;white-space:nowrap;padding:7px 11px 8px 8px;transition:background .14s,translate .14s;font-size:clamp(14px,1.9cqw,18px)}
-.station b{display:grid;place-items:center;min-width:1.78em;height:1.78em;border-radius:50%;background:var(--navy);color:white;font:800 .85em/1.1 var(--park-font)}
-.station-art{position:absolute;width:var(--sprite);height:var(--art-height);bottom:60%;left:50%;transform:translateX(-50%);clip-path:polygon(20% 0,80% 0,100% 55%,100% 100%,0 100%,0 55%)}
-.station[aria-current]{color:#582916;background:#ffe278;box-shadow:inset 0 -3px #eaa435,0 2px 0 var(--navy),0 0 0 4px #fff7ab,0 7px 0 #5d46254d}
-.station[aria-current] b{background:var(--main)}
-.station:hover,.station:focus-visible{background:#fff;translate:-50% calc(-50% - 4px)}
-.station[aria-current]::before{content:"";border:8px solid transparent;border-top:11px solid #ffe05e;filter:drop-shadow(0 2px 0 var(--navy));position:absolute;bottom:calc(var(--art-height) + 7px);left:calc(50% - 8px)}
-.git .area-sheet{display:flex;flex-direction:column;scroll-margin-top:12px;padding:clamp(17px,1.65vw,24px)}
-.eyeline{color:var(--main);font-weight:750;font-size:14px;line-height:1.5}
-.eyeline span{color:var(--muted);font-size:13px;font-weight:650}
-.git .area-sheet h2{margin:10px 0 6px;font-size:26px}
-.area-sheet p,.side-panels p,.reference-grid p,.guide-intro p{font-size:15px}
-.course-list{margin:14px 0 18px}
-.course-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:54px;padding:8px 1px;border-top:1px solid var(--line);font-size:15px;font-weight:650;line-height:1.48}
-.course-row:hover,.progress-line:hover{color:var(--main);background:#fff9f2}
-.unit-no{font:700 13px/1.1 var(--mono);text-align:center;display:grid;place-items:center;background:#f4f0e9;color:#5b6061;min-height:28px;border-radius:7px}
-.challenge .unit-no{background:var(--soft);color:var(--main)}
-.challenge span small{display:block;color:var(--main);font-weight:650;font-size:12px}
-.course-row>small,.progress-line span{font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
-.complete .unit-no{background:#e0f6ec;color:var(--ok)}
-.complete>small{color:var(--ok)}
-.area-sheet .start-unit{margin-top:auto;min-height:46px}
-.sheet-links{flex-wrap:wrap;margin-top:15px}
-.sheet-links a,.lesson-links a,.route-help a,.lesson-nav a,.crumbs a,.crumbs button,.route-help>span,.state-title h2,.concept h2,.heads-up b,.finder label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
-.route-help{margin-top:16px;flex-wrap:wrap}
-.route-help span{font-weight:500;color:var(--muted)}
-.route-help a{color:var(--main)}
 .git .page-title label{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:14px;font-weight:650}
 .git .page-title select{font-size:16px}
 .finder{display:flex;align-items:center;gap:10px}
@@ -651,23 +653,6 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
   .git .versions th:first-child{width:21%}
 }
 @media(prefers-reduced-motion:reduce){.git *{transition:none!important}}
-#notebooks{width:min(500px,94vw);max-height:90svh;overscroll-behavior:contain;background:white;color:var(--ink);text-align:left;line-height:1.6;overflow-wrap:anywhere}
-#notebooks h2{font-size:21px}
-#notebooks .row{gap:10px}
-#notebooks p{color:var(--muted);font-size:15px;margin:14px 0}
-#notebooks .book-target{display:grid;background:var(--soft);color:var(--deep);border-radius:12px;padding:12px 16px;margin:14px 0}
-#notebooks .button{white-space:normal;text-align:center}
-#notebooks .primary{background:var(--main);color:white;border-color:var(--deep)}
-#notebooks .primary:not([href]){opacity:.55}
-#notebooks details{margin-top:16px}
-#notebooks summary,#notebooks .book-more a{color:var(--main);font-weight:650;cursor:pointer}
-#notebooks label{font-weight:600;font-size:14px}
-#notebooks input{display:block;width:100%;border:1px solid var(--line);padding:8px 11px;border-radius:10px;margin:4px 0 12px;background:#fff;color:var(--ink);font-size:16px;font-weight:400}
-#notebooks .book-more{border-top:1px solid var(--line);margin-top:18px;padding-top:13px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:14px}
-#book-status{display:block;font-size:14px;color:var(--main)}
-#book-status:not(:empty){margin-top:12px}
-@media(max-width:480px){#notebooks{padding:17px}#notebooks h2{font-size:18px}#notebooks p{font-size:14px}}
-
 </style>
 </head>
 <body class="git">
@@ -683,7 +668,7 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <nav id="nav" aria-label="Git 課程導覽"></nav>
 <div class="tools"><a class="backhome" href="index.html" aria-label="回樂園切換課程">Git 時光島
 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></a>
-<a class="button light obs" hidden id="notelink" aria-label="開啟 Git 時光島筆記"></a></div>
+<a class="button light obs" hidden id="notelink" aria-label="閱讀 Git 時光島教材"></a></div>
 </div></header>
 <main id="main" class="frame" tabindex="-1"></main>
 <footer class="frame"><span id="saved" role="status"></span>
@@ -705,7 +690,7 @@ html:has(.portal),html:has(.in-park){scrollbar-gutter:auto}
 <noscript>請啟用 JavaScript，或下載 Git 練習包閱讀講義。</noscript>
 <script>
 'use strict';
-const COURSE={"areas":[{"id":"01","name":"起點車站","topic":"第一次提交","goal":"把一份園區簡介放進版本庫，留下能回頭查看的第一版。","ride":"factory","ids":["G01","G02","G03","G04","G05"]},{"id":"02","name":"快照工坊","topic":"選擇提交內容","goal":"同一個檔案可以同時有三個版本。練習只交出準備好的內容。","ride":"mill","ids":["G06","G07","G08","G09","G10"]},{"id":"03","name":"歷史鐘樓","topic":"追查與還原","goal":"沿著提交紀錄找出開園時間的變動，取回一份舊檔。","ride":"clock","ids":["G11","G12","G13","G14","G15"]},{"id":"04","name":"分支鐵道","topic":"分支與切換","goal":"開一條支線試寫新路線，確認沒問題再讓主線跟上。","ride":"coaster","ids":["G16","G17","G18","G19","G20"]},{"id":"05","name":"合流廣場","topic":"合併與衝突","goal":"看兩條歷史怎麼接在一起。遇到同一行的衝突，親自整理出最終版。","ride":"wheel","ids":["G21","G22","G23","G24","G25"]},{"id":"06","name":"協作港口","topic":"遠端協作","goal":"用本機和模擬的隊友倉庫練習同步、推送與處理拒絕。","ride":"crane","ids":["G26","G27","G28","G29","G30"]},{"id":"07","name":"救援基地","topic":"修正與暫存工作","goal":"分清楚還沒提交、只在本機和已經分享的錯誤，選擇合適的修法。","ride":"bot","ids":["G31","G32","G33","G34","G35"]},{"id":"08","name":"發版燈塔","topic":"整理與發布","goal":"挑選修正、整理個人分支，用標籤指出團隊要交付的版本。","ride":"beacon","ids":["G36","G37","G38","G39","G40"]}],"units":{"G01":{"id":"G01","title":"讓 Git 記住這個資料夾","area":"01","project":false,"minutes":7,"scene":"start","prior":[],"lead":"你已經寫好 park.txt。要是明天改壞了，今天的檔案能找回來嗎？","idea":"Git 在電腦上記錄專案的版本。版本庫保存歷史，工作目錄放你正在編輯的檔案。init 在目前資料夾建立版本庫，-b main 指定第一條分支的名字。","trap":"建立版本庫後還沒有任何提交。GitHub 是託管版本庫的服務，在本機練習 Git 不需要註冊。","steps":[{"action":"git init -b main","tip":"在目前資料夾建立版本庫，把起始分支命名為 main。"},{"action":"git status","tip":"檢查哪些檔案還沒交給 Git 追蹤。找找輸出中的 Untracked files。"}],"quiz":{"q":"現在如果改壞 park.txt，能從這個版本庫取回初稿嗎？","options":["可以，init 存了全部檔案","還不行，目前沒有提交","可以，status 做了備份"],"answer":1,"why":"init 建立存放歷史的位置，status 只讀取狀態。要保存初稿，還要選取檔案並提交。"},"docs":["init","status"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F01%20%E8%B5%B7%E9%BB%9E%E8%BB%8A%E7%AB%99%2FG01%20%E8%AE%93%20Git%20%E8%A8%98%E4%BD%8F%E9%80%99%E5%80%8B%E8%B3%87%E6%96%99%E5%A4%BE"},"G02":{"id":"G02","title":"把初稿放進暫存區","area":"01","project":false,"minutes":7,"scene":"untracked","prior":["G01"],"lead":"園區簡介寫好了。先選定要收進第一版的檔案。","idea":"暫存區（index）就像下一次提交的草稿。add 把當下的檔案內容放進去。之後如果又存檔，暫存區仍會記得上一次 add 的內容。","trap":"add 不會建立一筆提交，也不會上傳檔案。要確認選對內容，可用 diff --staged。","steps":[{"action":"git add park.txt","tip":"只選取 park.txt，看看暫存區新增了什麼。"},{"action":"git diff --staged","tip":"預覽準備提交的文字。第一版還沒有前次提交，整份檔案都是新增。"}],"quiz":{"q":"執行 add 之後，哪裡有了準備提交的初稿？","options":["暫存區","遠端倉庫","提交紀錄"],"answer":0,"why":"同一份初稿此時同時在工作目錄和暫存區。要形成歷史紀錄還差一次 commit。"},"docs":["add","diff"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F01%20%E8%B5%B7%E9%BB%9E%E8%BB%8A%E7%AB%99%2FG02%20%E6%8A%8A%E5%88%9D%E7%A8%BF%E6%94%BE%E9%80%B2%E6%9A%AB%E5%AD%98%E5%8D%80"},"G03":{"id":"G03","title":"留下第一筆提交","area":"01","project":false,"minutes":8,"scene":"added","prior":["G02"],"lead":"暫存區裡已經有初稿。替這個版本寫一句讓未來的你看得懂的說明。","idea":"提交（commit）會保存暫存區代表的整份專案快照，加上作者、訊息等資料。-m 後面是提交訊息。HEAD 標示目前所在的位置，通常透過目前分支指向一筆提交。","trap":"練習站已預設作者。第一次在自己的電腦使用時，如果 Git 提示作者不明，請看「指令速查」的本機設定。","steps":[{"action":"git commit -m \"新增樂園簡介\"","tip":"寫下這次變動的目的。可以自行替換引號內的訊息。"},{"action":"git log --oneline","tip":"用一行一筆的格式找出剛才的提交。"},{"action":"git status","tip":"確認工作目錄乾淨，沒有待提交的變更。"}],"quiz":{"q":"看到 working tree clean 能推論什麼？","options":["程式一定沒有錯","同事已收到這筆提交","目前沒有 Git 要報告的檔案變更"],"answer":2,"why":"乾淨表示這次狀態檢查沒有待處理的變更。測試是否通過、是否已推送，要另外確認。"},"docs":["commit","log","status"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F01%20%E8%B5%B7%E9%BB%9E%E8%BB%8A%E7%AB%99%2FG03%20%E7%95%99%E4%B8%8B%E7%AC%AC%E4%B8%80%E7%AD%86%E6%8F%90%E4%BA%A4"},"G04":{"id":"G04","title":"提交之前先看差異","area":"01","project":false,"minutes":9,"scene":"dirty","prior":["G03"],"lead":"簡介加上了北門的位置。你想確認這次只改了入口說明。","idea":"把同一檔案排成三欄來讀。diff 看工作目錄相對於暫存區的變動，diff --staged 看暫存區相對於 HEAD 的變動。減號標出移除的舊行，加號標出新增的行。","trap":"一般的 diff 不會列出從未追蹤過的新檔。看到空白輸出時也要看看 status。","steps":[{"action":"git diff","tip":"先找出還沒有暫存的變更。"},{"action":"git add park.txt","tip":"確認北門資訊無誤後，更新暫存區。"},{"action":"git diff --staged","tip":"從準備提交的角度再看一次。"},{"action":"git commit -m \"標示北門入口\"","tip":"保存這次修訂。"}],"quiz":{"q":"add 之後沒再編輯，為什麼一般的 diff 沒有輸出？","options":["Git 沒把修改存下來","變更已經推到遠端","工作目錄和暫存區相同"],"answer":2,"why":"這次差異移到了 HEAD 和暫存區之間，還可以用 git diff --staged 看見。"},"docs":["diff","add","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F01%20%E8%B5%B7%E9%BB%9E%E8%BB%8A%E7%AB%99%2FG04%20%E6%8F%90%E4%BA%A4%E4%B9%8B%E5%89%8D%E5%85%88%E7%9C%8B%E5%B7%AE%E7%95%B0"},"G05":{"id":"G05","title":"只交出園區簡介","area":"01","project":true,"minutes":21,"scene":"new","prior":["G04"],"lead":"桌上有正式簡介 park.txt 和待確認的 note.txt。請建立版本庫，只把正式簡介交給同事檢閱。","idea":"先看清楚資料夾內容，再挑出需要的檔案。最後用狀態確認草稿仍然留在工作目錄，而且沒被收入提交。","trap":"一次加入整個目錄很方便，卻容易連私人的草稿、設定檔或產出物都一起提交。","steps":[{"action":"git init -b main","tip":"以 main 建立版本庫。"},{"action":"git status --short","tip":"用簡短格式盤點兩個新檔。"},{"action":"git add park.txt","tip":"只暫存正式簡介。"},{"action":"git diff --staged","tip":"確認預覽裡沒有 note.txt。"},{"action":"git commit -m \"新增樂園簡介\"","tip":"提交這次的介紹文字。"},{"action":"git status --short","tip":"檢查剩下的檔案，確認只有草稿還沒追蹤。"}],"quiz":{"q":"最後顯示 ?? note.txt，代表什麼？","options":["提交失敗","草稿還在工作目錄且未追蹤","草稿也已經存入第一版"],"answer":1,"why":"兩個問號表示未追蹤。這裡正好符合只交出 park.txt 的目標。"},"docs":["init","status","add","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F01%20%E8%B5%B7%E9%BB%9E%E8%BB%8A%E7%AB%99%2FG05%20%E5%8F%AA%E4%BA%A4%E5%87%BA%E5%9C%92%E5%8D%80%E7%B0%A1%E4%BB%8B"},"G06":{"id":"G06","title":"暫存之後又改了一行","area":"02","project":false,"minutes":11,"scene":"first","prior":["G04"],"lead":"同事要先審北門資訊，休園公告待會才要交。兩次編輯都在 park.txt。","idea":"add 保存的是執行當下的內容。先暫存北門版，再把檔案改成休園版，三欄就會各有不同的文字。一般的 commit 只收暫存區那一版。","trap":"如果想把最後的修改一起提交，要再做一次 add。這一課刻意保留第二次修改。","steps":[{"action":{"file":"park.txt","text":"星光樂園 北門入園"},"tip":"用練習編輯器把簡介改成北門版。"},{"action":"git add park.txt","tip":"只暫存北門版。"},{"action":{"file":"park.txt","text":"星光樂園 週一休園"},"tip":"把工作目錄裡的文字換成休園版。"},{"action":"git diff","tip":"比較尚未暫存的修改。"},{"action":"git diff --staged","tip":"確認準備提交的仍是北門版。"},{"action":"git commit -m \"補上入園地點\"","tip":"提交北門版，留下未暫存的修改。"}],"quiz":{"q":"現在 HEAD 的 park.txt 有哪些資訊？","options":["週一休園","北門和休園兩項都有","北門入園"],"answer":2,"why":"暫存後的編輯留在工作目錄。第二次存檔沒有改動暫存區，提交仍採用北門版。"},"docs":["add","diff","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F02%20%E5%BF%AB%E7%85%A7%E5%B7%A5%E5%9D%8A%2FG06%20%E6%9A%AB%E5%AD%98%E4%B9%8B%E5%BE%8C%E5%8F%88%E6%94%B9%E4%BA%86%E4%B8%80%E8%A1%8C"},"G07":{"id":"G07","title":"讀懂兩欄狀態碼","area":"02","project":false,"minutes":9,"scene":"twice","prior":["G06"],"lead":"park.txt 顯示兩個 M。你想重新挑選提交內容，而且要保留編輯器裡的草稿。","idea":"status --short 在一般狀態下用左欄表示暫存區相對於 HEAD 的變化，右欄表示工作目錄相對於暫存區的變化。M 是修改，A 是新增，空白表示該側沒有差異。","trap":"restore --staged 從 HEAD 恢復暫存區。若暫存區存著一份獨有的中間版本，請先另存需要的內容。","steps":[{"action":"git status --short","tip":"先確認 MM，左邊和右邊各有一份修改。"},{"action":"git diff --staged","tip":"看看準備撤下的是哪一版。"},{"action":"git restore --staged park.txt","tip":"只撤下暫存，保留工作目錄的休園版。"},{"action":"git status --short","tip":"再看一次，這次只有右欄有 M。"}],"quiz":{"q":"撤下暫存後，工作目錄裡是哪一版？","options":["仍然是休園版","回到沒有任何說明的初稿","換成暫存過的北門版"],"answer":0,"why":"這裡 restore 的目標是暫存區，工作目錄未被改寫。前後兩次 status 可以看出差別。"},"docs":["status","restore"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F02%20%E5%BF%AB%E7%85%A7%E5%B7%A5%E5%9D%8A%2FG07%20%E8%AE%80%E6%87%82%E5%85%A9%E6%AC%84%E7%8B%80%E6%85%8B%E7%A2%BC"},"G08":{"id":"G08","title":"讓執行紀錄留在本機","area":"02","project":false,"minutes":10,"scene":"logfile","prior":["G07"],"lead":"每次測試都會產生 run.log。希望以後不再看到這類未追蹤的紀錄。","idea":".gitignore 是一份文字規則。這裡用 *.log 表示名稱以 .log 結尾的檔案。把規則檔提交，同事取得新版本後也能沿用。","trap":"忽略規則主要作用在未追蹤項目。已追蹤的檔案與過去的歷史不會因此消失。","steps":[{"action":"git status --short","tip":"先找到尚未追蹤的 run.log。"},{"action":{"file":".gitignore","text":"*.log"},"tip":"新增一條忽略所有 .log 檔的規則。"},{"action":"git status --short","tip":"再看狀態。留意 run.log 還在檔案表裡。"},{"action":"git add .gitignore","tip":"選取規則檔。"},{"action":"git commit -m \"忽略執行紀錄\"","tip":"把共用規則寫進版本庫。"}],"quiz":{"q":"為什麼狀態清單少了 run.log？","options":["Git 自動刪掉了檔案","未追蹤的紀錄符合忽略規則","Git 自動提交了檔案"],"answer":1,"why":"工作目錄仍保留檔案。可以在實際專案用 git check-ignore -v run.log 追查命中的規則。"},"docs":["ignore","status"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F02%20%E5%BF%AB%E7%85%A7%E5%B7%A5%E5%9D%8A%2FG08%20%E8%AE%93%E5%9F%B7%E8%A1%8C%E7%B4%80%E9%8C%84%E7%95%99%E5%9C%A8%E6%9C%AC%E6%A9%9F"},"G09":{"id":"G09","title":"已經追蹤的檔案怎麼辦","area":"02","project":false,"minutes":9,"scene":"tracked-log","prior":["G08"],"lead":"有人先提交了 run.log，後來才新增忽略規則。現在只想讓檔案留在本機。","idea":"rm --cached 會從暫存區移除該路徑，保留目前工作目錄裡的檔案。提交之後，新版不再追蹤它，舊版仍有它。","trap":"請先跟隊友確認影響。別人更新到這筆移除時，原本追蹤的檔案可能會被移除。真實機密若已外流，應先撤銷或輪替。","steps":[{"action":"git add .gitignore","tip":"先把共用規則放進暫存區。"},{"action":"git rm --cached run.log","tip":"只從暫存區移除紀錄。"},{"action":"git diff --staged","tip":"檢查紀錄的移除與規則的新增。"},{"action":"git commit -m \"停止追蹤執行紀錄\"","tip":"保存新規則並停止追蹤紀錄。"}],"quiz":{"q":"舊的提交裡還能找到 run.log 嗎？","options":["能，歷史快照仍有它","不能，忽略規則會往回套用","只有重新啟動 Git 才能找到"],"answer":0,"why":"這次提交只影響新的快照。忽略規則也無法清除既有歷史。"},"docs":["rm","ignore"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F02%20%E5%BF%AB%E7%85%A7%E5%B7%A5%E5%9D%8A%2FG09%20%E5%B7%B2%E7%B6%93%E8%BF%BD%E8%B9%A4%E7%9A%84%E6%AA%94%E6%A1%88%E6%80%8E%E9%BA%BC%E8%BE%A6"},"G10":{"id":"G10","title":"把公告分成兩次提交","area":"02","project":true,"minutes":22,"scene":"pair","prior":["G09"],"lead":"你同時修改了入口和時間。入口必須先發布，時間還要另外審核。","idea":"讓每筆提交只負責一個目的。這樣日後想單獨撤銷一項修改時，比較容易確認範圍。","trap":"如果一起 add 兩個檔案，第一筆提交就會混入時間的修改。","steps":[{"action":"git status --short","tip":"盤點兩份已修改的檔案。"},{"action":"git add park.txt","tip":"只挑選入口。"},{"action":"git diff --staged","tip":"核對第一筆範圍。"},{"action":"git commit -m \"標註入口\"","tip":"保存入口說明。"},{"action":"git add time.txt","tip":"再選時間。"},{"action":"git commit -m \"更新開園時間\"","tip":"時間獨立提交。"},{"action":"git log --oneline","tip":"核對最新兩筆提交各自的訊息。"}],"quiz":{"q":"第一筆提交的快照含有 time.txt 嗎？","options":["沒有，只存 park.txt","有，而且已是 10:00","有，保留原來的 09:00"],"answer":2,"why":"提交是整體快照。第一筆沒有把新版時間放進暫存區，所以仍沿用舊時間。"},"docs":["add","commit","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F02%20%E5%BF%AB%E7%85%A7%E5%B7%A5%E5%9D%8A%2FG10%20%E6%8A%8A%E5%85%AC%E5%91%8A%E5%88%86%E6%88%90%E5%85%A9%E6%AC%A1%E6%8F%90%E4%BA%A4"},"G11":{"id":"G11","title":"從最新一筆往回讀","area":"03","project":false,"minutes":7,"scene":"history","prior":["G09"],"lead":"有人把開園時間延後了。先看整段歷史，再往回找一筆。","idea":"log 預設從目前位置往祖先走。--oneline 讓每筆只佔一行。這裡用 C1、C2 等編號方便閱讀，實際 Git 會顯示提交識別碼的前幾碼。","trap":"提交訊息是作者的說明，不能保證它和檔案變動一致。要查證內容還要看實際差異。","steps":[{"action":"git log --oneline","tip":"由上往下讀訊息，找出跟時間有關的兩筆提交。"},{"action":"git log --oneline -2","tip":"把清單限制成最近兩筆，對照版本鐵道的最後兩站。"}],"quiz":{"q":"在這段直線歷史中，第一行是哪筆？","options":["最早的提交","還沒提交的修改","目前分支最新的提交"],"answer":2,"why":"這裡 log 以 HEAD 為起點。未提交內容要用 status 或 diff 查看。"},"docs":["log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F03%20%E6%AD%B7%E5%8F%B2%E9%90%98%E6%A8%93%2FG11%20%E5%BE%9E%E6%9C%80%E6%96%B0%E4%B8%80%E7%AD%86%E5%BE%80%E5%9B%9E%E8%AE%80"},"G12":{"id":"G12","title":"讀取某一版的檔案","area":"03","project":false,"minutes":8,"scene":"history","prior":["G11"],"lead":"昨天開園時間是幾點？只想查資料，不想改動今天的檔案。","idea":"HEAD~1 表示沿第一個父提交往回走一步。show 可以顯示提交引入的差異，加上冒號與檔名，就能直接讀出那個版本的檔案內容。","trap":"合併提交可能有多個父提交。~1 固定沿第一個父提交走，和依時鐘找「上一筆」是兩種不同的查法。","steps":[{"action":"git show HEAD","tip":"查看最新提交的訊息和改動。"},{"action":"git show HEAD~1:time.txt","tip":"直接讀取上一版的時間。"},{"action":"git show HEAD:time.txt","tip":"讀取目前提交的時間，比較兩個結果。"}],"quiz":{"q":"讀完上一版，工作目錄裡的時間變了嗎？","options":["變回 09:00","仍是 10:00","兩行都被寫入"],"answer":1,"why":"show 只顯示內容，工作目錄、暫存區和分支都留在原位。"},"docs":["show","revisions"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F03%20%E6%AD%B7%E5%8F%B2%E9%90%98%E6%A8%93%2FG12%20%E8%AE%80%E5%8F%96%E6%9F%90%E4%B8%80%E7%89%88%E7%9A%84%E6%AA%94%E6%A1%88"},"G13":{"id":"G13","title":"比較兩筆提交","area":"03","project":false,"minutes":8,"scene":"history","prior":["G12"],"lead":"你要向同事說明，延期這一筆究竟改動了多少文字。","idea":"diff A B 是從 A 走到 B 的差異。舊行前面是減號，新行前面是加號。把 A 和 B 互換，方向也會反過來。","trap":"比較兩筆提交時，不會順便把未提交的修改算進去。省略兩個版本時則比較工作目錄和暫存區。","steps":[{"action":"git diff HEAD~1 HEAD","tip":"由之前的時間往現在看，找出加號的一行。"},{"action":"git diff HEAD HEAD~1","tip":"反過來看，觀察正負號交換。"},{"action":"git diff","tip":"比較目前工作目錄與暫存區。"}],"quiz":{"q":"哪一組代表從 09:00 延後到 10:00？","options":["−10:00 與 +09:00","只有 +09:00","−09:00 與 +10:00"],"answer":2,"why":"把第一個版本當作出發點，先移除 09:00 再加入 10:00。"},"docs":["diff","revisions"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F03%20%E6%AD%B7%E5%8F%B2%E9%90%98%E6%A8%93%2FG13%20%E6%AF%94%E8%BC%83%E5%85%A9%E7%AD%86%E6%8F%90%E4%BA%A4"},"G14":{"id":"G14","title":"只取回一個舊檔","area":"03","project":false,"minutes":9,"scene":"history","prior":["G13"],"lead":"營運方決定恢復原時間，但希望保留所有修改紀錄。","idea":"restore --source=HEAD~1 time.txt 指定來源和路徑。沒有 --staged 時，預設只把內容放回工作目錄。你可以先檢查，之後再決定是否提交。","trap":"這種操作會覆寫工作目錄中指定的檔案。真實專案請先確認沒有要保留的未提交內容。","steps":[{"action":"git status","tip":"先確認沒有待處理的修改。"},{"action":"git restore --source=HEAD~1 time.txt","tip":"從上一筆取回時間檔。"},{"action":"git diff","tip":"檢查工作目錄已是 09:00。"},{"action":"git diff --staged","tip":"確認暫存區還沒有差異。"}],"quiz":{"q":"目前 HEAD 指向哪裡？","options":["仍指向開園延後的那筆提交","已往回移到上一筆","已產生還原提交"],"answer":0,"why":"restore 複製檔案內容，不移動目前分支。要記錄這項決定，還要 add 和 commit。"},"docs":["restore","diff"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F03%20%E6%AD%B7%E5%8F%B2%E9%90%98%E6%A8%93%2FG14%20%E5%8F%AA%E5%8F%96%E5%9B%9E%E4%B8%80%E5%80%8B%E8%88%8A%E6%AA%94"},"G15":{"id":"G15","title":"恢復原來的開園時間","area":"03","project":true,"minutes":22,"scene":"history","prior":["G14"],"lead":"客服要一份可以追溯的更正紀錄。先查證舊時間，再把它做成最新一版。","idea":"先讀、再改、最後查證。如此能保留「曾經延後」和「後來取消」兩個決策。","trap":"直接改寫歷史會讓原決策難以追蹤。這次要用一筆新提交記錄更正。","steps":[{"action":"git show HEAD~1:time.txt","tip":"查證上一版的時間。"},{"action":"git restore --source=HEAD~1 time.txt","tip":"只取回時間檔。"},{"action":"git add time.txt","tip":"暫存更正。"},{"action":"git diff --staged","tip":"檢查將要提交的方向。"},{"action":"git commit -m \"恢復九點開園\"","tip":"寫一筆新的更正紀錄。"},{"action":"git show HEAD:time.txt","tip":"核對最新提交。"},{"action":"git log --oneline","tip":"確認原本的決策還在。"}],"quiz":{"q":"這次操作後共有幾筆提交？","options":["兩筆","四筆","三筆"],"answer":1,"why":"開始有三筆。show 和 restore 都不建立提交，最後 commit 增加一筆。"},"docs":["show","restore","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F03%20%E6%AD%B7%E5%8F%B2%E9%90%98%E6%A8%93%2FG15%20%E6%81%A2%E5%BE%A9%E5%8E%9F%E4%BE%86%E7%9A%84%E9%96%8B%E5%9C%92%E6%99%82%E9%96%93"},"G16":{"id":"G16","title":"建立分支和切換分支","area":"04","project":false,"minutes":9,"scene":"park","prior":["G14"],"lead":"想嘗試一條導覽路線，同時保留目前的主線。","idea":"分支是一個指向提交的可移動名稱。branch tour 新增名稱，switch tour 才切換目前分支。剛建立時，兩個名稱可以指向同一筆提交。","trap":"光是建立分支不會改變目前位置。提交前可以用 branch --show-current 確認。","steps":[{"action":"git branch tour","tip":"新增 tour 分支。"},{"action":"git branch","tip":"找出星號標示的目前分支。"},{"action":"git switch tour","tip":"把目前位置切到 tour。"},{"action":"git branch --show-current","tip":"只顯示目前分支名稱。"}],"quiz":{"q":"切到剛建立的 tour，為什麼檔案沒有變？","options":["兩條分支還指向同一筆提交","分支一律共用最新檔案","切換失敗了"],"answer":0,"why":"兩個名字都指向 C2。下一筆提交才會使目前分支向前移動。"},"docs":["branch","switch"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F04%20%E5%88%86%E6%94%AF%E9%90%B5%E9%81%93%2FG16%20%E5%BB%BA%E7%AB%8B%E5%88%86%E6%94%AF%E5%92%8C%E5%88%87%E6%8F%9B%E5%88%86%E6%94%AF"},"G17":{"id":"G17","title":"在支線試寫新路線","area":"04","project":false,"minutes":10,"scene":"park","prior":["G16"],"lead":"這次把建立和切換合成一步，接著只在 tour 新增路線檔。","idea":"switch -c tour 會建立並切換分支。提交完成後，tour 移到新提交，main 仍留在原處。兩條線仍共享先前的歷史。","trap":"分支只記錄提交的位置。沒有提交的工作不一定會留在原來那條分支。","steps":[{"action":"git switch -c tour","tip":"建立並切到 tour。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"新增 map.txt，寫下要實驗的路線。"},{"action":"git add map.txt","tip":"暫存新檔。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"在 tour 留下第一筆路線提交。"},{"action":"git log --oneline --graph --all","tip":"展開所有分支，找出 main 和 tour。"}],"quiz":{"q":"此時 main 指向哪一筆？","options":["新增鐘樓路線的提交","沒有任何提交","仍是早上九點開園的提交"],"answer":2,"why":"提交讓目前的 tour 前進。建立支線不會自動替 main 接收新內容。"},"docs":["switch","commit","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F04%20%E5%88%86%E6%94%AF%E9%90%B5%E9%81%93%2FG17%20%E5%9C%A8%E6%94%AF%E7%B7%9A%E8%A9%A6%E5%AF%AB%E6%96%B0%E8%B7%AF%E7%B7%9A"},"G18":{"id":"G18","title":"為什麼檔案不見了","area":"04","project":false,"minutes":8,"scene":"tour-tip","prior":["G17"],"lead":"在 tour 已提交 map.txt。現在回 main 看看，再回來確認。","idea":"切換分支會讓已追蹤的檔案符合目標快照。main 從未加入 map.txt，所以檔案會暫時從工作目錄消失。切回 tour 就能再次取得。","trap":"真實 Git 有時能攜帶未提交變更，有時會拒絕覆寫。練習站要求先清理已追蹤的變更，避免混淆。","steps":[{"action":"git switch main","tip":"切回主線，觀察檔案表。"},{"action":"git diff main tour","tip":"比較兩條分支的快照。"},{"action":"git switch tour","tip":"切回支線，查看路線檔。"}],"quiz":{"q":"在 main 看不到 map.txt，支線的提交還在嗎？","options":["已經被刪除","只剩未追蹤的檔案","還在，tour 仍然指向它"],"answer":2,"why":"工作目錄顯示的是目前檢出的內容。換一個分支，不會抹掉另一個分支指向的歷史。"},"docs":["switch","diff"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F04%20%E5%88%86%E6%94%AF%E9%90%B5%E9%81%93%2FG18%20%E7%82%BA%E4%BB%80%E9%BA%BC%E6%AA%94%E6%A1%88%E4%B8%8D%E8%A6%8B%E4%BA%86"},"G19":{"id":"G19","title":"讓主線快轉到支線","area":"04","project":false,"minutes":8,"scene":"tour","prior":["G18"],"lead":"導覽路線已驗收。主線在這段時間沒有其他提交，可以直接跟上。","idea":"合併的方向很重要。在 main 執行 merge tour，目標是把 tour 納入 main。當 main 是 tour 的祖先，只移動名稱就能整合，這叫快轉（fast-forward）。","trap":"--ff-only 要求只能快轉。兩邊若都新增了不同的提交，這個選項會讓操作停下來。","steps":[{"action":"git branch --show-current","tip":"先確定接收變動的是 main。"},{"action":"git merge --ff-only tour","tip":"讓 main 快轉到 tour。"},{"action":"git log --oneline --graph --all","tip":"看兩個分支標記現在落在哪一點。"}],"quiz":{"q":"剛才產生了新的合併提交嗎？","options":["有，合併總是產生新提交","沒有，只移動 main","有，且 tour 被移除"],"answer":1,"why":"原本的歷史已經是一直線。快轉只需要把 main 移到較新的位置。"},"docs":["merge","branch"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F04%20%E5%88%86%E6%94%AF%E9%90%B5%E9%81%93%2FG19%20%E8%AE%93%E4%B8%BB%E7%B7%9A%E5%BF%AB%E8%BD%89%E5%88%B0%E6%94%AF%E7%B7%9A"},"G20":{"id":"G20","title":"交付一條導覽支線","area":"04","project":true,"minutes":23,"scene":"park","prior":["G19"],"lead":"完成一輪從開分支到整合的流程。在主線接受之前，先確認差異只有導覽地圖。","idea":"把實驗限制在 tour，提交後回主線比較差異。只有在主線可以安全快轉時才更新。","trap":"站在 tour 執行 merge main 會把方向弄反。合併前先確認目前分支。","steps":[{"action":"git switch -c tour","tip":"新建 tour 並切換。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"建立鐘樓路線檔。"},{"action":"git add map.txt","tip":"暫存路線。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"在支線提交。"},{"action":"git switch main","tip":"回到接收修改的分支。"},{"action":"git diff main tour","tip":"從主線的角度審閱差異。"},{"action":"git merge --ff-only tour","tip":"只允許快轉整合。"},{"action":"git show main:map.txt","tip":"從主線提交中讀出交付內容。"}],"quiz":{"q":"整合後再比較 main 和 tour，會看到什麼？","options":["地圖仍只在 tour","一定會出現衝突","沒有內容差異"],"answer":2,"why":"這時兩個名稱指向同一快照。之後任一分支都還能繼續前進。"},"docs":["switch","diff","merge"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F04%20%E5%88%86%E6%94%AF%E9%90%B5%E9%81%93%2FG20%20%E4%BA%A4%E4%BB%98%E4%B8%80%E6%A2%9D%E5%B0%8E%E8%A6%BD%E6%94%AF%E7%B7%9A"},"G21":{"id":"G21","title":"兩條線都前進了","area":"05","project":false,"minutes":9,"scene":"diverged","prior":["G19"],"lead":"tour 新增了地圖，同時 main 更新了時間。兩邊各有一筆對方沒有的提交。","idea":"Git 可以對照共同祖先和兩個分支末端，進行三方合併。這裡兩邊修改不同檔案，可以自動整合。新提交有兩個父提交，第一個是整合前的目前分支。","trap":"歷史分岔不一定有檔案衝突。能自動合併也不代表程式邏輯正確，仍需測試。","steps":[{"action":"git log --oneline --graph --all","tip":"在版本鐵道找出分岔點 C2。點 C3 和 C4，比較地圖與開園時間。"},{"action":"git merge --ff-only tour","tip":"先嘗試只快轉。這次預期被拒絕，觀察分支沒有移動。"},{"action":"git merge tour","tip":"把 tour 合併到 main，看看哪兩條鐵軌接到 C5。"},{"action":"git log --oneline --graph --all","tip":"列出提交圖，再點 C5 比較兩個父提交。地圖和十點開園的時間都在嗎？"}],"quiz":{"q":"為什麼只能快轉的要求遭拒？","options":["main 有一筆 tour 沒有的提交","兩邊一定改到了同一行","因為分支名稱不同"],"answer":0,"why":"main 並非 tour 的祖先。若直接移動 main，就無法保留主線那筆時間修改在這條歷史中。"},"docs":["merge","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F05%20%E5%90%88%E6%B5%81%E5%BB%A3%E5%A0%B4%2FG21%20%E5%85%A9%E6%A2%9D%E7%B7%9A%E9%83%BD%E5%89%8D%E9%80%B2%E4%BA%86"},"G22":{"id":"G22","title":"讀懂衝突標記","area":"05","project":false,"minutes":9,"scene":"split","prior":["G21"],"lead":"main 把簡介改成休園公告，gate 在同一行寫了入口說明。你要先辨認兩邊的內容。","idea":"合併無法自動決定要用哪一版時，Git 會停下來。預設標記中，HEAD 下方是目前分支，中間的等號分隔兩側，最後一行會標示來源分支。","trap":"此時暫存區對衝突路徑保存多個階段，還沒有唯一的最終版。練習表用「待解決」表示。","steps":[{"action":"git merge gate","tip":"在 main 合併 gate，刻意觸發同一行的衝突。"},{"action":"git status --short","tip":"查看 UU，兩邊都修改了這份檔案。"},{"action":"git show HEAD:park.txt","tip":"單獨讀取目前分支的文字。"},{"action":"git show gate:park.txt","tip":"再讀取來源分支的文字。"}],"quiz":{"q":"在這次合併中，HEAD 那一側是什麼？","options":["支線的北門入口","主線的週一休園公告","合併後的最終版"],"answer":1,"why":"你站在 main 接收 gate。這一步先辨識內容，下堂課再整理最終版本。"},"docs":["merge","status","show"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F05%20%E5%90%88%E6%B5%81%E5%BB%A3%E5%A0%B4%2FG22%20%E8%AE%80%E6%87%82%E8%A1%9D%E7%AA%81%E6%A8%99%E8%A8%98"},"G23":{"id":"G23","title":"親手解決一個衝突","area":"05","project":false,"minutes":10,"scene":"conflict","prior":["G22"],"lead":"公告和入口都必須保留。請把兩邊的文字整理成一行完整說明。","idea":"編輯工作目錄，移除衝突標記並決定最終內容。再用 add 把答案交給暫存區，最後 commit 完成合併。只有存檔仍會顯示未解決。","trap":"真實 Git 可以把含有衝突標記的文字暫存。練習站會攔下殘留標記，提醒你先檢查。","steps":[{"action":{"file":"park.txt","text":"星光樂園 北門入園 週一休園"},"tip":"編輯 park.txt，保留北門入園與週一休園，移除標記。"},{"action":"git add park.txt","tip":"標記這個檔案已解決。"},{"action":"git diff --staged","tip":"以 main 原來的版本為基準，檢查最後內容。"},{"action":"git commit -m \"合併入口與休園公告\"","tip":"建立合併提交。"},{"action":"git log --oneline --graph --all","tip":"確認兩條歷史都接到新提交。"}],"quiz":{"q":"解決衝突時，哪一步讓 Git 接受檔案的最終內容？","options":["git add park.txt","只在編輯器存檔","再次執行 merge"],"answer":0,"why":"add 會將衝突的多個階段替換成你準備好的版本。最後再提交才能結束此次合併。"},"docs":["merge","add","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F05%20%E5%90%88%E6%B5%81%E5%BB%A3%E5%A0%B4%2FG23%20%E8%A6%AA%E6%89%8B%E8%A7%A3%E6%B1%BA%E4%B8%80%E5%80%8B%E8%A1%9D%E7%AA%81"},"G24":{"id":"G24","title":"暫停這次合併","area":"05","project":false,"minutes":10,"scene":"split","prior":["G23"],"lead":"遇到衝突時發現休園日期還沒核准。今天先回到整合前的狀態。","idea":"合併進行中可以用 merge --abort 嘗試回到開始前。本例從乾淨狀態開始，因此能回到只有主線公告的工作目錄。","trap":"若一開始就帶著未提交的修改，真實 Git 未必能完全復原。已經完成的合併也不能用這條命令取消。","steps":[{"action":"git status","tip":"動手之前先確認工作目錄乾淨。"},{"action":"git merge gate","tip":"讓合併停在衝突。"},{"action":"git merge --abort","tip":"取消進行中的合併。"},{"action":"git status","tip":"確認衝突狀態已清除。"},{"action":"git log --oneline --graph --all","tip":"檢查兩條分支仍各自保留提交。"}],"quiz":{"q":"取消後 gate 的入口提交去哪了？","options":["變成 main 最新一筆","被一併刪除","仍留在 gate 分支上"],"answer":2,"why":"取消的是這次尚未完成的合併。兩條分支原有的提交都還在。"},"docs":["merge","status"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F05%20%E5%90%88%E6%B5%81%E5%BB%A3%E5%A0%B4%2FG24%20%E6%9A%AB%E5%81%9C%E9%80%99%E6%AC%A1%E5%90%88%E4%BD%B5"},"G25":{"id":"G25","title":"合併兩份園區公告","area":"05","project":true,"minutes":24,"scene":"split","prior":["G24"],"lead":"營運主管核准了兩項資訊。從檢查分支到交付公告，完整做一次。","idea":"這次要保留兩條分支的歷史，也要保留兩邊文字。最後分別查驗提交關係和檔案內容。","trap":"只接受其中一側會遺漏訊息。衝突解決必須根據需求決定，不能單看哪一側比較新。","steps":[{"action":"git branch --show-current","tip":"確定要在 main 接收。"},{"action":"git merge gate","tip":"合併 gate。"},{"action":"git status --short","tip":"找出衝突檔案。"},{"action":{"file":"park.txt","text":"星光樂園 北門入園 週一休園"},"tip":"把兩項資訊整合成一份公告。"},{"action":"git add park.txt","tip":"登記最終內容。"},{"action":"git diff --staged","tip":"檢查沒有留下分隔標記。"},{"action":"git commit -m \"整合公告\"","tip":"建立合併提交。"},{"action":"git show HEAD:park.txt","tip":"檢查公告文字。"},{"action":"git log --oneline --graph --all","tip":"確認歷史已接合。"}],"quiz":{"q":"檔案已正確，還要怎樣確認這次保留了雙方歷史？","options":["看檔案是不是兩行","確認目錄名稱包含 main","檢查新提交有兩個父提交"],"answer":2,"why":"兩個父提交分別連回主線與入口分支，與文字排成幾行無關。"},"docs":["merge","add","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F05%20%E5%90%88%E6%B5%81%E5%BB%A3%E5%A0%B4%2FG25%20%E5%90%88%E4%BD%B5%E5%85%A9%E4%BB%BD%E5%9C%92%E5%8D%80%E5%85%AC%E5%91%8A"},"G26":{"id":"G26","title":"複製一份團隊專案","area":"06","project":false,"minutes":8,"scene":"blank","prior":["G24"],"lead":"加入團隊的第一天。練習站在隔壁目錄準備了一個名叫 park.git 的模擬倉庫。","idea":"clone 取得既有版本庫的歷史，並檢出起始分支。這裡的點代表目前的空目錄。origin 是這個來源的預設簡稱，origin/main 是本機記住的遠端位置。","trap":"Git 可以連到另一個資料夾或伺服器。這裡的 ../park.git 是教學情境，沒有連線或存取電腦上的真實路徑。","steps":[{"action":"git clone ../park.git .","tip":"把隔壁的範例倉庫複製到目前的空目錄。"},{"action":"git remote -v","tip":"查看 origin 對應的來源。"},{"action":"git log --oneline --graph --all","tip":"觀察 main 與 origin/main 的位置。"}],"quiz":{"q":"origin 是什麼？","options":["GitHub 帳號名稱","這個版本庫為遠端設定的簡稱","每一筆提交的作者"],"answer":1,"why":"origin 是 clone 常用的預設名稱。不同專案裡相同的名字可以指向不同位置。"},"docs":["clone","remote"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F06%20%E5%8D%94%E4%BD%9C%E6%B8%AF%E5%8F%A3%2FG26%20%E8%A4%87%E8%A3%BD%E4%B8%80%E4%BB%BD%E5%9C%98%E9%9A%8A%E5%B0%88%E6%A1%88"},"G27":{"id":"G27","title":"先抓回，再決定要不要合併","area":"06","project":false,"minutes":9,"scene":"behind","prior":["G26"],"lead":"隊友把開園時間改成十點。想先看看內容，再決定是否採用。","idea":"fetch 取回遠端的新歷史並更新遠端追蹤分支。main 和目前檢出的檔案仍留在原處。比較過 main 與 origin/main，再選擇是否整合。","trap":"origin/main 是本機上次得知的位置。隊友又推送之後，本機要再次抓取才知道。","steps":[{"action":"git fetch origin","tip":"取得隊友的新提交。"},{"action":"git diff main origin/main","tip":"先看遠端比本機多了什麼。"},{"action":"git show HEAD:time.txt","tip":"確認本機提交仍是九點。"},{"action":"git merge --ff-only origin/main","tip":"接受修改，讓本機跟上。"}],"quiz":{"q":"只有 fetch 完成時，工作目錄中的時間是幾點？","options":["10:00","時間檔會先消失","09:00"],"answer":2,"why":"這個例子中 fetch 只更新 origin/main。需要整合後才會把新版檢出到工作目錄。"},"docs":["fetch","merge","diff"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F06%20%E5%8D%94%E4%BD%9C%E6%B8%AF%E5%8F%A3%2FG27%20%E5%85%88%E6%8A%93%E5%9B%9E%EF%BC%8C%E5%86%8D%E6%B1%BA%E5%AE%9A%E8%A6%81%E4%B8%8D%E8%A6%81%E5%90%88%E4%BD%B5"},"G28":{"id":"G28","title":"只接受可快轉的更新","area":"06","project":false,"minutes":8,"scene":"behind","prior":["G27"],"lead":"這次你沒有本機修改，想一次完成抓取與整合。","idea":"pull 先抓取，再按指定方式整合。pull --ff-only origin main 要求本機能沿著原歷史前進才更新。把策略寫出來，方便團隊讀懂。","trap":"若歷史分岔，抓取仍可能已完成，整合則會停下。先檢查分支圖再決定下一步。","steps":[{"action":"git status","tip":"查看目前工作目錄。"},{"action":"git pull --ff-only origin main","tip":"抓取 main，並且只接受快轉更新。"},{"action":"git show HEAD:time.txt","tip":"確認目前提交的時間已變。"}],"quiz":{"q":"在這個情境，pull --ff-only 相當於哪兩個動作？","options":["先 fetch，再以快轉方式整合","先 commit，再 push","先開分支，再改檔"],"answer":0,"why":"先取得遠端提交，接著讓 main 前進到新位置。無法快轉時會停止整合。"},"docs":["pull","fetch","merge"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F06%20%E5%8D%94%E4%BD%9C%E6%B8%AF%E5%8F%A3%2FG28%20%E5%8F%AA%E6%8E%A5%E5%8F%97%E5%8F%AF%E5%BF%AB%E8%BD%89%E7%9A%84%E6%9B%B4%E6%96%B0"},"G29":{"id":"G29","title":"把支線交給隊友審閱","area":"06","project":false,"minutes":11,"scene":"online","prior":["G28"],"lead":"你準備了一條導覽支線。先推送自己的分支，請隊友審閱後再整合。","idea":"push origin tour 請遠端更新 tour 分支。-u 設定上游，讓後續查詢知道要和哪條遠端追蹤分支比較。Pull Request 是託管平台上的審查流程。","trap":"推送支線不會直接更新遠端 main，也不等於已建立 Pull Request 或完成審核。","steps":[{"action":"git switch -c tour","tip":"從主線建立 tour。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"寫好路線。"},{"action":"git add map.txt","tip":"選取地圖檔。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"建立本機提交。"},{"action":"git push -u origin tour","tip":"把支線提交到模擬遠端，並設定上游。"},{"action":"git log --oneline --graph --all","tip":"核對 origin/tour 和 origin/main。"}],"quiz":{"q":"這次 push 直接更新了遠端哪一條分支？","options":["main","tour","所有分支"],"answer":1,"why":"指定的目的分支是 tour。若使用 GitHub，通常可以接著建立從 tour 到 main 的 Pull Request。"},"docs":["push","branch"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F06%20%E5%8D%94%E4%BD%9C%E6%B8%AF%E5%8F%A3%2FG29%20%E6%8A%8A%E6%94%AF%E7%B7%9A%E4%BA%A4%E7%B5%A6%E9%9A%8A%E5%8F%8B%E5%AF%A9%E9%96%B1"},"G30":{"id":"G30","title":"推送被拒絕之後","area":"06","project":true,"minutes":22,"scene":"rejected","prior":["G29"],"lead":"你改了入口，隊友改了時間。兩邊從同一版出發，現在都已有新提交。","idea":"遠端拒絕會讓現有歷史失去連接的更新。先 fetch 取得隊友的提交，再合併、核對兩份內容，讓推送保留雙方成果。","trap":"避免用強制推送略過檢查。實際團隊可能要求走支線與審查流程，本情境允許整合後直接更新 main。","steps":[{"action":"git push origin main","tip":"試推 main，預期被拒絕。"},{"action":"git fetch origin","tip":"抓回隊友的提交。"},{"action":"git log --oneline --graph --all","tip":"辨認分岔的歷史。"},{"action":"git merge origin/main","tip":"合併隊友的時間更新。"},{"action":"git show HEAD:park.txt","tip":"確認入口說明仍在。"},{"action":"git show HEAD:time.txt","tip":"確認隊友的十點更新。"},{"action":"git push origin main","tip":"把保留雙方歷史的結果推送到模擬遠端。"}],"quiz":{"q":"為什麼第二次推送可以成功？","options":["原遠端提交已是新提交的祖先","遠端只會拒絕第一次","因為 fetch 會刪掉隊友的版本"],"answer":0,"why":"合併提交同時連到兩邊。遠端現在可以從原本的位置快轉到新結果。"},"docs":["push","fetch","merge"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F06%20%E5%8D%94%E4%BD%9C%E6%B8%AF%E5%8F%A3%2FG30%20%E6%8E%A8%E9%80%81%E8%A2%AB%E6%8B%92%E7%B5%95%E4%B9%8B%E5%BE%8C"},"G31":{"id":"G31","title":"捨棄哪一份修改","area":"07","project":false,"minutes":9,"scene":"twice","prior":["G29"],"lead":"北門版已暫存。後來誤把工作目錄改成休園版，現在決定只留下北門版。","idea":"沒有指定來源的 restore 以暫存區為來源，把內容寫回工作目錄。加上 --staged 則改成從 HEAD 還原暫存區。先認清來源和目的地。","trap":"還沒提交的內容可能無法找回。請只在練習站試做，實際操作前先另存需要的內容。","steps":[{"action":"git diff","tip":"確認要捨棄的是尚未暫存的休園版。"},{"action":"git diff --staged","tip":"確認暫存區仍保有北門版。"},{"action":"git restore park.txt","tip":"用暫存區的內容還原工作目錄。"},{"action":"git status --short","tip":"檢查只剩左側的 M。"}],"quiz":{"q":"這次 restore 取回了哪個來源？","options":["HEAD 裡的最初版","遠端的最新檔案","暫存區裡的北門版"],"answer":2,"why":"這裡沒有給 --source 也沒有加 --staged，來源是暫存區，目的地是工作目錄。"},"docs":["restore","diff"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F07%20%E6%95%91%E6%8F%B4%E5%9F%BA%E5%9C%B0%2FG31%20%E6%8D%A8%E6%A3%84%E5%93%AA%E4%B8%80%E4%BB%BD%E4%BF%AE%E6%94%B9"},"G32":{"id":"G32","title":"暫時收起未完成的工作","area":"07","project":false,"minutes":10,"scene":"work","prior":["G31"],"lead":"入口說明還沒寫完，卻臨時要去處理別的工作。","idea":"stash push 可以收起已追蹤檔案的修改，讓目前的檔案回到提交狀態。list 列出收起的工作，pop 嘗試取回並在成功後移除該筆暫存工作。","trap":"預設不包含未追蹤的新檔。真實 Git 若套用失敗可能有衝突，請檢查 stash list 和 status。","steps":[{"action":"git stash push -m \"入口草稿\"","tip":"替收起的工作取個容易辨認的名字。"},{"action":"git stash list","tip":"找到剛才收起的草稿。"},{"action":"git status","tip":"確認目前乾淨。"},{"action":"git stash pop","tip":"重新取回草稿。"},{"action":"git diff","tip":"確認北門的文字回來了。"}],"quiz":{"q":"這次成功 pop 後，草稿在哪裡？","options":["已經推到遠端","自動成為正式提交","工作目錄中尚未提交"],"answer":2,"why":"草稿已放回工作目錄。這次原本只有未暫存的修改，取回後仍需要自行 add 和 commit。"},"docs":["stash","status"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F07%20%E6%95%91%E6%8F%B4%E5%9F%BA%E5%9C%B0%2FG32%20%E6%9A%AB%E6%99%82%E6%94%B6%E8%B5%B7%E6%9C%AA%E5%AE%8C%E6%88%90%E7%9A%84%E5%B7%A5%E4%BD%9C"},"G33":{"id":"G33","title":"修正最後一筆訊息","area":"07","project":false,"minutes":9,"scene":"typo","prior":["G32"],"lead":"檔案是早上九點開園，最後一筆提交卻寫成九點關園。還沒有分享給任何人。","idea":"commit --amend 會以目前暫存區建立替代提交，沿用原來的父提交。本例先確認沒有額外的暫存變更，只修正訊息。新提交的識別碼會變。","trap":"已分享的提交可能有人正在使用。不要直接改寫共同歷史。模擬器只允許修改未推送的一般提交。","steps":[{"action":"git log --oneline","tip":"找出訊息錯字和原本的提交編號。"},{"action":"git diff --staged","tip":"確認沒有要一起帶進去的新修改。"},{"action":"git commit --amend -m \"九點開園\"","tip":"替換最後一筆，訊息寫成「九點開園」。"},{"action":"git log --oneline","tip":"確認新訊息、編號與歷史長度。"}],"quiz":{"q":"修正訊息後，為什麼識別碼也換了？","options":["開園檔案一定被改過","訊息屬於提交內容，現在是另一筆提交","Git 每次執行 log 都會換編號"],"answer":1,"why":"新的提交取代原本的分支末端。這次檔案內容一樣，但提交訊息改了。"},"docs":["commit","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F07%20%E6%95%91%E6%8F%B4%E5%9F%BA%E5%9C%B0%2FG33%20%E4%BF%AE%E6%AD%A3%E6%9C%80%E5%BE%8C%E4%B8%80%E7%AD%86%E8%A8%8A%E6%81%AF"},"G34":{"id":"G34","title":"撤銷已分享的修改","area":"07","project":false,"minutes":9,"scene":"shared","prior":["G33"],"lead":"入口公告推送後才發現不該刊登。隊友已經取得這一版。","idea":"revert 用一筆新提交反向套用指定變動，讓舊提交留在歷史裡。--no-edit 表示採用預設的撤銷訊息。本課處理的是最後一筆一般提交。","trap":"revert 先發生在本機。要讓同事取得修正，還需要依團隊流程推送或送審。","steps":[{"action":"git show HEAD","tip":"找出最近一筆帶來的入口變更。"},{"action":"git revert --no-edit HEAD","tip":"用新提交抵銷這筆變更。"},{"action":"git log --oneline","tip":"確認原提交和撤銷提交都看得見。"},{"action":"git push origin main","tip":"把更正推送到模擬遠端。"}],"quiz":{"q":"舊的錯誤提交消失了嗎？","options":["消失了，歷史少一筆","只要重新整理就消失","仍在，後面多了一筆反向變更"],"answer":2,"why":"撤銷保留原本的歷史，後來的提交負責抵銷變動，方便其他人繼續同步。"},"docs":["revert","push"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F07%20%E6%95%91%E6%8F%B4%E5%9F%BA%E5%9C%B0%2FG34%20%E6%92%A4%E9%8A%B7%E5%B7%B2%E5%88%86%E4%BA%AB%E7%9A%84%E4%BF%AE%E6%94%B9"},"G35":{"id":"G35","title":"插單修正開園時間","area":"07","project":true,"minutes":22,"scene":"work","prior":["G34"],"lead":"入口草稿還沒完成，十點開園的公告卻得先交付。請保留草稿，只提交時間修正。","idea":"先把正在做的事情收好，完成獨立的修正後再回來。這次草稿和修正改動不同檔案，取回時可以順利套用。","trap":"如果兩次工作改到同一處，pop 可能衝突。本練習站在這種情況會保留原暫存工作並提示。","steps":[{"action":"git stash push -m \"入口草稿\"","tip":"先收起草稿。"},{"action":{"file":"time.txt","text":"10:00"},"tip":"把時間改成 10:00。"},{"action":"git add time.txt","tip":"只暫存時間。"},{"action":"git commit -m \"更新營業時間\"","tip":"先交付時間修正。"},{"action":"git stash pop","tip":"取回未完成的入口草稿。"},{"action":"git diff","tip":"核對未提交的內容只剩入口。"},{"action":"git show HEAD:time.txt","tip":"確認最新提交仍有正確時間。"}],"quiz":{"q":"這時最新提交裡的 park.txt 是哪一版？","options":["原本的星光樂園簡介","新增北門的草稿","檔案已被移除"],"answer":0,"why":"時間修正提交時草稿已收起。pop 只把修改帶回工作目錄，沒有更改這筆提交。"},"docs":["stash","commit"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F07%20%E6%95%91%E6%8F%B4%E5%9F%BA%E5%9C%B0%2FG35%20%E6%8F%92%E5%96%AE%E4%BF%AE%E6%AD%A3%E9%96%8B%E5%9C%92%E6%99%82%E9%96%93"},"G36":{"id":"G36","title":"單獨取用一筆修正","area":"08","project":false,"minutes":9,"scene":"diverged","prior":["G34"],"lead":"主線已更新時間，現在只想帶入 tour 最後一筆的地圖修改。","idea":"cherry-pick 取出指定提交相對於父提交的變更，套用到目前分支並建立新提交。來源分支不動。即使文字相同，兩筆提交的父提交也可能不同。","trap":"挑一筆不會連帶搬來所有先前的依賴。真實專案要檢查是否缺少前置變更，並執行相關測試。","steps":[{"action":"git show tour","tip":"先查清楚支線末端改了什麼。"},{"action":"git cherry-pick tour","tip":"把這筆修正套用到 main。"},{"action":"git log --oneline --graph --all","tip":"比較兩個路線提交的編號與父提交。"},{"action":"git show main:time.txt","tip":"確認主線時間仍是十點。"}],"quiz":{"q":"這次新提交有幾個父提交？","options":["兩個，必然是合併提交","一個，接在原本的 main 後","沒有，因為地圖是新檔案"],"answer":1,"why":"cherry-pick 把變更重做在目前位置，不會把來源分支設成第二個父提交。"},"docs":["cherry-pick","show"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F08%20%E7%99%BC%E7%89%88%E7%87%88%E5%A1%94%2FG36%20%E5%96%AE%E7%8D%A8%E5%8F%96%E7%94%A8%E4%B8%80%E7%AD%86%E4%BF%AE%E6%AD%A3"},"G37":{"id":"G37","title":"把個人分支接到新主線","area":"08","project":false,"minutes":9,"scene":"review","prior":["G36"],"lead":"你的 tour 還沒推送。主線已更新時間，想先接上這次更新，再請同事審閱。","idea":"rebase 會找出個人分支上需要重播的提交，依序套在新基底後面。這裡只有一筆地圖變更，重播後有新的父提交和識別碼。main 本身不會移動。","trap":"這裡只演練未分享、線性且無衝突的支線。不要擅自改寫隊友已經依賴的歷史。","steps":[{"action":"git log --oneline --graph --all","tip":"先記下 tour 和 main 的位置。"},{"action":"git rebase main","tip":"把目前的 tour 重播到 main 後方。"},{"action":"git log --oneline --graph --all","tip":"確認主線原位不動，tour 接在它之後。"},{"action":"git diff main tour","tip":"比較現在待審的內容。"}],"quiz":{"q":"這次 rebase 改變了什麼？","options":["tour 的基底和末端提交編號","main 被推送到遠端","main 和 tour 同時被刪除"],"answer":0,"why":"目前分支是 tour。它的地圖變更重播在新時間之後，因此主線和支線的差異只剩地圖。"},"docs":["rebase","log"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F08%20%E7%99%BC%E7%89%88%E7%87%88%E5%A1%94%2FG37%20%E6%8A%8A%E5%80%8B%E4%BA%BA%E5%88%86%E6%94%AF%E6%8E%A5%E5%88%B0%E6%96%B0%E4%B8%BB%E7%B7%9A"},"G38":{"id":"G38","title":"替交付版本加上標籤","area":"08","project":false,"minutes":11,"scene":"park","prior":["G37"],"lead":"驗收通過了。希望未來直接用 v1.0 找到今天的版本，就算主線又更新也不受影響。","idea":"tag 替歷史中的位置取名。-a 建立附註標籤，包含標記者、時間和說明。之後新增提交時，分支會移動，標籤仍指向當初選定的版本。","trap":"標籤只是版本識別。建置、測試與真正部署需要另外完成。","steps":[{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"建立附有說明的 v1.0 標籤。"},{"action":"git tag","tip":"列出目前的標籤。"},{"action":{"file":"time.txt","text":"10:00"},"tip":"把時間改成十點。"},{"action":"git add time.txt","tip":"選取時間變動。"},{"action":"git commit -m \"更新時間\"","tip":"讓主線繼續前進。"},{"action":"git show v1.0:time.txt","tip":"從 v1.0 讀出原本的時間。"}],"quiz":{"q":"主線前進後，v1.0 指向哪裡？","options":["自動移到十點那一版","自動產生 v1.1","仍在九點開園的那一版"],"answer":2,"why":"標籤沒有跟著分支移動，所以可以精確回查交付時的內容。"},"docs":["tag","show"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F08%20%E7%99%BC%E7%89%88%E7%87%88%E5%A1%94%2FG38%20%E6%9B%BF%E4%BA%A4%E4%BB%98%E7%89%88%E6%9C%AC%E5%8A%A0%E4%B8%8A%E6%A8%99%E7%B1%A4"},"G39":{"id":"G39","title":"分別分享分支和標籤","area":"08","project":false,"minutes":9,"scene":"release","prior":["G38"],"lead":"本機已完成入口更新。請把通過驗收的提交和對應標籤交給模擬遠端。","idea":"在這裡的預設設定下，明確推送 main 只更新該分支。接著以標籤名稱為目標，才能把版本標記也交給遠端。可對照下方遠端狀態。","trap":"真實專案可能有自動跟隨附註標籤的設定，或在收到標籤後自動發版。先了解團隊流程與權限。","steps":[{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"為目前版本加上 v1.0。"},{"action":"git push origin main","tip":"先單獨推送 main，觀察遠端標籤。"},{"action":"git push origin v1.0","tip":"明確推送 v1.0 標籤。"},{"action":"git show v1.0","tip":"查看本機標籤的說明與版本內容。"}],"quiz":{"q":"只執行此處的 git push origin main，遠端多了什麼？","options":["所有本機標籤","部署完成的網站","main 的提交，還沒有 v1.0 標籤"],"answer":2,"why":"分支和標籤各有名稱。明確指定要分享的標籤，才能在這次練習看到遠端也出現 v1.0。"},"docs":["tag","push"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F08%20%E7%99%BC%E7%89%88%E7%87%88%E5%A1%94%2FG39%20%E5%88%86%E5%88%A5%E5%88%86%E4%BA%AB%E5%88%86%E6%94%AF%E5%92%8C%E6%A8%99%E7%B1%A4"},"G40":{"id":"G40","title":"完成一次導覽版本交付","area":"08","project":true,"minutes":27,"scene":"online","prior":["G39"],"lead":"從剛複製的團隊專案開始。在 tour 開發導覽路線，換回主線驗收，最後發布第一版。","idea":"把功能修改、審閱、整合和版本識別分開處理。練習站以檔案內容完成驗收，真實團隊還應執行測試與必要的審查。","trap":"標籤要加在你真正驗收的提交上。若遠端在這段時間更新，應先處理分歧並重新驗收。","steps":[{"action":"git switch -c tour","tip":"建立 tour 並切換。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"建立導覽路線檔。"},{"action":"git add map.txt","tip":"把路線放進暫存區。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"提交路線。"},{"action":"git switch main","tip":"回到主線。"},{"action":"git diff main tour","tip":"比較將要交付的差異。"},{"action":"git merge --ff-only tour","tip":"主線只接受快轉整合。"},{"action":"git show HEAD:map.txt","tip":"驗收地圖是北門到鐘樓。"},{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"在驗收通過的版本加上 v1.0。"},{"action":"git push origin main","tip":"推送主線到模擬遠端。"},{"action":"git push origin v1.0","tip":"推送指定的標籤。"},{"action":"git log --oneline --graph --all","tip":"核對分支、標籤和歷史。"}],"quiz":{"q":"下週 main 又新增三筆提交，如何讀出本次交付的路線？","options":["git show main:map.txt","git show v1.0:map.txt","git status"],"answer":1,"why":"標籤保留交付位置。main 指向當時最新進度，status 則用於檢查目前狀態。"},"docs":["switch","merge","tag","push"],"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F08%20%E7%99%BC%E7%89%88%E7%87%88%E5%A1%94%2FG40%20%E5%AE%8C%E6%88%90%E4%B8%80%E6%AC%A1%E5%B0%8E%E8%A6%BD%E7%89%88%E6%9C%AC%E4%BA%A4%E4%BB%98"}},"scenes":{"blank":[],"start":[{"file":"park.txt","text":"星光樂園"}],"untracked":[{"file":"park.txt","text":"星光樂園"},"git init -b main"],"added":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt"],"first":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\""],"dirty":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"park.txt","text":"星光樂園 北門入園"}],"twice":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt",{"file":"park.txt","text":"星光樂園 週一休園"}],"logfile":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"run.log","text":"debug"}],"tracked-log":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"run.log","text":"debug"},"git add run.log","git commit -m \"不小心加入紀錄\"",{"file":".gitignore","text":"*.log"}],"new":[{"file":"park.txt","text":"星光樂園"},{"file":"note.txt","text":"票價待確認"}],"pair":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"park.txt","text":"星光樂園 北門入園"},{"file":"time.txt","text":"10:00"}],"park":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\""],"history":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"開園延後一小時\""],"tour":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main"],"tour-tip":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\""],"diverged":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"更新時間\""],"split":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"","git switch -c gate",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"標示北門\"","git switch main",{"file":"park.txt","text":"星光樂園 週一休園"},"git add park.txt","git commit -m \"標示休園日\""],"conflict":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"","git switch -c gate",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"標示北門\"","git switch main",{"file":"park.txt","text":"星光樂園 週一休園"},"git add park.txt","git commit -m \"標示休園日\"","git merge gate"],"online":["git clone ../park.git ."],"behind":["git clone ../park.git .",{"peer":"time.txt","text":"10:00"}],"rejected":["git clone ../park.git .",{"peer":"time.txt","text":"10:00"},{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\""],"work":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"park.txt","text":"星光樂園 北門入園"}],"typo":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"九點關園\""],"review":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"更新時間\"","git switch tour"],"release":["git clone ../park.git .",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\""],"shared":["git clone ../park.git .",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\"","git push origin main"]},"guide":{"init":{"meaning":"在目前的資料夾建立版本庫。-b main 明確指定第一條分支的名字。","url":"https://git-scm.com/docs/git-init","examples":{"git init -b main":"G01"},"lesson":"G01"},"status":{"meaning":"列出目前的變更。簡短格式的左欄是已暫存狀態，右欄是未暫存狀態。","url":"https://git-scm.com/docs/git-status","examples":{"git status":"G01","git status --short":"G05"},"lesson":"G01"},"add":{"meaning":"把檔案目前的內容放進暫存區。再次編輯後要重新選取。","url":"https://git-scm.com/docs/git-add","examples":{"git add park.txt":"G02","git add .gitignore":"G08","git add time.txt":"G10","git add map.txt":"G17"},"lesson":"G02"},"diff":{"meaning":"比較兩個位置。不帶參數看未暫存的變動，--staged 看下一次會提交的差異。","url":"https://git-scm.com/docs/git-diff","examples":{"git diff --staged":"G02","git diff":"G04","git diff HEAD~1 HEAD":"G13","git diff HEAD HEAD~1":"G13","git diff main tour":"G18","git diff main origin/main":"G27"},"lesson":"G02"},"commit":{"meaning":"把暫存區保存成一筆本機提交。-m 指定訊息。--amend 會替換最後一筆提交。","url":"https://git-scm.com/docs/git-commit","examples":{"git commit -m \"新增樂園簡介\"":"G03","git commit -m \"標示北門入口\"":"G04","git commit -m \"補上入園地點\"":"G06","git commit -m \"忽略執行紀錄\"":"G08","git commit -m \"停止追蹤執行紀錄\"":"G09","git commit -m \"標註入口\"":"G10","git commit -m \"更新開園時間\"":"G10","git commit -m \"恢復九點開園\"":"G15","git commit -m \"新增鐘樓路線\"":"G17","git commit -m \"合併入口與休園公告\"":"G23","git commit -m \"整合公告\"":"G25","git commit --amend -m \"九點開園\"":"G33","git commit -m \"更新營業時間\"":"G35","git commit -m \"更新時間\"":"G38"},"lesson":"G03"},"log":{"meaning":"列出提交與祖先。--oneline 每筆一行，--all 包含其他分支，--graph 顯示關係。","url":"https://git-scm.com/docs/git-log","examples":{"git log --oneline":"G03","git log --oneline -2":"G11","git log --oneline --graph --all":"G17"},"lesson":"G03"},"restore":{"meaning":"預設從暫存區覆寫工作檔。--staged 改為還原暫存區。操作前先確認來源與目標。","url":"https://git-scm.com/docs/git-restore","examples":{"git restore --staged park.txt":"G07","git restore --source=HEAD~1 time.txt":"G14","git restore park.txt":"G31"},"lesson":"G07"},"ignore":{"meaning":".gitignore 列出要忽略的未追蹤路徑。練習站支援單一檔名或 *.log 這類規則。","url":"https://git-scm.com/docs/gitignore","examples":{},"lesson":"G08"},"rm":{"meaning":"加 --cached 後保留工作檔，在下一筆提交停止追蹤它。舊提交仍有檔案。","url":"https://git-scm.com/docs/git-rm","examples":{"git rm --cached run.log":"G09"},"lesson":"G09"},"show":{"meaning":"查看單筆提交，或以 版本:路徑 讀取當時的檔案，不變動目前工作。","url":"https://git-scm.com/docs/git-show","examples":{"git show HEAD":"G12","git show HEAD~1:time.txt":"G12","git show HEAD:time.txt":"G12","git show main:map.txt":"G20","git show HEAD:park.txt":"G22","git show gate:park.txt":"G22","git show tour":"G36","git show main:time.txt":"G36","git show v1.0:time.txt":"G38","git show v1.0":"G39","git show HEAD:map.txt":"G40"},"lesson":"G12"},"revisions":{"meaning":"HEAD 表示目前位置。HEAD~1 沿第一個父提交回溯一步。分支與標籤也能指定版本。","url":"https://git-scm.com/docs/gitrevisions","examples":{},"lesson":"G12"},"branch":{"meaning":"列出或新增分支。星號標的是現在所在的分支，單純建立分支不會切換。","url":"https://git-scm.com/docs/git-branch","examples":{"git branch tour":"G16","git branch":"G16","git branch --show-current":"G16"},"lesson":"G16"},"switch":{"meaning":"切換本機分支，-c 會建立並切換。練習站要求先處理已追蹤的變更。","url":"https://git-scm.com/docs/git-switch","examples":{"git switch tour":"G16","git switch -c tour":"G17","git switch main":"G18"},"lesson":"G16"},"merge":{"meaning":"將指定分支整合進目前分支。--ff-only 僅允許快轉，--abort 嘗試取消進行中的合併。","url":"https://git-scm.com/docs/git-merge","examples":{"git merge --ff-only tour":"G19","git merge tour":"G21","git merge gate":"G22","git merge --abort":"G24","git merge --ff-only origin/main":"G27","git merge origin/main":"G30"},"lesson":"G19"},"clone":{"meaning":"複製已有的版本庫。練習站只接受內建的模擬路徑，最後的點表示目前的空目錄。","url":"https://git-scm.com/docs/git-clone","examples":{"git clone ../park.git .":"G26"},"lesson":"G26"},"remote":{"meaning":"查看目前版本庫設定的遠端，-v 同時顯示抓取與推送位置。","url":"https://git-scm.com/docs/git-remote","examples":{"git remote -v":"G26"},"lesson":"G26"},"fetch":{"meaning":"取得提交並更新本機的遠端追蹤分支。現在的工作目錄保持原狀。","url":"https://git-scm.com/docs/git-fetch","examples":{"git fetch origin":"G27"},"lesson":"G27"},"pull":{"meaning":"抓取後嘗試整合到目前分支。--ff-only 在歷史分岔時停止整合。","url":"https://git-scm.com/docs/git-pull","examples":{"git pull --ff-only origin main":"G28"},"lesson":"G28"},"push":{"meaning":"請遠端更新指定分支或標籤。-u 為本機分支設定上游。此處只更新練習庫。","url":"https://git-scm.com/docs/git-push","examples":{"git push -u origin tour":"G29","git push origin main":"G30","git push origin v1.0":"G39"},"lesson":"G29"},"stash":{"meaning":"把未完成的工作暫時收起。list 讓你查看，pop 嘗試取回最近一筆，成功才移除。","url":"https://git-scm.com/docs/git-stash","examples":{"git stash push -m \"入口草稿\"":"G32","git stash list":"G32","git stash pop":"G32"},"lesson":"G32"},"revert":{"meaning":"以新提交抵銷某一筆變更，保留原歷史。本島只模擬無衝突的一般提交。","url":"https://git-scm.com/docs/git-revert","examples":{"git revert --no-edit HEAD":"G34"},"lesson":"G34"},"cherry-pick":{"meaning":"挑出一筆提交引入的變動，在目前分支重做一次，來源分支不動。","url":"https://git-scm.com/docs/git-cherry-pick","examples":{"git cherry-pick tour":"G36"},"lesson":"G36"},"rebase":{"meaning":"把目前支線的獨有提交依序重播到新基底。只在未分享的個人支線上練習。","url":"https://git-scm.com/docs/git-rebase","examples":{"git rebase main":"G37"},"lesson":"G37"},"tag":{"meaning":"給某個版本一個固定名字。-a 和 -m 可建立附註標籤，以便交付後回查。","url":"https://git-scm.com/docs/git-tag","examples":{"git tag -a v1.0 -m \"樂園第一版\"":"G38","git tag":"G38"},"lesson":"G38"}},"note":"obsidian://open?vault=CodeTree&file=Python%20%E8%88%87%20C%2B%2B%20%E7%B2%BE%E9%80%B2%E4%B9%8B%E8%B7%AF%2FGit%20%E6%99%82%E5%85%89%E5%B3%B6%2F00%20Git%20%E6%99%82%E5%85%89%E5%B3%B6","pack":""};
+const COURSE={"areas":[{"id":"01","name":"起點車站","topic":"第一次提交","goal":"把一份園區簡介放進版本庫，留下能回頭查看的第一版。","ride":"factory","ids":["G01","G02","G03","G04","G05"]},{"id":"02","name":"快照工坊","topic":"選擇提交內容","goal":"同一個檔案可以同時有三個版本。練習只交出準備好的內容。","ride":"mill","ids":["G06","G07","G08","G09","G10"]},{"id":"03","name":"歷史鐘樓","topic":"追查與還原","goal":"沿著提交紀錄找出開園時間的變動，取回一份舊檔。","ride":"clock","ids":["G11","G12","G13","G14","G15"]},{"id":"04","name":"分支鐵道","topic":"分支與切換","goal":"開一條支線試寫新路線，確認沒問題再讓主線跟上。","ride":"coaster","ids":["G16","G17","G18","G19","G20"]},{"id":"05","name":"合流廣場","topic":"合併與衝突","goal":"看兩條歷史怎麼接在一起。遇到同一行的衝突，親自整理出最終版。","ride":"wheel","ids":["G21","G22","G23","G24","G25"]},{"id":"06","name":"協作港口","topic":"遠端協作","goal":"用本機和模擬的隊友倉庫練習同步、推送與處理拒絕。","ride":"crane","ids":["G26","G27","G28","G29","G30"]},{"id":"07","name":"救援基地","topic":"修正與暫存工作","goal":"分清楚還沒提交、只在本機和已經分享的錯誤，選擇合適的修法。","ride":"bot","ids":["G31","G32","G33","G34","G35"]},{"id":"08","name":"發版燈塔","topic":"整理與發布","goal":"挑選修正、整理個人分支，用標籤指出團隊要交付的版本。","ride":"beacon","ids":["G36","G37","G38","G39","G40"]}],"units":{"G01":{"id":"G01","title":"讓 Git 記住這個資料夾","area":"01","project":false,"minutes":7,"scene":"start","prior":[],"lead":"你已經寫好 park.txt。要是明天改壞了，今天的檔案能找回來嗎？","idea":"Git 在電腦上記錄專案的版本。版本庫保存歷史，工作目錄放你正在編輯的檔案。init 在目前資料夾建立版本庫，-b main 指定第一條分支的名字。","trap":"建立版本庫後還沒有任何提交。GitHub 是託管版本庫的服務，在本機練習 Git 不需要註冊。","steps":[{"action":"git init -b main","tip":"在目前資料夾建立版本庫，把起始分支命名為 main。"},{"action":"git status","tip":"檢查哪些檔案還沒交給 Git 追蹤。找找輸出中的 Untracked files。"}],"quiz":{"q":"現在如果改壞 park.txt，能從這個版本庫取回初稿嗎？","options":["可以，init 存了全部檔案","還不行，目前沒有提交","可以，status 做了備份"],"answer":1,"why":"init 建立存放歷史的位置，status 只讀取狀態。要保存初稿，還要選取檔案並提交。"},"docs":["init","status"],"note":"reader.html#read/git/G01"},"G02":{"id":"G02","title":"把初稿放進暫存區","area":"01","project":false,"minutes":7,"scene":"untracked","prior":["G01"],"lead":"園區簡介寫好了。先選定要收進第一版的檔案。","idea":"暫存區（index）就像下一次提交的草稿。add 把當下的檔案內容放進去。之後如果又存檔，暫存區仍會記得上一次 add 的內容。","trap":"add 不會建立一筆提交，也不會上傳檔案。要確認選對內容，可用 diff --staged。","steps":[{"action":"git add park.txt","tip":"只選取 park.txt，看看暫存區新增了什麼。"},{"action":"git diff --staged","tip":"預覽準備提交的文字。第一版還沒有前次提交，整份檔案都是新增。"}],"quiz":{"q":"執行 add 之後，哪裡有了準備提交的初稿？","options":["暫存區","遠端倉庫","提交紀錄"],"answer":0,"why":"同一份初稿此時同時在工作目錄和暫存區。要形成歷史紀錄還差一次 commit。"},"docs":["add","diff"],"note":"reader.html#read/git/G02"},"G03":{"id":"G03","title":"留下第一筆提交","area":"01","project":false,"minutes":8,"scene":"added","prior":["G02"],"lead":"暫存區裡已經有初稿。替這個版本寫一句讓未來的你看得懂的說明。","idea":"提交（commit）會保存暫存區代表的整份專案快照，加上作者、訊息等資料。-m 後面是提交訊息。HEAD 標示目前所在的位置，通常透過目前分支指向一筆提交。","trap":"練習站已預設作者。第一次在自己的電腦使用時，如果 Git 提示作者不明，請看「指令速查」的本機設定。","steps":[{"action":"git commit -m \"新增樂園簡介\"","tip":"寫下這次變動的目的。可以自行替換引號內的訊息。"},{"action":"git log --oneline","tip":"用一行一筆的格式找出剛才的提交。"},{"action":"git status","tip":"確認工作目錄乾淨，沒有待提交的變更。"}],"quiz":{"q":"看到 working tree clean 能推論什麼？","options":["程式一定沒有錯","同事已收到這筆提交","目前沒有 Git 要報告的檔案變更"],"answer":2,"why":"乾淨表示這次狀態檢查沒有待處理的變更。測試是否通過、是否已推送，要另外確認。"},"docs":["commit","log","status"],"note":"reader.html#read/git/G03"},"G04":{"id":"G04","title":"提交之前先看差異","area":"01","project":false,"minutes":9,"scene":"dirty","prior":["G03"],"lead":"簡介加上了北門的位置。你想確認這次只改了入口說明。","idea":"把同一檔案排成三欄來讀。diff 看工作目錄相對於暫存區的變動，diff --staged 看暫存區相對於 HEAD 的變動。減號標出移除的舊行，加號標出新增的行。","trap":"一般的 diff 不會列出從未追蹤過的新檔。看到空白輸出時也要看看 status。","steps":[{"action":"git diff","tip":"先找出還沒有暫存的變更。"},{"action":"git add park.txt","tip":"確認北門資訊無誤後，更新暫存區。"},{"action":"git diff --staged","tip":"從準備提交的角度再看一次。"},{"action":"git commit -m \"標示北門入口\"","tip":"保存這次修訂。"}],"quiz":{"q":"add 之後沒再編輯，為什麼一般的 diff 沒有輸出？","options":["Git 沒把修改存下來","變更已經推到遠端","工作目錄和暫存區相同"],"answer":2,"why":"這次差異移到了 HEAD 和暫存區之間，還可以用 git diff --staged 看見。"},"docs":["diff","add","commit"],"note":"reader.html#read/git/G04"},"G05":{"id":"G05","title":"只交出園區簡介","area":"01","project":true,"minutes":21,"scene":"new","prior":["G04"],"lead":"桌上有正式簡介 park.txt 和待確認的 note.txt。請建立版本庫，只把正式簡介交給同事檢閱。","idea":"先看清楚資料夾內容，再挑出需要的檔案。最後用狀態確認草稿仍然留在工作目錄，而且沒被收入提交。","trap":"一次加入整個目錄很方便，卻容易連私人的草稿、設定檔或產出物都一起提交。","steps":[{"action":"git init -b main","tip":"以 main 建立版本庫。"},{"action":"git status --short","tip":"用簡短格式盤點兩個新檔。"},{"action":"git add park.txt","tip":"只暫存正式簡介。"},{"action":"git diff --staged","tip":"確認預覽裡沒有 note.txt。"},{"action":"git commit -m \"新增樂園簡介\"","tip":"提交這次的介紹文字。"},{"action":"git status --short","tip":"檢查剩下的檔案，確認只有草稿還沒追蹤。"}],"quiz":{"q":"最後顯示 ?? note.txt，代表什麼？","options":["提交失敗","草稿還在工作目錄且未追蹤","草稿也已經存入第一版"],"answer":1,"why":"兩個問號表示未追蹤。這裡正好符合只交出 park.txt 的目標。"},"docs":["init","status","add","commit"],"note":"reader.html#read/git/G05"},"G06":{"id":"G06","title":"暫存之後又改了一行","area":"02","project":false,"minutes":11,"scene":"first","prior":["G04"],"lead":"同事要先審北門資訊，休園公告待會才要交。兩次編輯都在 park.txt。","idea":"add 保存的是執行當下的內容。先暫存北門版，再把檔案改成休園版，三欄就會各有不同的文字。一般的 commit 只收暫存區那一版。","trap":"如果想把最後的修改一起提交，要再做一次 add。這一課刻意保留第二次修改。","steps":[{"action":{"file":"park.txt","text":"星光樂園 北門入園"},"tip":"用練習編輯器把簡介改成北門版。"},{"action":"git add park.txt","tip":"只暫存北門版。"},{"action":{"file":"park.txt","text":"星光樂園 週一休園"},"tip":"把工作目錄裡的文字換成休園版。"},{"action":"git diff","tip":"比較尚未暫存的修改。"},{"action":"git diff --staged","tip":"確認準備提交的仍是北門版。"},{"action":"git commit -m \"補上入園地點\"","tip":"提交北門版，留下未暫存的修改。"}],"quiz":{"q":"現在 HEAD 的 park.txt 有哪些資訊？","options":["週一休園","北門和休園兩項都有","北門入園"],"answer":2,"why":"暫存後的編輯留在工作目錄。第二次存檔沒有改動暫存區，提交仍採用北門版。"},"docs":["add","diff","commit"],"note":"reader.html#read/git/G06"},"G07":{"id":"G07","title":"讀懂兩欄狀態碼","area":"02","project":false,"minutes":9,"scene":"twice","prior":["G06"],"lead":"park.txt 顯示兩個 M。你想重新挑選提交內容，而且要保留編輯器裡的草稿。","idea":"status --short 在一般狀態下用左欄表示暫存區相對於 HEAD 的變化，右欄表示工作目錄相對於暫存區的變化。M 是修改，A 是新增，空白表示該側沒有差異。","trap":"restore --staged 從 HEAD 恢復暫存區。若暫存區存著一份獨有的中間版本，請先另存需要的內容。","steps":[{"action":"git status --short","tip":"先確認 MM，左邊和右邊各有一份修改。"},{"action":"git diff --staged","tip":"看看準備撤下的是哪一版。"},{"action":"git restore --staged park.txt","tip":"只撤下暫存，保留工作目錄的休園版。"},{"action":"git status --short","tip":"再看一次，這次只有右欄有 M。"}],"quiz":{"q":"撤下暫存後，工作目錄裡是哪一版？","options":["仍然是休園版","回到沒有任何說明的初稿","換成暫存過的北門版"],"answer":0,"why":"這裡 restore 的目標是暫存區，工作目錄未被改寫。前後兩次 status 可以看出差別。"},"docs":["status","restore"],"note":"reader.html#read/git/G07"},"G08":{"id":"G08","title":"讓執行紀錄留在本機","area":"02","project":false,"minutes":10,"scene":"logfile","prior":["G07"],"lead":"每次測試都會產生 run.log。希望以後不再看到這類未追蹤的紀錄。","idea":".gitignore 是一份文字規則。這裡用 *.log 表示名稱以 .log 結尾的檔案。把規則檔提交，同事取得新版本後也能沿用。","trap":"忽略規則主要作用在未追蹤項目。已追蹤的檔案與過去的歷史不會因此消失。","steps":[{"action":"git status --short","tip":"先找到尚未追蹤的 run.log。"},{"action":{"file":".gitignore","text":"*.log"},"tip":"新增一條忽略所有 .log 檔的規則。"},{"action":"git status --short","tip":"再看狀態。留意 run.log 還在檔案表裡。"},{"action":"git add .gitignore","tip":"選取規則檔。"},{"action":"git commit -m \"忽略執行紀錄\"","tip":"把共用規則寫進版本庫。"}],"quiz":{"q":"為什麼狀態清單少了 run.log？","options":["Git 自動刪掉了檔案","未追蹤的紀錄符合忽略規則","Git 自動提交了檔案"],"answer":1,"why":"工作目錄仍保留檔案。可以在實際專案用 git check-ignore -v run.log 追查命中的規則。"},"docs":["ignore","status"],"note":"reader.html#read/git/G08"},"G09":{"id":"G09","title":"已經追蹤的檔案怎麼辦","area":"02","project":false,"minutes":9,"scene":"tracked-log","prior":["G08"],"lead":"有人先提交了 run.log，後來才新增忽略規則。現在只想讓檔案留在本機。","idea":"rm --cached 會從暫存區移除該路徑，保留目前工作目錄裡的檔案。提交之後，新版不再追蹤它，舊版仍有它。","trap":"請先跟隊友確認影響。別人更新到這筆移除時，原本追蹤的檔案可能會被移除。真實機密若已外流，應先撤銷或輪替。","steps":[{"action":"git add .gitignore","tip":"先把共用規則放進暫存區。"},{"action":"git rm --cached run.log","tip":"只從暫存區移除紀錄。"},{"action":"git diff --staged","tip":"檢查紀錄的移除與規則的新增。"},{"action":"git commit -m \"停止追蹤執行紀錄\"","tip":"保存新規則並停止追蹤紀錄。"}],"quiz":{"q":"舊的提交裡還能找到 run.log 嗎？","options":["能，歷史快照仍有它","不能，忽略規則會往回套用","只有重新啟動 Git 才能找到"],"answer":0,"why":"這次提交只影響新的快照。忽略規則也無法清除既有歷史。"},"docs":["rm","ignore"],"note":"reader.html#read/git/G09"},"G10":{"id":"G10","title":"把公告分成兩次提交","area":"02","project":true,"minutes":22,"scene":"pair","prior":["G09"],"lead":"你同時修改了入口和時間。入口必須先發布，時間還要另外審核。","idea":"讓每筆提交只負責一個目的。這樣日後想單獨撤銷一項修改時，比較容易確認範圍。","trap":"如果一起 add 兩個檔案，第一筆提交就會混入時間的修改。","steps":[{"action":"git status --short","tip":"盤點兩份已修改的檔案。"},{"action":"git add park.txt","tip":"只挑選入口。"},{"action":"git diff --staged","tip":"核對第一筆範圍。"},{"action":"git commit -m \"標註入口\"","tip":"保存入口說明。"},{"action":"git add time.txt","tip":"再選時間。"},{"action":"git commit -m \"更新開園時間\"","tip":"時間獨立提交。"},{"action":"git log --oneline","tip":"核對最新兩筆提交各自的訊息。"}],"quiz":{"q":"第一筆提交的快照含有 time.txt 嗎？","options":["沒有，只存 park.txt","有，而且已是 10:00","有，保留原來的 09:00"],"answer":2,"why":"提交是整體快照。第一筆沒有把新版時間放進暫存區，所以仍沿用舊時間。"},"docs":["add","commit","log"],"note":"reader.html#read/git/G10"},"G11":{"id":"G11","title":"從最新一筆往回讀","area":"03","project":false,"minutes":7,"scene":"history","prior":["G09"],"lead":"有人把開園時間延後了。先看整段歷史，再往回找一筆。","idea":"log 預設從目前位置往祖先走。--oneline 讓每筆只佔一行。這裡用 C1、C2 等編號方便閱讀，實際 Git 會顯示提交識別碼的前幾碼。","trap":"提交訊息是作者的說明，不能保證它和檔案變動一致。要查證內容還要看實際差異。","steps":[{"action":"git log --oneline","tip":"由上往下讀訊息，找出跟時間有關的兩筆提交。"},{"action":"git log --oneline -2","tip":"把清單限制成最近兩筆，對照版本鐵道的最後兩站。"}],"quiz":{"q":"在這段直線歷史中，第一行是哪筆？","options":["最早的提交","還沒提交的修改","目前分支最新的提交"],"answer":2,"why":"這裡 log 以 HEAD 為起點。未提交內容要用 status 或 diff 查看。"},"docs":["log"],"note":"reader.html#read/git/G11"},"G12":{"id":"G12","title":"讀取某一版的檔案","area":"03","project":false,"minutes":8,"scene":"history","prior":["G11"],"lead":"昨天開園時間是幾點？只想查資料，不想改動今天的檔案。","idea":"HEAD~1 表示沿第一個父提交往回走一步。show 可以顯示提交引入的差異，加上冒號與檔名，就能直接讀出那個版本的檔案內容。","trap":"合併提交可能有多個父提交。~1 固定沿第一個父提交走，和依時鐘找「上一筆」是兩種不同的查法。","steps":[{"action":"git show HEAD","tip":"查看最新提交的訊息和改動。"},{"action":"git show HEAD~1:time.txt","tip":"直接讀取上一版的時間。"},{"action":"git show HEAD:time.txt","tip":"讀取目前提交的時間，比較兩個結果。"}],"quiz":{"q":"讀完上一版，工作目錄裡的時間變了嗎？","options":["變回 09:00","仍是 10:00","兩行都被寫入"],"answer":1,"why":"show 只顯示內容，工作目錄、暫存區和分支都留在原位。"},"docs":["show","revisions"],"note":"reader.html#read/git/G12"},"G13":{"id":"G13","title":"比較兩筆提交","area":"03","project":false,"minutes":8,"scene":"history","prior":["G12"],"lead":"你要向同事說明，延期這一筆究竟改動了多少文字。","idea":"diff A B 是從 A 走到 B 的差異。舊行前面是減號，新行前面是加號。把 A 和 B 互換，方向也會反過來。","trap":"比較兩筆提交時，不會順便把未提交的修改算進去。省略兩個版本時則比較工作目錄和暫存區。","steps":[{"action":"git diff HEAD~1 HEAD","tip":"由之前的時間往現在看，找出加號的一行。"},{"action":"git diff HEAD HEAD~1","tip":"反過來看，觀察正負號交換。"},{"action":"git diff","tip":"比較目前工作目錄與暫存區。"}],"quiz":{"q":"哪一組代表從 09:00 延後到 10:00？","options":["−10:00 與 +09:00","只有 +09:00","−09:00 與 +10:00"],"answer":2,"why":"把第一個版本當作出發點，先移除 09:00 再加入 10:00。"},"docs":["diff","revisions"],"note":"reader.html#read/git/G13"},"G14":{"id":"G14","title":"只取回一個舊檔","area":"03","project":false,"minutes":9,"scene":"history","prior":["G13"],"lead":"營運方決定恢復原時間，但希望保留所有修改紀錄。","idea":"restore --source=HEAD~1 time.txt 指定來源和路徑。沒有 --staged 時，預設只把內容放回工作目錄。你可以先檢查，之後再決定是否提交。","trap":"這種操作會覆寫工作目錄中指定的檔案。真實專案請先確認沒有要保留的未提交內容。","steps":[{"action":"git status","tip":"先確認沒有待處理的修改。"},{"action":"git restore --source=HEAD~1 time.txt","tip":"從上一筆取回時間檔。"},{"action":"git diff","tip":"檢查工作目錄已是 09:00。"},{"action":"git diff --staged","tip":"確認暫存區還沒有差異。"}],"quiz":{"q":"目前 HEAD 指向哪裡？","options":["仍指向開園延後的那筆提交","已往回移到上一筆","已產生還原提交"],"answer":0,"why":"restore 複製檔案內容，不移動目前分支。要記錄這項決定，還要 add 和 commit。"},"docs":["restore","diff"],"note":"reader.html#read/git/G14"},"G15":{"id":"G15","title":"恢復原來的開園時間","area":"03","project":true,"minutes":22,"scene":"history","prior":["G14"],"lead":"客服要一份可以追溯的更正紀錄。先查證舊時間，再把它做成最新一版。","idea":"先讀、再改、最後查證。如此能保留「曾經延後」和「後來取消」兩個決策。","trap":"直接改寫歷史會讓原決策難以追蹤。這次要用一筆新提交記錄更正。","steps":[{"action":"git show HEAD~1:time.txt","tip":"查證上一版的時間。"},{"action":"git restore --source=HEAD~1 time.txt","tip":"只取回時間檔。"},{"action":"git add time.txt","tip":"暫存更正。"},{"action":"git diff --staged","tip":"檢查將要提交的方向。"},{"action":"git commit -m \"恢復九點開園\"","tip":"寫一筆新的更正紀錄。"},{"action":"git show HEAD:time.txt","tip":"核對最新提交。"},{"action":"git log --oneline","tip":"確認原本的決策還在。"}],"quiz":{"q":"這次操作後共有幾筆提交？","options":["兩筆","四筆","三筆"],"answer":1,"why":"開始有三筆。show 和 restore 都不建立提交，最後 commit 增加一筆。"},"docs":["show","restore","commit"],"note":"reader.html#read/git/G15"},"G16":{"id":"G16","title":"建立分支和切換分支","area":"04","project":false,"minutes":9,"scene":"park","prior":["G14"],"lead":"想嘗試一條導覽路線，同時保留目前的主線。","idea":"分支是一個指向提交的可移動名稱。branch tour 新增名稱，switch tour 才切換目前分支。剛建立時，兩個名稱可以指向同一筆提交。","trap":"光是建立分支不會改變目前位置。提交前可以用 branch --show-current 確認。","steps":[{"action":"git branch tour","tip":"新增 tour 分支。"},{"action":"git branch","tip":"找出星號標示的目前分支。"},{"action":"git switch tour","tip":"把目前位置切到 tour。"},{"action":"git branch --show-current","tip":"只顯示目前分支名稱。"}],"quiz":{"q":"切到剛建立的 tour，為什麼檔案沒有變？","options":["兩條分支還指向同一筆提交","分支一律共用最新檔案","切換失敗了"],"answer":0,"why":"兩個名字都指向 C2。下一筆提交才會使目前分支向前移動。"},"docs":["branch","switch"],"note":"reader.html#read/git/G16"},"G17":{"id":"G17","title":"在支線試寫新路線","area":"04","project":false,"minutes":10,"scene":"park","prior":["G16"],"lead":"這次把建立和切換合成一步，接著只在 tour 新增路線檔。","idea":"switch -c tour 會建立並切換分支。提交完成後，tour 移到新提交，main 仍留在原處。兩條線仍共享先前的歷史。","trap":"分支只記錄提交的位置。沒有提交的工作不一定會留在原來那條分支。","steps":[{"action":"git switch -c tour","tip":"建立並切到 tour。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"新增 map.txt，寫下要實驗的路線。"},{"action":"git add map.txt","tip":"暫存新檔。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"在 tour 留下第一筆路線提交。"},{"action":"git log --oneline --graph --all","tip":"展開所有分支，找出 main 和 tour。"}],"quiz":{"q":"此時 main 指向哪一筆？","options":["新增鐘樓路線的提交","沒有任何提交","仍是早上九點開園的提交"],"answer":2,"why":"提交讓目前的 tour 前進。建立支線不會自動替 main 接收新內容。"},"docs":["switch","commit","log"],"note":"reader.html#read/git/G17"},"G18":{"id":"G18","title":"為什麼檔案不見了","area":"04","project":false,"minutes":8,"scene":"tour-tip","prior":["G17"],"lead":"在 tour 已提交 map.txt。現在回 main 看看，再回來確認。","idea":"切換分支會讓已追蹤的檔案符合目標快照。main 從未加入 map.txt，所以檔案會暫時從工作目錄消失。切回 tour 就能再次取得。","trap":"真實 Git 有時能攜帶未提交變更，有時會拒絕覆寫。練習站要求先清理已追蹤的變更，避免混淆。","steps":[{"action":"git switch main","tip":"切回主線，觀察檔案表。"},{"action":"git diff main tour","tip":"比較兩條分支的快照。"},{"action":"git switch tour","tip":"切回支線，查看路線檔。"}],"quiz":{"q":"在 main 看不到 map.txt，支線的提交還在嗎？","options":["已經被刪除","只剩未追蹤的檔案","還在，tour 仍然指向它"],"answer":2,"why":"工作目錄顯示的是目前檢出的內容。換一個分支，不會抹掉另一個分支指向的歷史。"},"docs":["switch","diff"],"note":"reader.html#read/git/G18"},"G19":{"id":"G19","title":"讓主線快轉到支線","area":"04","project":false,"minutes":8,"scene":"tour","prior":["G18"],"lead":"導覽路線已驗收。主線在這段時間沒有其他提交，可以直接跟上。","idea":"合併的方向很重要。在 main 執行 merge tour，目標是把 tour 納入 main。當 main 是 tour 的祖先，只移動名稱就能整合，這叫快轉（fast-forward）。","trap":"--ff-only 要求只能快轉。兩邊若都新增了不同的提交，這個選項會讓操作停下來。","steps":[{"action":"git branch --show-current","tip":"先確定接收變動的是 main。"},{"action":"git merge --ff-only tour","tip":"讓 main 快轉到 tour。"},{"action":"git log --oneline --graph --all","tip":"看兩個分支標記現在落在哪一點。"}],"quiz":{"q":"剛才產生了新的合併提交嗎？","options":["有，合併總是產生新提交","沒有，只移動 main","有，且 tour 被移除"],"answer":1,"why":"原本的歷史已經是一直線。快轉只需要把 main 移到較新的位置。"},"docs":["merge","branch"],"note":"reader.html#read/git/G19"},"G20":{"id":"G20","title":"交付一條導覽支線","area":"04","project":true,"minutes":23,"scene":"park","prior":["G19"],"lead":"完成一輪從開分支到整合的流程。在主線接受之前，先確認差異只有導覽地圖。","idea":"把實驗限制在 tour，提交後回主線比較差異。只有在主線可以安全快轉時才更新。","trap":"站在 tour 執行 merge main 會把方向弄反。合併前先確認目前分支。","steps":[{"action":"git switch -c tour","tip":"新建 tour 並切換。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"建立鐘樓路線檔。"},{"action":"git add map.txt","tip":"暫存路線。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"在支線提交。"},{"action":"git switch main","tip":"回到接收修改的分支。"},{"action":"git diff main tour","tip":"從主線的角度審閱差異。"},{"action":"git merge --ff-only tour","tip":"只允許快轉整合。"},{"action":"git show main:map.txt","tip":"從主線提交中讀出交付內容。"}],"quiz":{"q":"整合後再比較 main 和 tour，會看到什麼？","options":["地圖仍只在 tour","一定會出現衝突","沒有內容差異"],"answer":2,"why":"這時兩個名稱指向同一快照。之後任一分支都還能繼續前進。"},"docs":["switch","diff","merge"],"note":"reader.html#read/git/G20"},"G21":{"id":"G21","title":"兩條線都前進了","area":"05","project":false,"minutes":9,"scene":"diverged","prior":["G19"],"lead":"tour 新增了地圖，同時 main 更新了時間。兩邊各有一筆對方沒有的提交。","idea":"Git 可以對照共同祖先和兩個分支末端，進行三方合併。這裡兩邊修改不同檔案，可以自動整合。新提交有兩個父提交，第一個是整合前的目前分支。","trap":"歷史分岔不一定有檔案衝突。能自動合併也不代表程式邏輯正確，仍需測試。","steps":[{"action":"git log --oneline --graph --all","tip":"在版本鐵道找出分岔點 C2。點 C3 和 C4，比較地圖與開園時間。"},{"action":"git merge --ff-only tour","tip":"先嘗試只快轉。這次預期被拒絕，觀察分支沒有移動。"},{"action":"git merge tour","tip":"把 tour 合併到 main，看看哪兩條鐵軌接到 C5。"},{"action":"git log --oneline --graph --all","tip":"列出提交圖，再點 C5 比較兩個父提交。地圖和十點開園的時間都在嗎？"}],"quiz":{"q":"為什麼只能快轉的要求遭拒？","options":["main 有一筆 tour 沒有的提交","兩邊一定改到了同一行","因為分支名稱不同"],"answer":0,"why":"main 並非 tour 的祖先。若直接移動 main，就無法保留主線那筆時間修改在這條歷史中。"},"docs":["merge","log"],"note":"reader.html#read/git/G21"},"G22":{"id":"G22","title":"讀懂衝突標記","area":"05","project":false,"minutes":9,"scene":"split","prior":["G21"],"lead":"main 把簡介改成休園公告，gate 在同一行寫了入口說明。你要先辨認兩邊的內容。","idea":"合併無法自動決定要用哪一版時，Git 會停下來。預設標記中，HEAD 下方是目前分支，中間的等號分隔兩側，最後一行會標示來源分支。","trap":"此時暫存區對衝突路徑保存多個階段，還沒有唯一的最終版。練習表用「待解決」表示。","steps":[{"action":"git merge gate","tip":"在 main 合併 gate，刻意觸發同一行的衝突。"},{"action":"git status --short","tip":"查看 UU，兩邊都修改了這份檔案。"},{"action":"git show HEAD:park.txt","tip":"單獨讀取目前分支的文字。"},{"action":"git show gate:park.txt","tip":"再讀取來源分支的文字。"}],"quiz":{"q":"在這次合併中，HEAD 那一側是什麼？","options":["支線的北門入口","主線的週一休園公告","合併後的最終版"],"answer":1,"why":"你站在 main 接收 gate。這一步先辨識內容，下堂課再整理最終版本。"},"docs":["merge","status","show"],"note":"reader.html#read/git/G22"},"G23":{"id":"G23","title":"親手解決一個衝突","area":"05","project":false,"minutes":10,"scene":"conflict","prior":["G22"],"lead":"公告和入口都必須保留。請把兩邊的文字整理成一行完整說明。","idea":"編輯工作目錄，移除衝突標記並決定最終內容。再用 add 把答案交給暫存區，最後 commit 完成合併。只有存檔仍會顯示未解決。","trap":"真實 Git 可以把含有衝突標記的文字暫存。練習站會攔下殘留標記，提醒你先檢查。","steps":[{"action":{"file":"park.txt","text":"星光樂園 北門入園 週一休園"},"tip":"編輯 park.txt，保留北門入園與週一休園，移除標記。"},{"action":"git add park.txt","tip":"標記這個檔案已解決。"},{"action":"git diff --staged","tip":"以 main 原來的版本為基準，檢查最後內容。"},{"action":"git commit -m \"合併入口與休園公告\"","tip":"建立合併提交。"},{"action":"git log --oneline --graph --all","tip":"確認兩條歷史都接到新提交。"}],"quiz":{"q":"解決衝突時，哪一步讓 Git 接受檔案的最終內容？","options":["git add park.txt","只在編輯器存檔","再次執行 merge"],"answer":0,"why":"add 會將衝突的多個階段替換成你準備好的版本。最後再提交才能結束此次合併。"},"docs":["merge","add","commit"],"note":"reader.html#read/git/G23"},"G24":{"id":"G24","title":"暫停這次合併","area":"05","project":false,"minutes":10,"scene":"split","prior":["G23"],"lead":"遇到衝突時發現休園日期還沒核准。今天先回到整合前的狀態。","idea":"合併進行中可以用 merge --abort 嘗試回到開始前。本例從乾淨狀態開始，因此能回到只有主線公告的工作目錄。","trap":"若一開始就帶著未提交的修改，真實 Git 未必能完全復原。已經完成的合併也不能用這條命令取消。","steps":[{"action":"git status","tip":"動手之前先確認工作目錄乾淨。"},{"action":"git merge gate","tip":"讓合併停在衝突。"},{"action":"git merge --abort","tip":"取消進行中的合併。"},{"action":"git status","tip":"確認衝突狀態已清除。"},{"action":"git log --oneline --graph --all","tip":"檢查兩條分支仍各自保留提交。"}],"quiz":{"q":"取消後 gate 的入口提交去哪了？","options":["變成 main 最新一筆","被一併刪除","仍留在 gate 分支上"],"answer":2,"why":"取消的是這次尚未完成的合併。兩條分支原有的提交都還在。"},"docs":["merge","status"],"note":"reader.html#read/git/G24"},"G25":{"id":"G25","title":"合併兩份園區公告","area":"05","project":true,"minutes":24,"scene":"split","prior":["G24"],"lead":"營運主管核准了兩項資訊。從檢查分支到交付公告，完整做一次。","idea":"這次要保留兩條分支的歷史，也要保留兩邊文字。最後分別查驗提交關係和檔案內容。","trap":"只接受其中一側會遺漏訊息。衝突解決必須根據需求決定，不能單看哪一側比較新。","steps":[{"action":"git branch --show-current","tip":"確定要在 main 接收。"},{"action":"git merge gate","tip":"合併 gate。"},{"action":"git status --short","tip":"找出衝突檔案。"},{"action":{"file":"park.txt","text":"星光樂園 北門入園 週一休園"},"tip":"把兩項資訊整合成一份公告。"},{"action":"git add park.txt","tip":"登記最終內容。"},{"action":"git diff --staged","tip":"檢查沒有留下分隔標記。"},{"action":"git commit -m \"整合公告\"","tip":"建立合併提交。"},{"action":"git show HEAD:park.txt","tip":"檢查公告文字。"},{"action":"git log --oneline --graph --all","tip":"確認歷史已接合。"}],"quiz":{"q":"檔案已正確，還要怎樣確認這次保留了雙方歷史？","options":["看檔案是不是兩行","確認目錄名稱包含 main","檢查新提交有兩個父提交"],"answer":2,"why":"兩個父提交分別連回主線與入口分支，與文字排成幾行無關。"},"docs":["merge","add","log"],"note":"reader.html#read/git/G25"},"G26":{"id":"G26","title":"複製一份團隊專案","area":"06","project":false,"minutes":8,"scene":"blank","prior":["G24"],"lead":"加入團隊的第一天。練習站在隔壁目錄準備了一個名叫 park.git 的模擬倉庫。","idea":"clone 取得既有版本庫的歷史，並檢出起始分支。這裡的點代表目前的空目錄。origin 是這個來源的預設簡稱，origin/main 是本機記住的遠端位置。","trap":"Git 可以連到另一個資料夾或伺服器。這裡的 ../park.git 是教學情境，沒有連線或存取電腦上的真實路徑。","steps":[{"action":"git clone ../park.git .","tip":"把隔壁的範例倉庫複製到目前的空目錄。"},{"action":"git remote -v","tip":"查看 origin 對應的來源。"},{"action":"git log --oneline --graph --all","tip":"觀察 main 與 origin/main 的位置。"}],"quiz":{"q":"origin 是什麼？","options":["GitHub 帳號名稱","這個版本庫為遠端設定的簡稱","每一筆提交的作者"],"answer":1,"why":"origin 是 clone 常用的預設名稱。不同專案裡相同的名字可以指向不同位置。"},"docs":["clone","remote"],"note":"reader.html#read/git/G26"},"G27":{"id":"G27","title":"先抓回，再決定要不要合併","area":"06","project":false,"minutes":9,"scene":"behind","prior":["G26"],"lead":"隊友把開園時間改成十點。想先看看內容，再決定是否採用。","idea":"fetch 取回遠端的新歷史並更新遠端追蹤分支。main 和目前檢出的檔案仍留在原處。比較過 main 與 origin/main，再選擇是否整合。","trap":"origin/main 是本機上次得知的位置。隊友又推送之後，本機要再次抓取才知道。","steps":[{"action":"git fetch origin","tip":"取得隊友的新提交。"},{"action":"git diff main origin/main","tip":"先看遠端比本機多了什麼。"},{"action":"git show HEAD:time.txt","tip":"確認本機提交仍是九點。"},{"action":"git merge --ff-only origin/main","tip":"接受修改，讓本機跟上。"}],"quiz":{"q":"只有 fetch 完成時，工作目錄中的時間是幾點？","options":["10:00","時間檔會先消失","09:00"],"answer":2,"why":"這個例子中 fetch 只更新 origin/main。需要整合後才會把新版檢出到工作目錄。"},"docs":["fetch","merge","diff"],"note":"reader.html#read/git/G27"},"G28":{"id":"G28","title":"只接受可快轉的更新","area":"06","project":false,"minutes":8,"scene":"behind","prior":["G27"],"lead":"這次你沒有本機修改，想一次完成抓取與整合。","idea":"pull 先抓取，再按指定方式整合。pull --ff-only origin main 要求本機能沿著原歷史前進才更新。把策略寫出來，方便團隊讀懂。","trap":"若歷史分岔，抓取仍可能已完成，整合則會停下。先檢查分支圖再決定下一步。","steps":[{"action":"git status","tip":"查看目前工作目錄。"},{"action":"git pull --ff-only origin main","tip":"抓取 main，並且只接受快轉更新。"},{"action":"git show HEAD:time.txt","tip":"確認目前提交的時間已變。"}],"quiz":{"q":"在這個情境，pull --ff-only 相當於哪兩個動作？","options":["先 fetch，再以快轉方式整合","先 commit，再 push","先開分支，再改檔"],"answer":0,"why":"先取得遠端提交，接著讓 main 前進到新位置。無法快轉時會停止整合。"},"docs":["pull","fetch","merge"],"note":"reader.html#read/git/G28"},"G29":{"id":"G29","title":"把支線交給隊友審閱","area":"06","project":false,"minutes":11,"scene":"online","prior":["G28"],"lead":"你準備了一條導覽支線。先推送自己的分支，請隊友審閱後再整合。","idea":"push origin tour 請遠端更新 tour 分支。-u 設定上游，讓後續查詢知道要和哪條遠端追蹤分支比較。Pull Request 是託管平台上的審查流程。","trap":"推送支線不會直接更新遠端 main，也不等於已建立 Pull Request 或完成審核。","steps":[{"action":"git switch -c tour","tip":"從主線建立 tour。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"寫好路線。"},{"action":"git add map.txt","tip":"選取地圖檔。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"建立本機提交。"},{"action":"git push -u origin tour","tip":"把支線提交到模擬遠端，並設定上游。"},{"action":"git log --oneline --graph --all","tip":"核對 origin/tour 和 origin/main。"}],"quiz":{"q":"這次 push 直接更新了遠端哪一條分支？","options":["main","tour","所有分支"],"answer":1,"why":"指定的目的分支是 tour。若使用 GitHub，通常可以接著建立從 tour 到 main 的 Pull Request。"},"docs":["push","branch"],"note":"reader.html#read/git/G29"},"G30":{"id":"G30","title":"推送被拒絕之後","area":"06","project":true,"minutes":22,"scene":"rejected","prior":["G29"],"lead":"你改了入口，隊友改了時間。兩邊從同一版出發，現在都已有新提交。","idea":"遠端拒絕會讓現有歷史失去連接的更新。先 fetch 取得隊友的提交，再合併、核對兩份內容，讓推送保留雙方成果。","trap":"避免用強制推送略過檢查。實際團隊可能要求走支線與審查流程，本情境允許整合後直接更新 main。","steps":[{"action":"git push origin main","tip":"試推 main，預期被拒絕。"},{"action":"git fetch origin","tip":"抓回隊友的提交。"},{"action":"git log --oneline --graph --all","tip":"辨認分岔的歷史。"},{"action":"git merge origin/main","tip":"合併隊友的時間更新。"},{"action":"git show HEAD:park.txt","tip":"確認入口說明仍在。"},{"action":"git show HEAD:time.txt","tip":"確認隊友的十點更新。"},{"action":"git push origin main","tip":"把保留雙方歷史的結果推送到模擬遠端。"}],"quiz":{"q":"為什麼第二次推送可以成功？","options":["原遠端提交已是新提交的祖先","遠端只會拒絕第一次","因為 fetch 會刪掉隊友的版本"],"answer":0,"why":"合併提交同時連到兩邊。遠端現在可以從原本的位置快轉到新結果。"},"docs":["push","fetch","merge"],"note":"reader.html#read/git/G30"},"G31":{"id":"G31","title":"捨棄哪一份修改","area":"07","project":false,"minutes":9,"scene":"twice","prior":["G29"],"lead":"北門版已暫存。後來誤把工作目錄改成休園版，現在決定只留下北門版。","idea":"沒有指定來源的 restore 以暫存區為來源，把內容寫回工作目錄。加上 --staged 則改成從 HEAD 還原暫存區。先認清來源和目的地。","trap":"還沒提交的內容可能無法找回。請只在練習站試做，實際操作前先另存需要的內容。","steps":[{"action":"git diff","tip":"確認要捨棄的是尚未暫存的休園版。"},{"action":"git diff --staged","tip":"確認暫存區仍保有北門版。"},{"action":"git restore park.txt","tip":"用暫存區的內容還原工作目錄。"},{"action":"git status --short","tip":"檢查只剩左側的 M。"}],"quiz":{"q":"這次 restore 取回了哪個來源？","options":["HEAD 裡的最初版","遠端的最新檔案","暫存區裡的北門版"],"answer":2,"why":"這裡沒有給 --source 也沒有加 --staged，來源是暫存區，目的地是工作目錄。"},"docs":["restore","diff"],"note":"reader.html#read/git/G31"},"G32":{"id":"G32","title":"暫時收起未完成的工作","area":"07","project":false,"minutes":10,"scene":"work","prior":["G31"],"lead":"入口說明還沒寫完，卻臨時要去處理別的工作。","idea":"stash push 可以收起已追蹤檔案的修改，讓目前的檔案回到提交狀態。list 列出收起的工作，pop 嘗試取回並在成功後移除該筆暫存工作。","trap":"預設不包含未追蹤的新檔。真實 Git 若套用失敗可能有衝突，請檢查 stash list 和 status。","steps":[{"action":"git stash push -m \"入口草稿\"","tip":"替收起的工作取個容易辨認的名字。"},{"action":"git stash list","tip":"找到剛才收起的草稿。"},{"action":"git status","tip":"確認目前乾淨。"},{"action":"git stash pop","tip":"重新取回草稿。"},{"action":"git diff","tip":"確認北門的文字回來了。"}],"quiz":{"q":"這次成功 pop 後，草稿在哪裡？","options":["已經推到遠端","自動成為正式提交","工作目錄中尚未提交"],"answer":2,"why":"草稿已放回工作目錄。這次原本只有未暫存的修改，取回後仍需要自行 add 和 commit。"},"docs":["stash","status"],"note":"reader.html#read/git/G32"},"G33":{"id":"G33","title":"修正最後一筆訊息","area":"07","project":false,"minutes":9,"scene":"typo","prior":["G32"],"lead":"檔案是早上九點開園，最後一筆提交卻寫成九點關園。還沒有分享給任何人。","idea":"commit --amend 會以目前暫存區建立替代提交，沿用原來的父提交。本例先確認沒有額外的暫存變更，只修正訊息。新提交的識別碼會變。","trap":"已分享的提交可能有人正在使用。不要直接改寫共同歷史。模擬器只允許修改未推送的一般提交。","steps":[{"action":"git log --oneline","tip":"找出訊息錯字和原本的提交編號。"},{"action":"git diff --staged","tip":"確認沒有要一起帶進去的新修改。"},{"action":"git commit --amend -m \"九點開園\"","tip":"替換最後一筆，訊息寫成「九點開園」。"},{"action":"git log --oneline","tip":"確認新訊息、編號與歷史長度。"}],"quiz":{"q":"修正訊息後，為什麼識別碼也換了？","options":["開園檔案一定被改過","訊息屬於提交內容，現在是另一筆提交","Git 每次執行 log 都會換編號"],"answer":1,"why":"新的提交取代原本的分支末端。這次檔案內容一樣，但提交訊息改了。"},"docs":["commit","log"],"note":"reader.html#read/git/G33"},"G34":{"id":"G34","title":"撤銷已分享的修改","area":"07","project":false,"minutes":9,"scene":"shared","prior":["G33"],"lead":"入口公告推送後才發現不該刊登。隊友已經取得這一版。","idea":"revert 用一筆新提交反向套用指定變動，讓舊提交留在歷史裡。--no-edit 表示採用預設的撤銷訊息。本課處理的是最後一筆一般提交。","trap":"revert 先發生在本機。要讓同事取得修正，還需要依團隊流程推送或送審。","steps":[{"action":"git show HEAD","tip":"找出最近一筆帶來的入口變更。"},{"action":"git revert --no-edit HEAD","tip":"用新提交抵銷這筆變更。"},{"action":"git log --oneline","tip":"確認原提交和撤銷提交都看得見。"},{"action":"git push origin main","tip":"把更正推送到模擬遠端。"}],"quiz":{"q":"舊的錯誤提交消失了嗎？","options":["消失了，歷史少一筆","只要重新整理就消失","仍在，後面多了一筆反向變更"],"answer":2,"why":"撤銷保留原本的歷史，後來的提交負責抵銷變動，方便其他人繼續同步。"},"docs":["revert","push"],"note":"reader.html#read/git/G34"},"G35":{"id":"G35","title":"插單修正開園時間","area":"07","project":true,"minutes":22,"scene":"work","prior":["G34"],"lead":"入口草稿還沒完成，十點開園的公告卻得先交付。請保留草稿，只提交時間修正。","idea":"先把正在做的事情收好，完成獨立的修正後再回來。這次草稿和修正改動不同檔案，取回時可以順利套用。","trap":"如果兩次工作改到同一處，pop 可能衝突。本練習站在這種情況會保留原暫存工作並提示。","steps":[{"action":"git stash push -m \"入口草稿\"","tip":"先收起草稿。"},{"action":{"file":"time.txt","text":"10:00"},"tip":"把時間改成 10:00。"},{"action":"git add time.txt","tip":"只暫存時間。"},{"action":"git commit -m \"更新營業時間\"","tip":"先交付時間修正。"},{"action":"git stash pop","tip":"取回未完成的入口草稿。"},{"action":"git diff","tip":"核對未提交的內容只剩入口。"},{"action":"git show HEAD:time.txt","tip":"確認最新提交仍有正確時間。"}],"quiz":{"q":"這時最新提交裡的 park.txt 是哪一版？","options":["原本的星光樂園簡介","新增北門的草稿","檔案已被移除"],"answer":0,"why":"時間修正提交時草稿已收起。pop 只把修改帶回工作目錄，沒有更改這筆提交。"},"docs":["stash","commit"],"note":"reader.html#read/git/G35"},"G36":{"id":"G36","title":"單獨取用一筆修正","area":"08","project":false,"minutes":9,"scene":"diverged","prior":["G34"],"lead":"主線已更新時間，現在只想帶入 tour 最後一筆的地圖修改。","idea":"cherry-pick 取出指定提交相對於父提交的變更，套用到目前分支並建立新提交。來源分支不動。即使文字相同，兩筆提交的父提交也可能不同。","trap":"挑一筆不會連帶搬來所有先前的依賴。真實專案要檢查是否缺少前置變更，並執行相關測試。","steps":[{"action":"git show tour","tip":"先查清楚支線末端改了什麼。"},{"action":"git cherry-pick tour","tip":"把這筆修正套用到 main。"},{"action":"git log --oneline --graph --all","tip":"比較兩個路線提交的編號與父提交。"},{"action":"git show main:time.txt","tip":"確認主線時間仍是十點。"}],"quiz":{"q":"這次新提交有幾個父提交？","options":["兩個，必然是合併提交","一個，接在原本的 main 後","沒有，因為地圖是新檔案"],"answer":1,"why":"cherry-pick 把變更重做在目前位置，不會把來源分支設成第二個父提交。"},"docs":["cherry-pick","show"],"note":"reader.html#read/git/G36"},"G37":{"id":"G37","title":"把個人分支接到新主線","area":"08","project":false,"minutes":9,"scene":"review","prior":["G36"],"lead":"你的 tour 還沒推送。主線已更新時間，想先接上這次更新，再請同事審閱。","idea":"rebase 會找出個人分支上需要重播的提交，依序套在新基底後面。這裡只有一筆地圖變更，重播後有新的父提交和識別碼。main 本身不會移動。","trap":"這裡只演練未分享、線性且無衝突的支線。不要擅自改寫隊友已經依賴的歷史。","steps":[{"action":"git log --oneline --graph --all","tip":"先記下 tour 和 main 的位置。"},{"action":"git rebase main","tip":"把目前的 tour 重播到 main 後方。"},{"action":"git log --oneline --graph --all","tip":"確認主線原位不動，tour 接在它之後。"},{"action":"git diff main tour","tip":"比較現在待審的內容。"}],"quiz":{"q":"這次 rebase 改變了什麼？","options":["tour 的基底和末端提交編號","main 被推送到遠端","main 和 tour 同時被刪除"],"answer":0,"why":"目前分支是 tour。它的地圖變更重播在新時間之後，因此主線和支線的差異只剩地圖。"},"docs":["rebase","log"],"note":"reader.html#read/git/G37"},"G38":{"id":"G38","title":"替交付版本加上標籤","area":"08","project":false,"minutes":11,"scene":"park","prior":["G37"],"lead":"驗收通過了。希望未來直接用 v1.0 找到今天的版本，就算主線又更新也不受影響。","idea":"tag 替歷史中的位置取名。-a 建立附註標籤，包含標記者、時間和說明。之後新增提交時，分支會移動，標籤仍指向當初選定的版本。","trap":"標籤只是版本識別。建置、測試與真正部署需要另外完成。","steps":[{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"建立附有說明的 v1.0 標籤。"},{"action":"git tag","tip":"列出目前的標籤。"},{"action":{"file":"time.txt","text":"10:00"},"tip":"把時間改成十點。"},{"action":"git add time.txt","tip":"選取時間變動。"},{"action":"git commit -m \"更新時間\"","tip":"讓主線繼續前進。"},{"action":"git show v1.0:time.txt","tip":"從 v1.0 讀出原本的時間。"}],"quiz":{"q":"主線前進後，v1.0 指向哪裡？","options":["自動移到十點那一版","自動產生 v1.1","仍在九點開園的那一版"],"answer":2,"why":"標籤沒有跟著分支移動，所以可以精確回查交付時的內容。"},"docs":["tag","show"],"note":"reader.html#read/git/G38"},"G39":{"id":"G39","title":"分別分享分支和標籤","area":"08","project":false,"minutes":9,"scene":"release","prior":["G38"],"lead":"本機已完成入口更新。請把通過驗收的提交和對應標籤交給模擬遠端。","idea":"在這裡的預設設定下，明確推送 main 只更新該分支。接著以標籤名稱為目標，才能把版本標記也交給遠端。可對照下方遠端狀態。","trap":"真實專案可能有自動跟隨附註標籤的設定，或在收到標籤後自動發版。先了解團隊流程與權限。","steps":[{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"為目前版本加上 v1.0。"},{"action":"git push origin main","tip":"先單獨推送 main，觀察遠端標籤。"},{"action":"git push origin v1.0","tip":"明確推送 v1.0 標籤。"},{"action":"git show v1.0","tip":"查看本機標籤的說明與版本內容。"}],"quiz":{"q":"只執行此處的 git push origin main，遠端多了什麼？","options":["所有本機標籤","部署完成的網站","main 的提交，還沒有 v1.0 標籤"],"answer":2,"why":"分支和標籤各有名稱。明確指定要分享的標籤，才能在這次練習看到遠端也出現 v1.0。"},"docs":["tag","push"],"note":"reader.html#read/git/G39"},"G40":{"id":"G40","title":"完成一次導覽版本交付","area":"08","project":true,"minutes":27,"scene":"online","prior":["G39"],"lead":"從剛複製的團隊專案開始。在 tour 開發導覽路線，換回主線驗收，最後發布第一版。","idea":"把功能修改、審閱、整合和版本識別分開處理。練習站以檔案內容完成驗收，真實團隊還應執行測試與必要的審查。","trap":"標籤要加在你真正驗收的提交上。若遠端在這段時間更新，應先處理分歧並重新驗收。","steps":[{"action":"git switch -c tour","tip":"建立 tour 並切換。"},{"action":{"file":"map.txt","text":"北門到鐘樓"},"tip":"建立導覽路線檔。"},{"action":"git add map.txt","tip":"把路線放進暫存區。"},{"action":"git commit -m \"新增鐘樓路線\"","tip":"提交路線。"},{"action":"git switch main","tip":"回到主線。"},{"action":"git diff main tour","tip":"比較將要交付的差異。"},{"action":"git merge --ff-only tour","tip":"主線只接受快轉整合。"},{"action":"git show HEAD:map.txt","tip":"驗收地圖是北門到鐘樓。"},{"action":"git tag -a v1.0 -m \"樂園第一版\"","tip":"在驗收通過的版本加上 v1.0。"},{"action":"git push origin main","tip":"推送主線到模擬遠端。"},{"action":"git push origin v1.0","tip":"推送指定的標籤。"},{"action":"git log --oneline --graph --all","tip":"核對分支、標籤和歷史。"}],"quiz":{"q":"下週 main 又新增三筆提交，如何讀出本次交付的路線？","options":["git show main:map.txt","git show v1.0:map.txt","git status"],"answer":1,"why":"標籤保留交付位置。main 指向當時最新進度，status 則用於檢查目前狀態。"},"docs":["switch","merge","tag","push"],"note":"reader.html#read/git/G40"}},"scenes":{"blank":[],"start":[{"file":"park.txt","text":"星光樂園"}],"untracked":[{"file":"park.txt","text":"星光樂園"},"git init -b main"],"added":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt"],"first":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\""],"dirty":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"park.txt","text":"星光樂園 北門入園"}],"twice":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt",{"file":"park.txt","text":"星光樂園 週一休園"}],"logfile":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"run.log","text":"debug"}],"tracked-log":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"run.log","text":"debug"},"git add run.log","git commit -m \"不小心加入紀錄\"",{"file":".gitignore","text":"*.log"}],"new":[{"file":"park.txt","text":"星光樂園"},{"file":"note.txt","text":"票價待確認"}],"pair":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"park.txt","text":"星光樂園 北門入園"},{"file":"time.txt","text":"10:00"}],"park":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\""],"history":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"開園延後一小時\""],"tour":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main"],"tour-tip":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\""],"diverged":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"更新時間\""],"split":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"","git switch -c gate",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"標示北門\"","git switch main",{"file":"park.txt","text":"星光樂園 週一休園"},"git add park.txt","git commit -m \"標示休園日\""],"conflict":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"","git switch -c gate",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"標示北門\"","git switch main",{"file":"park.txt","text":"星光樂園 週一休園"},"git add park.txt","git commit -m \"標示休園日\"","git merge gate"],"online":["git clone ../park.git ."],"behind":["git clone ../park.git .",{"peer":"time.txt","text":"10:00"}],"rejected":["git clone ../park.git .",{"peer":"time.txt","text":"10:00"},{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\""],"work":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"",{"file":"park.txt","text":"星光樂園 北門入園"}],"typo":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"九點關園\""],"review":[{"file":"park.txt","text":"星光樂園"},"git init -b main","git add park.txt","git commit -m \"新增樂園簡介\"",{"file":"time.txt","text":"09:00"},"git add time.txt","git commit -m \"早上九點開園\"","git switch -c tour",{"file":"map.txt","text":"北門到鐘樓"},"git add map.txt","git commit -m \"新增鐘樓路線\"","git switch main",{"file":"time.txt","text":"10:00"},"git add time.txt","git commit -m \"更新時間\"","git switch tour"],"release":["git clone ../park.git .",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\""],"shared":["git clone ../park.git .",{"file":"park.txt","text":"星光樂園 北門入園"},"git add park.txt","git commit -m \"新增入口\"","git push origin main"]},"guide":{"init":{"meaning":"在目前的資料夾建立版本庫。-b main 明確指定第一條分支的名字。","url":"https://git-scm.com/docs/git-init","examples":{"git init -b main":"G01"},"lesson":"G01"},"status":{"meaning":"列出目前的變更。簡短格式的左欄是已暫存狀態，右欄是未暫存狀態。","url":"https://git-scm.com/docs/git-status","examples":{"git status":"G01","git status --short":"G05"},"lesson":"G01"},"add":{"meaning":"把檔案目前的內容放進暫存區。再次編輯後要重新選取。","url":"https://git-scm.com/docs/git-add","examples":{"git add park.txt":"G02","git add .gitignore":"G08","git add time.txt":"G10","git add map.txt":"G17"},"lesson":"G02"},"diff":{"meaning":"比較兩個位置。不帶參數看未暫存的變動，--staged 看下一次會提交的差異。","url":"https://git-scm.com/docs/git-diff","examples":{"git diff --staged":"G02","git diff":"G04","git diff HEAD~1 HEAD":"G13","git diff HEAD HEAD~1":"G13","git diff main tour":"G18","git diff main origin/main":"G27"},"lesson":"G02"},"commit":{"meaning":"把暫存區保存成一筆本機提交。-m 指定訊息。--amend 會替換最後一筆提交。","url":"https://git-scm.com/docs/git-commit","examples":{"git commit -m \"新增樂園簡介\"":"G03","git commit -m \"標示北門入口\"":"G04","git commit -m \"補上入園地點\"":"G06","git commit -m \"忽略執行紀錄\"":"G08","git commit -m \"停止追蹤執行紀錄\"":"G09","git commit -m \"標註入口\"":"G10","git commit -m \"更新開園時間\"":"G10","git commit -m \"恢復九點開園\"":"G15","git commit -m \"新增鐘樓路線\"":"G17","git commit -m \"合併入口與休園公告\"":"G23","git commit -m \"整合公告\"":"G25","git commit --amend -m \"九點開園\"":"G33","git commit -m \"更新營業時間\"":"G35","git commit -m \"更新時間\"":"G38"},"lesson":"G03"},"log":{"meaning":"列出提交與祖先。--oneline 每筆一行，--all 包含其他分支，--graph 顯示關係。","url":"https://git-scm.com/docs/git-log","examples":{"git log --oneline":"G03","git log --oneline -2":"G11","git log --oneline --graph --all":"G17"},"lesson":"G03"},"restore":{"meaning":"預設從暫存區覆寫工作檔。--staged 改為還原暫存區。操作前先確認來源與目標。","url":"https://git-scm.com/docs/git-restore","examples":{"git restore --staged park.txt":"G07","git restore --source=HEAD~1 time.txt":"G14","git restore park.txt":"G31"},"lesson":"G07"},"ignore":{"meaning":".gitignore 列出要忽略的未追蹤路徑。練習站支援單一檔名或 *.log 這類規則。","url":"https://git-scm.com/docs/gitignore","examples":{},"lesson":"G08"},"rm":{"meaning":"加 --cached 後保留工作檔，在下一筆提交停止追蹤它。舊提交仍有檔案。","url":"https://git-scm.com/docs/git-rm","examples":{"git rm --cached run.log":"G09"},"lesson":"G09"},"show":{"meaning":"查看單筆提交，或以 版本:路徑 讀取當時的檔案，不變動目前工作。","url":"https://git-scm.com/docs/git-show","examples":{"git show HEAD":"G12","git show HEAD~1:time.txt":"G12","git show HEAD:time.txt":"G12","git show main:map.txt":"G20","git show HEAD:park.txt":"G22","git show gate:park.txt":"G22","git show tour":"G36","git show main:time.txt":"G36","git show v1.0:time.txt":"G38","git show v1.0":"G39","git show HEAD:map.txt":"G40"},"lesson":"G12"},"revisions":{"meaning":"HEAD 表示目前位置。HEAD~1 沿第一個父提交回溯一步。分支與標籤也能指定版本。","url":"https://git-scm.com/docs/gitrevisions","examples":{},"lesson":"G12"},"branch":{"meaning":"列出或新增分支。星號標的是現在所在的分支，單純建立分支不會切換。","url":"https://git-scm.com/docs/git-branch","examples":{"git branch tour":"G16","git branch":"G16","git branch --show-current":"G16"},"lesson":"G16"},"switch":{"meaning":"切換本機分支，-c 會建立並切換。練習站要求先處理已追蹤的變更。","url":"https://git-scm.com/docs/git-switch","examples":{"git switch tour":"G16","git switch -c tour":"G17","git switch main":"G18"},"lesson":"G16"},"merge":{"meaning":"將指定分支整合進目前分支。--ff-only 僅允許快轉，--abort 嘗試取消進行中的合併。","url":"https://git-scm.com/docs/git-merge","examples":{"git merge --ff-only tour":"G19","git merge tour":"G21","git merge gate":"G22","git merge --abort":"G24","git merge --ff-only origin/main":"G27","git merge origin/main":"G30"},"lesson":"G19"},"clone":{"meaning":"複製已有的版本庫。練習站只接受內建的模擬路徑，最後的點表示目前的空目錄。","url":"https://git-scm.com/docs/git-clone","examples":{"git clone ../park.git .":"G26"},"lesson":"G26"},"remote":{"meaning":"查看目前版本庫設定的遠端，-v 同時顯示抓取與推送位置。","url":"https://git-scm.com/docs/git-remote","examples":{"git remote -v":"G26"},"lesson":"G26"},"fetch":{"meaning":"取得提交並更新本機的遠端追蹤分支。現在的工作目錄保持原狀。","url":"https://git-scm.com/docs/git-fetch","examples":{"git fetch origin":"G27"},"lesson":"G27"},"pull":{"meaning":"抓取後嘗試整合到目前分支。--ff-only 在歷史分岔時停止整合。","url":"https://git-scm.com/docs/git-pull","examples":{"git pull --ff-only origin main":"G28"},"lesson":"G28"},"push":{"meaning":"請遠端更新指定分支或標籤。-u 為本機分支設定上游。此處只更新練習庫。","url":"https://git-scm.com/docs/git-push","examples":{"git push -u origin tour":"G29","git push origin main":"G30","git push origin v1.0":"G39"},"lesson":"G29"},"stash":{"meaning":"把未完成的工作暫時收起。list 讓你查看，pop 嘗試取回最近一筆，成功才移除。","url":"https://git-scm.com/docs/git-stash","examples":{"git stash push -m \"入口草稿\"":"G32","git stash list":"G32","git stash pop":"G32"},"lesson":"G32"},"revert":{"meaning":"以新提交抵銷某一筆變更，保留原歷史。本島只模擬無衝突的一般提交。","url":"https://git-scm.com/docs/git-revert","examples":{"git revert --no-edit HEAD":"G34"},"lesson":"G34"},"cherry-pick":{"meaning":"挑出一筆提交引入的變動，在目前分支重做一次，來源分支不動。","url":"https://git-scm.com/docs/git-cherry-pick","examples":{"git cherry-pick tour":"G36"},"lesson":"G36"},"rebase":{"meaning":"把目前支線的獨有提交依序重播到新基底。只在未分享的個人支線上練習。","url":"https://git-scm.com/docs/git-rebase","examples":{"git rebase main":"G37"},"lesson":"G37"},"tag":{"meaning":"給某個版本一個固定名字。-a 和 -m 可建立附註標籤，以便交付後回查。","url":"https://git-scm.com/docs/git-tag","examples":{"git tag -a v1.0 -m \"樂園第一版\"":"G38","git tag":"G38"},"lesson":"G38"}},"note":"reader.html#read/git/start","pack":""};
 const paths={...(typeof parkPaths==="undefined"?{}:parkPaths),
  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16.5 7.5l-3 6-6 3 3-6Z',add:'M5 12h14M12 5v14',up:'m6 15 6-6 6 6',
  tree:'M9 3h6v5H9zM12 8v5m-7 3v-3h14v3M2 16h6v5H2zM16 16h6v5h-6z',
@@ -1344,7 +1329,239 @@ const ParkArt=(()=>{
       oval(x+(i%2?1:-1)*p*30,y-7-p*4,round(2+7*p),round(2+3*p),'rgba(255,251,226,'+(1-p)+')')
     }})
   }
+  // Landmarks fit both the harbour and a course map.
+  function dataTower(a,x,y){
+    const {box,rect,oval,ball,line}=a;
+    oval(x,y-1,45,8,'#24685d');
+    for(const side of [-1,1]){
+      const u=x+side*39;
+      line([x,y-43,u,y-43,u,y-4],ink,9);
+      line([x,y-43,u,y-43,u,y-4],gold,6);
+      line([x,y-45,u-1,y-45,u-1,y-6],ivory,2);
+      box(u-6,y-32,13,8,yellow);
+      box(u-6,y-12,13,11,'#29918c');
+    }
+    for(let j=0;j<3;j++){
+      const v=y-12-23*j;
+      oval(x,v,33,11,ink);
+      rect(x-33,v-21,67,22,ink);
+      oval(x,v-1,31,9,'#156575');
+      rect(x-31,v-20,63,20,'#156575');
+      rect(x-28,v-16,48,18,'#1bb9af');
+      rect(x-23,v-17,8,17,'#7af0cd');
+      rect(x-11,v-15,3,17,white);
+      oval(x,v-21,33,11,ink);
+      oval(x,v-21,31,9,ivory);
+      oval(x,v-22,27,7,'#45dfca');
+      rect(x-17,v-25,19,2,white);
+      box(x+4,v-8,20,7,dark);
+      a.motion(t=>{
+        for(let k=0;k<3;k++)rect(x+6+k*6,v-6,4,3,(floor(t*3)+j+k)%3===0?yellow:'#5ee9cd');
+      });
+    }
+    flag(a,x+15,y-82,red,13);
+    box(x-14,y-8,29,11,'#eda449');rect(x-10,y-6,21,9,ink);
+    for(let j=0;j<4;j++)box(x-17-j*2,y+3+3*j,35+j*4,4,ivory);
+    a.motion(t=>{for(let j=0;j<3;j++)ball(x-3+9*sin(t*2+j),y-83-(t*13+j*10)%31,3,3,'#a7ffea','#226a8c')});
+  }
+  function webTheater(a,x,y){
+    const {box,rect,oval,ball,line}=a;
+    oval(x,y,48,8,'#785169');
+    for(let s of [-1,1]){
+      line([x,y-73,x+s*19,y-99],ink,4);
+      ball(x+s*19,y-99,5,5,yellow);
+      box(x+s*32-6,y-20,13,21,'#da607e');
+    }
+    box(x-47,y-78,95,62,'#a63767');box(x-45,y-77,91,56,'#ff8197');
+    rect(x-41,y-75,79,3,'#ffd4bf');
+    box(x-40,y-68,68,42,ivory);box(x-37,y-65,62,36,'#24496c');
+    rect(x-36,y-64,60,6,'#69d6ec');
+    for(let i=0;i<3;i++)rect(x-34+i*5,y-63,3,3,[red,yellow,white][i]);
+    line([x-17,y-52,x-26,y-44,x-17,y-37],'#88f5cd',4);
+    line([x+5,y-52,x+14,y-44,x+5,y-37],'#88f5cd',4);
+    line([x-2,y-54,x-10,y-35],yellow,3);
+    for(let i=0;i<2;i++){ball(x+36,y-61+i*14,6,6,ivory);rect(x+33,y-63+i*14,7,2,wine)}
+    for(let i=0;i<4;i++)rect(x+31,y-37+i*3,11,2,wine);
+    box(x-24,y-18,49,21,ivory);box(x-12,y-13,25,16,'#6b315c');
+    rect(x-1,y-12,2,15,'#ffb673');
+    for(let i=0;i<9;i++)box(x-31+i*7,y-21,8,10,i%2?white:coral);
+    a.motion(t=>{
+      const u=x+9+round(sin(t*1.2)*9),v=y-42+round(cos(t*1.2)*5);
+      a.poly([u,v,u+12,v+9,u+7,v+9,u+10,v+15,u+6,v+16,u+3,v+10,u,v+13],white,ink);
+    });
+  }
+  function chipWorks(a,x,y){
+    const {rect,line,box,ball,oval}=a;
+    oval(x,y-2,49,10,'#494b80');
+    box(x-42,y-84,85,84,'#454697');box(x-40,y-82,81,78,'#556aca');
+    for(let side of [-1,1]){
+      for(let i=0;i<5;i++){
+        const j=i*8-16,v=y-44+j;
+        box(x+side*30-6,v-2,13,5,yellow);
+        box(x+j-2,y-44+side*30-6,5,13,yellow);
+        line([x+side*37,v,x+side*44,v,x+side*51,v+side*6],dark,3);
+        line([x+side*37,v,x+side*44,v,x+side*51,v+side*6],yellow);
+        ball(x+side*51,v+side*6,3,3,ivory);
+      }
+      for(let j of [-1,1])ball(x+side*34,y-44+j*31,4,4,ivory);
+    }
+    box(x-26,y-70,53,53,'#8596e9');box(x-23,y-67,47,47,dark);
+    box(x-18,y-62,37,37,'#264977');
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)box(x-16+i*8,y-60+j*8,9,9,'#4395c5');
+    box(x-16,y-11,33,14,'#9dacee');box(x-11,y-8,23,11,ink);
+    rect(x-2,y-7,4,10,ivory);flag(a,x-23,y-83,yellow,11);
+    a.motion(t=>{
+      const k=floor(t*5)%16;
+      for(let i=0;i<4;i++){
+        const j=(k+16-i)%16;
+        rect(x-15+j%4*8,y-59+floor(j/4)*8,7,7,[white,'#ffdf60','#73f8ec','#39c9d9'][i]);
+      }
+    });
+  }
+  // A dispatcher moves a time slice across three rails, one job at a time.
+  function dispatchHall(a,x,y){
+    const {rect,box,ball,oval,line,poly}=a;
+    oval(x,y,53,9,'#96513a');
+    for(const side of [-1,1]){
+      const p=x+side*36;
+      box(p-9,y-77,19,77,'#bd5231');rect(p-7,y-75,6,73,'#ff9948');
+      for(let j=0;j<4;j++)box(p-11,y-26-14*j,23,6,ivory);
+      box(p-12,y-80,25,10,red);rect(p-10,y-79,21,3,coral);
+      rect(p-7,y-8,15,8,wine);
+    }
+    box(x-34,y-66,69,67,'#814328');
+    box(x-31,y-63,63,62,'#ffc453');
+    poly([x-48,y-64,x-23,y-81,x+23,y-81,x+48,y-64],red,ink);
+    box(x-48,y-64,97,7,'#f07c35');rect(x-45,y-63,91,2,ivory);
+    box(x-30,y-55,61,35,ivory);box(x-27,y-52,55,29,dark);
+    for(let j=0;j<3;j++){
+      const v=y-47+j*9;
+      rect(x-24,v,49,3,'#405075');
+      rect(x-22+j*6,v-1,15,5,['#9af4c0','#62dbff',yellow][j]);
+      rect(x+12-j*5,v-1,10,5,['#9af4c0','#62dbff',yellow][j]);
+    }
+    box(x-13,y-16,27,18,wine);rect(x-1,y-14,3,15,'#ffde96');
+    for(let i=0;i<4;i++)box(x-18-2*i,y+2+i*3,37+4*i,4,ivory);
+    flag(a,x+18,y-99,'#fd9734',15);
+    a.motion(t=>{
+      gear(a,x,y-79,18,t*.52,yellow);
+      const u=x+floor(t*18%49)-24;
+      rect(u,y-52,2,29,white);rect(u-2,y-52,6,3,white);
+      for(let s of [-1,1])for(let i=0;i<3;i++){
+        const f=(t*.33+i/3+(s+1)/5)%1;
+        ball(x+36*s+sin(t*1.8+i)*f*7,y-84-f*23,3+f*3,3+f*3,'#ffecc5','#ca8e61');
+      }
+    });
+  }
+  function relayDish(a,x,y){
+    const {rect,box,ball,oval,line,poly,bar}=a;
+    oval(x,y,55,11,'#355b8a');
+    for(const side of [-1,1]){
+      const u=x+side*41;
+      box(u-7,y-21,15,23,'#297bc6');
+      line([u-9,y-21,u,y-76,u+9,y-21],dark,3);
+      for(let i=0;i<5;i++)bar(u-i-1,y-64+i*10,u+i+2,y-54+i*10,ivory,2);
+      ball(u,y-78,4,5,coral);
+    }
+    box(x-29,y-25,59,26,'#397bca');
+    box(x-24,y-29,49,22,'#69d4f9');
+    rect(x-23,y-28,46,4,white);box(x-13,y-18,27,20,'#1a447f');
+    for(let i=0;i<5;i++)rect(x-10+i*5,y-15,3,12,'#8bf4f7');
+    poly([x-18,y-29,x-12,y-68,x+11,y-68,x+18,y-29],ivory,dark);
+    box(x-21,y-34,43,8,'#4c85c8');ball(x,y-57,11,11,gold);
+    // Tilted parabolic antenna with a lit feed horn.
+    const arc=[];
+    for(let i=-38;i<=38;i+=2){
+      const q=(38*38-i*i)*.018;
+      arc.push(x+i*.83-q*.55-3,y-78+i*.55+q*.83);
+    }
+    poly(arc,'#edfaff',dark);line(arc,'#2976b6',4);line(arc.slice(6,-6),'#94def4',2);
+    bar(x-34,y-100,x+29,y-57,dark,5);bar(x-34,y-100,x+29,y-57,white,3);
+    line([x-21,y-92,x+10,y-99,x+16,y-66],dark,2);
+    bar(x-16,y-56,x+10,y-99,ink,4);bar(x-16,y-56,x+10,y-99,yellow,2);
+    ball(x+10,y-99,5,5,red);
+    a.motion(t=>{
+      for(let j=0;j<3;j++){
+        const r=10+(t*12+j*8)%24;
+        const points=[];
+        for(let k=0;k<=10;k++){const angle=-1.54+k*.112;points.push(x+10+cos(angle)*r,y-99+sin(angle)*r)}
+        line(points,dark,4);line(points,j%2?white:'#65f8f6',2);
+      }
+      for(const s of [-1,1])if((floor(t*3)+s+1)%4<2)star(a,x+s*41,y-79,5,yellow);
+    });
+  }
+  function branchingTree(a,x,y){
+    const {rect,box,bar,ball,oval}=a;
+    oval(x,y,49,9,'#508047');
+    for(let k=-2;k<=2;k++){
+      const h=47-abs(k)*6,v=y-h;
+      box(x+k*9-5,v,11,h+1,k%2?'#d48339':'#af5d2e',root);
+      rect(x+k*9-3,v+4,2,18,'#ffc466');
+    }
+    for(const sign of [-1,1]){
+      bar(x,y-19,x+sign*39,y-48,root,13);
+      bar(x,y-19,x+sign*39,y-48,'#df973d',8);
+    }
+    for(const [u,v,r] of [[0,-64,39],[-34,-52,24],[34,-52,24],[-23,-77,23],[24,-79,22],[0,-96,22]]){
+      ball(x+u,y+v,r,r*.87,'#1e915a','#163e43');
+      oval(x+u-3,y+v-5,r*.86,r*.65,'#82cb41');
+      oval(x+u-7,y+v-11,r*.49,r*.32,'#cced58');
+    }
+    const points=[[0,-91],[-25,-67],[25,-67],[-41,-43],[-13,-43],[13,-43],[41,-43]];
+    points.slice(1).forEach(([u,v],i)=>{
+      const [p,q]=points[floor(i/2)];
+      bar(x+p,y+q,x+u,y+v,dark,7);bar(x+p,y+q,x+u,y+v,ivory,3);
+    });
+    for(const [u,v] of points){
+      ball(x+u,y+v,11,11,'#773e40');ball(x+u,y+v-1,9,9,'#ff9548');
+      rect(x+u-5,y+v-6,4,3,white);
+    }
+    ball(x,y-12,11,15,ivory);box(x-10,y-13,21,14,ivory);
+    box(x-7,y-15,15,17,root);rect(x+3,y-9,2,2,yellow);
+    for(const s of [-1,1])ball(x+s*26,y-10,9,6,'#69b138','#29634f');
+    a.motion(t=>{
+      const k=[0,1,3,1,4,1,0,2,5,2,6,2][floor(t*2.4)%12],[u,v]=points[k];
+      ball(x+u,y+v-1,9,9,yellow);star(a,x+u,y+v-2,6,white);
+    });
+  }
+  function learningDome(a,x,y){
+    const {box,rect,ball,oval,bar,ring}=a;
+    oval(x,y,55,11,'#5d4174');
+    for(const s of [-1,1]){
+      const u=x+s*40;
+      box(u-10,y-40,21,40,'#8c4aa8');box(u-12,y-41,25,11,'#d185ce');
+      for(let i=0;i<3;i++)box(u-8,y-29+i*8,17,6,'#ffdcc1');
+    }
+    box(x-31,y-41,63,43,'#653494');
+    box(x-27,y-37,55,34,'#be79db');
+    ball(x,y-9,16,16,'#f4a5dd');box(x-16,y-10,33,13,'#f4a5dd');
+    box(x-11,y-16,23,18,'#352b60');rect(x-1,y-14,2,15,'#ffce7a');
+    for(let i=0;i<3;i++)box(x-16-3*i,y+2+i*3,33+6*i,4,ivory);
+    ball(x,y-67,42,40,'#7a58be');
+    ball(x,y-69,40,37,'#b1d7ff');ball(x,y-67,36,34,'#554b9d');
+    oval(x,y-67,33,31,'#262755');
+    ring(x,y-68,36,33,'#f5caff',2);
+    const pts=[[-21,-81],[-21,-57],[0,-90],[0,-68],[0,-46],[21,-80],[21,-56]];
+    for(let i=0;i<2;i++)for(let j=2;j<5;j++)for(let k of [i,5+i]){
+      bar(x+pts[k][0],y+pts[k][1],x+pts[j][0],y+pts[j][1],'#c69afb',2);
+    }
+    for(const [u,v] of pts)ball(x+u,y+v,6,6,'#ff9ac5');
+    box(x-8,y-112,17,8,'#ba82e7');
+    a.motion(t=>{
+      const col=floor(t*2.4)%4;
+      pts.forEach(([u,v],i)=>{if(col===(i<2?0:i<5?1:2))ball(x+u,y+v,6,6,'#7efdf1')});
+      star(a,x,y-118+sin(t*2)*2,7,yellow);
+      for(const s of [-1,1])star(a,x+s*43,y-89+sin(t*2+s)*8,3,white);
+    });
+  }
   function ride(id,a,x,y,pal,blue){
+    if(id==='os')dispatchHall(a,x,y);
+    if(id==='net')relayDish(a,x,y);
+    if(id==='algo')branchingTree(a,x,y);
+    if(id==='ml')learningDome(a,x,y);
+    if(id==='sql')dataTower(a,x,y);
+    if(id==='web')webTheater(a,x,y);
+    if(id==='cpu')chipWorks(a,x,y);
     if(id==='clock')clockTower(a,x,y);
     if(id==='beacon')beacon(a,x,y,blue);
     if(id==='launch')launchpad(a,x,y,pal);
@@ -1595,12 +1812,13 @@ const ParkArt=(()=>{
   }
   function island(blue,id=-1,discovery=false,landmark=null,math=false){
     const station=landmark===clockTower;
+    const dispatch=landmark===dispatchHall,relay=landmark===relayDish,branch=landmark===branchingTree,ai=landmark===learningDome;
     const big=id===-1,seed=365+id*537+Number(blue)*187+(math?827:0);
-    const pal=station?{...palette[0],
+    const pal=station||dispatch?{...palette[0],
       leaf:['#643844','#a7482f','#cf5328','#fa8829','#ffb935','#ffe582'],
       pine:['#343952','#15516a','#207673','#40a78c','#6ece8f','#cef48b'],
       grass:['#836038','#b28139','#ddae46','#f5cb5b','#ffe184','#fff5bd']
-    }:math?{...palette[1],
+    }:math||ai?{...palette[1],
       leaf:['#393656','#693278','#b952aa','#ea84bd','#ffb5dc','#ffe6ee'],
       pine:['#323464','#493586','#6a5eb2','#9b85dd','#c8afff','#ffe0ff'],
       grass:['#3a6978','#4fa58a','#71cda7','#93dfae','#bfe39a','#eef4bb'],
@@ -1619,7 +1837,30 @@ const ParkArt=(()=>{
       if(big){
         dirt(a,[x-128,y+5,x-90,y+7,x-40,y+18,x,y+4,x+46,y+17,x+76,y+9,x+131,y+2],10,pal);
         dirt(a,[x+8,y+4,x-11,y+17,x+3,y+29,x+33,y+37,x+37,y+51],10,pal);
-        if(station){
+        if(landmark && !station){
+          const web=landmark===webTheater,chip=landmark===chipWorks;
+          T(-127,3,42);O(-103,-6,48,web);T(125,7,44);O(101,-2,51,web);
+          H(-105,14,.92,chip);H(108,16,.87,web);
+          if(dispatch)crane(a,x-80,y-5,pal);
+          else if(relay)beacon(a,x-78,y-6,true);
+          else if(branch)windmill(a,x-80,y-5,pal);
+          else if(ai)robotLab(a,x-79,y-4,pal);
+          else if(chip)engine(a,x-77,y-8,pal);
+          else if(web)carousel(a,x-80,y-2);
+          else beacon(a,x-75,y-7,false);
+          if(dispatch)engine(a,x+76,y-4,pal);
+          else if(relay)launchpad(a,x+77,y-4,pal);
+          else if(branch)O(75,-5,71,false);
+          else if(ai)carousel(a,x+78,y-8);
+          else if(web)wheel(a,x+77,y-9,35);
+          else if(chip)robotLab(a,x+73,y-2,pal);
+          else windmill(a,x+75,y-4,pal);
+          landmark(a,x,y+4,pal,blue);
+          brook(a,x,y,53,8,outline,pal);
+          person(a,x-24,y+22,red);person(a,x+14,y+26,'#754acc');
+          pennants(a,x-73,y-10,x-34,y+9);
+          T(83,22,20);R(-55,34,6)
+        }else if(station){
           O(-96,-9,61);T(-127,1,40);H(-111,10,1);
           O(92,-9,52);O(118,6,38);T(71,-9,53);H(108,14,.86);
           clockTower(a,x-11,y+1);
@@ -1907,62 +2148,65 @@ const ParkArt=(()=>{
       oval(x+(4-f*31)*d,y-17-f*18,2+f*5,2+f*3,'rgba(255,255,250,'+((1-f)*.9)+')')
     }
   }
+  function attractions(){
+    return [()=>island(false),()=>island(true),()=>island(false,-1,false,null,true),()=>island(false,-1,false,clockTower),
+      ()=>island(false,-1,false,dataTower),()=>island(false,-1,false,webTheater),()=>island(true,-1,false,chipWorks),
+      ()=>island(false,-1,false,dispatchHall),()=>island(true,-1,false,relayDish),
+      ()=>island(false,-1,false,branchingTree),()=>island(true,-1,false,learningDome)];
+  }
   // Landing layout scales in logical pixels so sprite edges stay crisp on phones.
-  function landing(w,h,tall,stacked){
-    const isles=[island(false),island(true),island(false,-1,false,null,true),island(false,-1,false,clockTower)];
-    const sea=round(h*(stacked?.264:tall?.325:.415));
-    const scale=stacked?min(w/585,h/1240):tall?min(w/715,h/755):min(w/1380,h/440);
-    const spots=stacked?[[.283,.337],[.717,.52],[.283,.704],[.717,.887]]:
-      tall?[[.256,.443],[.744,.443],[.256,.799],[.744,.799]]:
-      [[.13,.564],[.376,.633],[.624,.633],[.87,.564]];
-    const bases=spots.map(([x,y])=>({x:round(w*x),y:round(h*y)}));
+  function landing(w,h,tall,rows,top,labelHeight){
+    const isles=attractions().map(draw=>draw());
+    const columns=max(...rows),stride=(h-top)/rows.length;
+    const scale=min(w/(columns*332),(stride-labelHeight*.53)/206);
+    const cell=w/columns,offset=71*scale;
+    const sea=round(top+stride*.24);
+    const bases=[],rails=[];
+    for(const [row,n] of rows.entries()){
+      const spacing=n<columns?cell*1.1:cell*.985;
+      const y=round(top+stride*(row+1)-labelHeight*.5-offset-stride*.063);
+      for(let j=0;j<n;j++){
+        const x=round(w*.5+spacing*(j-(n-1)*.5));
+        const lift=n>2&&(!j||j===n-1)?stride*.048:0;
+        bases.push({x,y:round(y-lift)})
+      }
+      if(n>1)rails.push([round(bases.at(-n).x+86*scale),round(y+6*scale),round(bases.at(-1).x-86*scale)])
+    }
     const art=picture(w,h,65434,a=>{
       horizon(a,w,h,sea,tall);
       coast(a,w,h,sea,false,true);
       skyThings(a,w,h,sea,tall);
       sparkles(a,0,sea+5,w,h-sea,1190);
-      const [A,B,C,D]=bases;
-      if(!stacked){
-        outcrop(a,w*.5,sea+14,13,true);
-        if(!tall)outcrop(a,w*.752,sea+11,9,false);
-        outcrop(a,8,sea+16,24,false);
-        outcrop(a,w-12,sea+29,25,true);
-        let x=round(A.x+110*scale),u=round((tall?B:D).x-110*scale),y=round(A.y+12*scale);
-        bridge(a,x,y,u);
-        if(tall)bridge(a,x,round(C.y+12*scale),u,true);
-        a.motion(t=>{
-          const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
-          const s=(u-x+95)*q-42;
-          train(a,d?u-s:x+s,y-7,t,!!d)
-        })
-      }else{
-        outcrop(a,w*.952,h*.69,15,true);
-        outcrop(a,w*.056,h*.858,13,false);
-        const x=A.x+70*scale,y=A.y+20*scale;
-        bridge(a,x,round(y),w+16);
-        a.motion(t=>train(a,x+(t*17)%(w-x+122)-58,y-7,t))
-      }
+      outcrop(a,7,sea+16,21,false);
+      outcrop(a,w-9,sea+29,21,true);
+      rails.forEach(([x,y,u],i)=>bridge(a,x,y,u,i%2===1));
       a.motion(t=>{
-        for(let j of [0,3,2,1]){
-          const u=bases[j],item=isles[j];
-          a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
-        }
+        const [x,y,u]=rails[0];
+        const f=t*.061+.32,q=f%1,d=round(floor(f)%2);
+        const s=(u-x+95)*q-42;
+        train(a,d?u-s:x+s,y-7,t,!!d)
       });
-      // Edge islets add foreground depth, leaving the controls in open water.
-      outcrop(a,tall?-18:4,h*.938,tall?28:44,false);
-      outcrop(a,tall?w+12:w-5,h*.963,tall?26:39,true);
-      outcrop(a,w*.922,h*(tall?.605:.84),tall?7:10,true,false);
-      outcrop(a,w*.101,h*(tall?.612:.847),8,false,false);
       a.motion(t=>{
-        balloon(a,round(w*(tall?.921:.099))+sin(t*.12)*7,h*(tall?.248:.198)+sin(t*.53)*4);
-        if(!tall)balloon(a,w*.935+cos(t*.15)*5,h*.282+sin(t*.53+3)*5,true);
+        bases.forEach((u,j)=>{
+          const item=isles[j];
+          a.place(item,u.x-item.x*scale,u.y-item.y*scale,scale,t)
+        })
+      });
+      outcrop(a,tall?-10:1,h*.953,tall?22:36,false);
+      outcrop(a,tall?w+10:w-2,h*.965,tall?20:33,true);
+      outcrop(a,w*.96,top+stride*1.6,11,true,false);
+      outcrop(a,w*.04,top+stride*1.6,10,false,false);
+      a.motion(t=>{
+        balloon(a,round(w*.065)+sin(t*.12)*7,sea*.63+sin(t*.53)*4);
+        balloon(a,w*.939+cos(t*.15)*5,sea*.68+sin(t*.53+3)*5,true);
         const wave=sin(t*1.5)*1.4;
-        const s=((t*.023+.46)%1)*(w+130)-65;
-        if(!tall)boat(a,s,h*.953+wave,false,t);else boat(a,(stacked?.11:.5)*w+sin(t*.13)*.042*w,h*.631+wave,cos(t*.13)<0,t);
-        if(!tall)boat(a,w*.752+sin(t*.09)*w*.022,h*.855+cos(t*.15)*6+wave,cos(t*.09)<0,t)
+        if(!tall){
+          boat(a,w*.912+sin(t*.09)*w*.025,top+stride*1.42+wave,cos(t*.09)<0,t);
+          boat(a,w*.085+sin(t*.12)*w*.04,top+stride*1.7+wave,cos(t*.12)<0,t);
+        }else boat(a,w*.12+sin(t*.18)*.035*w,h-stride*.42+wave,cos(t*.18)<0,t);
       })
     });
-    return {art,bases,scale}
+    return {art,bases,scale,offset}
   }
 
   // Coastline seen from above. No text is drawn here: all destinations stay keyboard accessible.
@@ -2261,7 +2505,7 @@ const ParkArt=(()=>{
       })
     })
   }
-  return {picture,rand,star,island,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
+  return {picture,rand,star,island,attractions,rail,palette,clamp,landing,lagoon,guide,expedition,ride,oak,pine,hut,person,flower,stone,boat,pennants,coast,shoreline,sparkles,tram,pier,outcrop};
 })();
 
 // A single animation clock per page. Pausing never disables selection or navigation.
@@ -2345,24 +2589,23 @@ const Park=(()=>{
     let scene;
     function resize(width,height){
       const stacked=width<510;
-      const tall=stacked || height>510&&(width<900 || width/height<1.18);
+      const tall=stacked || height>510&&(width<900 || width/height<1.075);
       el.classList.toggle('portrait',tall);
       el.classList.toggle('stacked',stacked);
-      const pixel=tall?Math.min(width/420,height/930):Math.min(width/1160,height/510);
+      const rows=stacked?[2,2,2,2,2,1]:tall?[3,3,3,2]:[4,3,4];
+      const pixel=Math.max(width/2220,Math.min(width/(stacked?480:tall?930:1300),height/(tall?1200:705)));
       const w=canvas.width=Math.round(width/pixel),h=canvas.height=Math.round(height/pixel);
+      const top=(el.querySelector('.hero').getBoundingClientRect().bottom-el.getBoundingClientRect().top+5)/pixel;
+      const labelHeight=Math.max(...Array.from(buttons,b=>b.offsetHeight))/pixel;
       ctx.imageSmoothingEnabled=false;
-      scene=ParkArt.landing(w,h,tall,stacked);
+      scene=ParkArt.landing(w,h,tall,rows,top,labelHeight);
       buttons.forEach((e,i)=>{
         const {x,y}=scene.bases[i];
         const unit=scene.scale*pixel;
-        const lbl=y*pixel+(stacked?12:85)*unit;
-        const left=stacked?width*(i%2?.27:.73):x*pixel;
-        e.style.left=left+'px';
-        e.style.top=lbl+'px';
-        e.style.setProperty('--hitX',x*pixel-left+'px');
-        e.style.setProperty('--hitY',stacked?60*unit+'px':'0px');
-        e.style.setProperty('--hitW',294*unit+'px');
-        e.style.setProperty('--hitH',204*unit+'px');
+        e.style.left=x*pixel+'px';
+        e.style.top=(y+scene.offset)*pixel+'px';
+        e.style.setProperty('--hitW',302*unit+'px');
+        e.style.setProperty('--hitH',198*unit+'px');
       })
     }
     function draw(t){if(scene)scene.art.draw(ctx,t)}
@@ -2370,6 +2613,53 @@ const Park=(()=>{
   }
   return {attach,stop,repaint,request,landing,motionButton,get paused(){return paused},get time(){return time}}
 })();
+
+// Canvas terrain sits behind real HTML links, so the full route works with a keyboard.
+function stations(el){
+  const art=ParkArt,canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+  const stops=all('.station');
+  const isles=areas.map((z,i)=>art.island(i===5||i===6,i%6,false,
+    (a,x,y,pal,blue)=>art.ride(z.ride,a,x,y,pal,blue)));
+  let world;
+  function resize(width,height){
+    const slim=matchMedia('(max-width:660px)').matches,cols=slim?2:4;
+    const w=canvas.width=slim?480:960,h=canvas.height=Math.round(height*w/width);
+    const rows=8/cols,cw=w/cols,ch=(h-30)/rows;
+    const scale=Math.min(cw/216,ch/262);
+    ctx.imageSmoothingEnabled=false;
+    const points=areas.map((z,i)=>{
+      const row=Math.floor(i/cols),col=row%2?cols-1-i%cols:i%cols;
+      const x=cw*(col+.5),y=24+ch*(row+.56+(col%2?.04:-.04));
+      Object.assign(stops[i].style,{left:x/w*100+'%',top:(y+50*scale)/h*100+'%'});
+      stops[i].style.setProperty('--sprite',177*scale/w*width+'px');
+      stops[i].style.setProperty('--art-height',190*scale/w*width+'px');
+      return [x,y]
+    });
+    world=art.picture(w,h,2191,a=>{
+      art.coast(a,w,h,-2,false);art.shoreline(a,w,h,false,slim);
+      art.sparkles(a,0,0,w,h,1700);
+      const path=[];
+      points.forEach(([x,y],i)=>{
+        path.push([x,y]);
+        if(i+1<points.length&&(i+1)%cols===0)path.push([x+(x<w/2?-1:1)*cw*.31,y+ch*.53])
+      });
+      const railway=art.rail(path);
+      art.pier(a,railway,false);
+      a.motion(t=>{
+        const u=(t*.038+.09)%1;
+        art.tram(a,railway,railway.length*(1-Math.cos(2*Math.PI*u))*.5,t,u>.5);
+        art.boat(a,w*(.39+Math.sin(t*.13)*.12),24+ch*(slim?2:1)+Math.sin(t*1.6)*2,Math.cos(t*.13)<0,t)
+      });
+      a.motion(t=>{
+        points.forEach(([x,y],i)=>{
+          const pic=isles[i];
+          a.place(pic,x-pic.x*scale,y-pic.y*scale,scale,t)
+        })
+      })
+    })
+  }
+  return {resize,draw(t){world?.draw(ctx,t)}}
+}
 
 // A deliberately small, deterministic Git model for one-line UTF-8 practice files.
 // All snapshots are plain data. Only this reducer can change them. It never starts a shell.
@@ -2980,53 +3270,6 @@ function exportProgress(){
   setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
 readProgress();
-
-// Canvas terrain sits behind real HTML links, so the full route works with a keyboard.
-function stations(el){
-  const art=ParkArt,canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
-  const stops=all('.station');
-  const isles=areas.map((z,i)=>art.island(i===5||i===6,i%6,false,
-    (a,x,y,pal,blue)=>art.ride(z.ride,a,x,y,pal,blue)));
-  let world;
-  function resize(width,height){
-    const slim=matchMedia('(max-width:660px)').matches,cols=slim?2:4;
-    const w=canvas.width=slim?480:960,h=canvas.height=Math.round(height*w/width);
-    const rows=8/cols,cw=w/cols,ch=(h-30)/rows;
-    const scale=Math.min(cw/216,ch/262);
-    ctx.imageSmoothingEnabled=false;
-    const points=areas.map((z,i)=>{
-      const row=Math.floor(i/cols),col=row%2?cols-1-i%cols:i%cols;
-      const x=cw*(col+.5),y=24+ch*(row+.56+(col%2?.04:-.04));
-      Object.assign(stops[i].style,{left:x/w*100+'%',top:(y+50*scale)/h*100+'%'});
-      stops[i].style.setProperty('--sprite',177*scale/w*width+'px');
-      stops[i].style.setProperty('--art-height',190*scale/w*width+'px');
-      return [x,y]
-    });
-    world=art.picture(w,h,2191,a=>{
-      art.coast(a,w,h,-2,false);art.shoreline(a,w,h,false,slim);
-      art.sparkles(a,0,0,w,h,1700);
-      const path=[];
-      points.forEach(([x,y],i)=>{
-        path.push([x,y]);
-        if(i+1<points.length&&(i+1)%cols===0)path.push([x+(x<w/2?-1:1)*cw*.31,y+ch*.53])
-      });
-      const railway=art.rail(path);
-      art.pier(a,railway,false);
-      a.motion(t=>{
-        const u=(t*.038+.09)%1;
-        art.tram(a,railway,railway.length*(1-Math.cos(2*Math.PI*u))*.5,t,u>.5);
-        art.boat(a,w*(.39+Math.sin(t*.13)*.12),24+ch*(slim?2:1)+Math.sin(t*1.6)*2,Math.cos(t*.13)<0,t)
-      });
-      a.motion(t=>{
-        points.forEach(([x,y],i)=>{
-          const pic=isles[i];
-          a.place(pic,x-pic.x*scale,y-pic.y*scale,scale,t)
-        })
-      })
-    })
-  }
-  return {resize,draw(t){world?.draw(ctx,t)}}
-}
 
 function courseRow(id){
   const u=units[id],v=unitState(id);
@@ -3911,7 +4154,7 @@ function route(){
   $('#notelink').hidden=!note;
   if(note){
     $('#notelink').href=note;
-    $('#notelink').innerHTML=ic('note',16)+' Obsidian'
+    $('#notelink').innerHTML=ic('note',16)+' 教材'
   }
   if(!sameMap)main.focus({preventScroll:true});
   if(u){
@@ -3936,86 +4179,5 @@ window.addEventListener('pageshow',e=>{
 route();
 
 </script>
-<dialog id="notebooks" aria-labelledby="book-title">
-  <div class="row">
-    <h2 id="book-title">Obsidian 學習筆記</h2>
-    <button type="button" class="iconbtn" id="book-close" aria-label="關閉">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="m5 5 10 10 M15 5 5 15"/></svg>
-    </button>
-  </div>
-  <div class="book-target"><small>目前選擇</small><strong id="book-name"></strong></div>
-  <a class="button primary" id="book-open">在 Obsidian 開啟這份筆記 ↗</a>
-  <p>第一次使用，請先下載空白筆記包，解壓後在 Obsidian 選「開啟資料夾為儲存庫」，選取 <b>CodeTree</b>。請解壓到新位置，保留已有的筆記。</p>
-  <a class="button light" data-archive="CodeTree-Obsidian.zip" download="CodeTree-Obsidian.zip">下載 1161 份筆記與 10 張 Canvas</a>
-  <details>
-    <summary>連到自己的筆記庫</summary>
-    <p>若你把課程放在已有的筆記庫，請填入它的名稱與課程資料夾相對位置。設定只儲存在這個瀏覽器，網頁不讀取你的筆記。</p>
-    <label>筆記庫名稱<input id="book-vault" autocomplete="off" maxlength="128" placeholder="CodeTree"></label>
-    <label>課程資料夾<input id="book-folder" autocomplete="off" maxlength="420" placeholder="Python 與 C++ 精進之路"></label>
-    <button type="button" class="button light" id="book-save">儲存設定</button>
-    <span id="book-status" role="status"></span>
-  </details>
-  <div class="book-more"><a data-archive="CodeTree-Park.zip" download="CodeTree-Park.zip">下載離線網站</a>
-  <a href="https://github.com/gary1033/codetree-park" rel="noopener noreferrer" target="_blank">GitHub 原始碼 ↗</a></div>
-</dialog>
-<script>
-(()=>{
-  const byId=id=>document.getElementById(id);
-  const popup=byId('notebooks'), launch=byId('book-open'), name=byId('book-name');
-  const vault=byId('book-vault'), folder=byId('book-folder'), status=byId('book-status');
-  const settingsKey='codetree.vault.v1',course='Python 與 C++ 精進之路';
-  let chosen='',lastSetting=null;
-  for(const a of popup.querySelectorAll('[data-archive]')){
-    a.href=location.protocol==='file:'?'https://gary1033.github.io/codetree-park/'+a.dataset.archive:a.dataset.archive
-  }
-  function apply(){
-    const title=vault.value.trim()||'CodeTree';
-    const path=folder.value.trim().replaceAll('\\','/').replace(/^\/+|\/+$/g,'')||course;
-    const good=!/[\\/:?#\x00-\x1F]/.test(title)&&!/[?:#\x00-\x1F]/.test(path)&&!path.split('/').some(s=>!s||s==='.'||s==='..');
-    if(!good){
-      launch.removeAttribute('href');
-      status.textContent='請輸入筆記庫名稱與相對路徑。';
-      return false
-    }
-    launch.href='obsidian://open?vault='+encodeURIComponent(title)+'&file='+encodeURIComponent(path+'/'+chosen);
-    status.textContent='';
-    return {title,path}
-  }
-  function show(anchor){
-    const target=new URL(anchor.href).searchParams.get('file')||'';
-    if(!target.startsWith(course+'/'))return;
-    chosen=target.slice(course.length+1);
-    name.textContent=chosen.split('/').at(-1);
-    let saved=lastSetting;
-    try{saved=JSON.parse(localStorage.getItem(settingsKey))||saved}catch{}
-    vault.value=typeof saved?.title==='string'?saved.title:'CodeTree';
-    folder.value=typeof saved?.path==='string'?saved.path:course;
-    popup.querySelector('details').open=false;
-    apply();
-    popup.showModal();
-    popup.scrollTop=0;
-  }
-  byId('book-save').onclick=()=>{
-    const prefs=apply();if(!prefs)return;
-    lastSetting=prefs;
-    try{localStorage.setItem(settingsKey,JSON.stringify(prefs));status.textContent='已儲存，按上方按鈕開啟。'}
-    catch{status.textContent='無法永久儲存，設定只在本頁有效。'}
-  };
-  vault.oninput=folder.oninput=apply;
-  byId('book-close').onclick=()=>popup.close();
-  popup.addEventListener('click',e=>{
-    if(e.target!==popup)return;
-    const r=popup.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()
-  });
-  document.addEventListener('click',e=>{
-    const a=e.target.closest('a[href^="obsidian://open"]');
-    if(!a||a===launch||e.defaultPrevented)return;
-    e.preventDefault();
-    show(a)
-  })
-})();
-</script>
-
 </body>
 </html>

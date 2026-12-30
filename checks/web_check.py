@@ -2,14 +2,14 @@
 """Exercise the standalone file with network blocked. Run with Python Playwright."""
 from pathlib import Path
 import json,io,zipfile,sys
-from urllib.parse import urlparse,parse_qs
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'src'))
-from pathways import make_data,DEST,VAULT
-from notes import artifacts
+from pathways import make_data
+from reader_sources import public_notes, reader_targets, check_reader_links
 tracks={k:make_data(k) for k in ('python','cpp')}
-files=artifacts(tracks)
+files=public_notes()
+targets=reader_targets(files)
 home=(root/'index.html').as_uri()
 errors=[]
 with sync_playwright() as p:
@@ -40,21 +40,14 @@ with sync_playwright() as p:
         d=download.value
         assert not d.failure()
         return d.path().read_bytes()
-    def obscheck():
-        for href in L('a[href^="obsidian:"]').evaluate_all('els=>els.map(e=>e.href)'):
-            q=parse_qs(urlparse(href).query)
-            assert q['vault']==[VAULT.name]
-            path=VAULT/(q['file'][0]+'.md')
-            assert path.relative_to(DEST).as_posix() in files,path
-            if DEST.exists():assert path.is_file(),path
 
     page.goto(home)
-    obscheck()
+    check_reader_links(page,targets)
     old=json.dumps(dict(v=1,masks=[15]+[0]*23,answers=[1],saved=['gen']))
     page.evaluate("x=>localStorage.setItem('codetree.learning.v1',x)",old)
     page.reload()
     assert download('#old').decode()==old
-    assert L('.cards .course').count()==4
+    assert L('.cards .course').count()==11
     for sign in L('.ticket').all():
         assert sign.evaluate("el=>el.scrollHeight>0&&el.getBoundingClientRect().x>=0 && el.getBoundingClientRect().right<=innerWidth")
     for w in [320,360,390,580,760,811,950,1120,1366,1920]:width(w)
@@ -68,7 +61,8 @@ with sync_playwright() as p:
         width(1366,768)
         click('.course.'+track+' .primary')
         page.wait_for_url(url)
-        assert L('.land-link').count()==18 and L('.trail-sign').count()==0
+        expect(L('.land-link')).to_have_count(18)
+        assert L('.trail-sign').count()==0
         click('.region-classic')
         L('.isle').first.wait_for()
         assert lang in L('h1').inner_text()
@@ -80,12 +74,12 @@ with sync_playwright() as p:
         page.wait_for_load_state('networkidle')
         assert L('.isle').count()==6 and L('.weekrow').count()==6
         assert L('.bars i').count()==24
-        obscheck()
+        check_reader_links(page,targets)
         for i,b in enumerate(D['branches']):
             click('[data-isle="'+str(i)+'"] canvas')
             assert L('.detail h2').inner_text()==b['name']
             assert L('.detail .weekrow').count()==len(b['ids'])
-            obscheck()
+            check_reader_links(page,targets)
         act('expand');assert L('.maplayout.expanded').count()==1
         page.keyboard.press('Escape')
         assert L('.maplayout.expanded').count()==0
@@ -126,7 +120,7 @@ with sync_playwright() as p:
             assert L('.task').count()==4 and L('.reading .resource').count()==2
             assert tracks[other]['lang'] not in L('body').inner_text()
             assert L('.reading a[target="_blank"]').count()==2
-            obscheck()
+            check_reader_links(page,targets)
             if n in (1,2,6,8,10,11,15,18,19,21,22,23,24):
                 for w0 in [320,390,768,960,1440]:width(w0)
         print('OK: 6 branches, 24 worksheets, offline assets, ZIP contents, note links, preferences, saved task state.')

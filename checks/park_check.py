@@ -3,7 +3,6 @@
 Only disposable, offline Playwright contexts receive test progress.
 """
 from pathlib import Path
-from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 from map import cases, test as map_bounds
 ROOT=Path(__file__).resolve().parents[1]
@@ -53,7 +52,8 @@ def menu_layout(page):
                 if(x>1&&y>1)result.push([i,'overlap',x,y])
              }
           });
-          for(const s of ['python','cpp','math-park','git-park']){
+          if(document.querySelectorAll('.ticket').length!==11)result.push('missing course');
+          for(const s of ['python','cpp','math-park','git-park','sql-park','web-park','cpu-park','os-park','net-park','algo-park','ml-park']){
             const spot=r('.course.'+s+' .hit');
             const target=document.elementFromPoint(spot.left+.5*spot.width,spot.top+.59*spot.height);
             if(!target?.closest('a.ticket')?.closest('.'+s))result.push([s,'art not clickable'])
@@ -77,7 +77,7 @@ def desktop(browser):
     hit('[data-motion]')
     assert not contains_motion(page,'.sea')
     hit('#guide')
-    assert L('#timetable').is_visible() and L('#timetable .route a').count()==60
+    assert L('#timetable').is_visible() and L('#timetable .route a').count()==116
     page.keyboard.press('Escape')
     hit('.python .hit')
     assert L('h1').inner_text().startswith("Python")
@@ -181,10 +181,8 @@ def desktop(browser):
 
 
 def offline(browser):
-    with ZipFile(ROOT/'CodeTree-Park.zip') as bundle:
-        assert bundle.testzip() is None and len(bundle.namelist())==6
-        for name in ('index.html','python.html','cpp.html','math.html','git.html','steps.html'):
-            assert bundle.read(name)==(ROOT/name).read_bytes()
+    for page in ('index','reader','python','cpp','math','git','steps','sql','web','cpu','os','net','algo','ml'):
+        assert (ROOT/(page+'.html')).is_file(),page
     ctx=browser.new_context(offline=True,reduced_motion='reduce')
     ctx.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage blocked','SecurityError')}})")
     page=ctx.new_page()
@@ -206,7 +204,7 @@ def offline(browser):
     page.locator('#trail-window').wait_for()
     assert page.locator('#trail-reader .way-status').inner_text()=='1 / 4 任務'
     assert not errors,errors
-    print('OK: portable ZIP, blocked storage warning, in-page progress, list to map.')
+    print('OK: standalone pages, blocked storage warning, in-page progress, list to map.')
     ctx.close()
 
 def touch(browser):

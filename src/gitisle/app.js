@@ -125,7 +125,7 @@ function route(){
   $('#notelink').hidden=!note;
   if(note){
     $('#notelink').href=note;
-    $('#notelink').innerHTML=ic('note',16)+' Obsidian'
+    $('#notelink').innerHTML=ic('note',16)+' 教材'
   }
   if(!sameMap)main.focus({preventScroll:true});
   if(u){

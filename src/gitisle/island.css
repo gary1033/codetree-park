@@ -51,44 +51,6 @@
 .git .paper{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 0 #54462c08;min-width:0;padding:22px}
 .git .map-intro,.git .page-title{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:26px 0 22px}
 .git .map-intro p,.git .page-title p,.git .lesson-heading p{margin-top:6px}
-.island-total{display:block;width:205px;flex:none}
-.island-total span,.eyeline,.sheet-links,.version-key,.state-title,.history-title,.route-help,.desk-links,.lesson-nav,.progress-line,.guide-cmd{display:flex;align-items:center;gap:9px;justify-content:space-between}
-.island-total span{font-size:14px;margin-bottom:6px;font-weight:700}
-.island-total b{font:800 21px/1.4 var(--park-font);color:var(--main)}
-.map-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,389px);gap:18px}
-.git-map{min-width:0;position:relative;isolation:isolate;overflow:hidden;border-radius:19px;border:2px solid var(--edge);background:#38c8d0;box-shadow:0 3px 0 #14375315;min-height:clamp(486px,61vh,620px);container-type:inline-size}
-.git-map canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-.map-toolbar{position:absolute;top:12px;left:13px;right:13px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:2}
-.map-toolbar span,.station{display:flex;align-items:center;background:var(--paper);border:2px solid var(--navy);color:var(--navy);box-shadow:inset 0 -3px #ecc189,0 2px 0 var(--navy),0 5px 0 #18395a33;font:800 15px/1.4 var(--park-font)}
-.map-toolbar span{border-radius:12px;font-size:13px;gap:6px;padding:8px 12px}
-.map-toolbar button{pointer-events:auto}
-.station{position:absolute;translate:-50% -50%;border-radius:12px;gap:6px;white-space:nowrap;padding:7px 11px 8px 8px;transition:background .14s,translate .14s;font-size:clamp(14px,1.9cqw,18px)}
-.station b{display:grid;place-items:center;min-width:1.78em;height:1.78em;border-radius:50%;background:var(--navy);color:white;font:800 .85em/1.1 var(--park-font)}
-.station-art{position:absolute;width:var(--sprite);height:var(--art-height);bottom:60%;left:50%;transform:translateX(-50%);clip-path:polygon(20% 0,80% 0,100% 55%,100% 100%,0 100%,0 55%)}
-.station[aria-current]{color:#582916;background:#ffe278;box-shadow:inset 0 -3px #eaa435,0 2px 0 var(--navy),0 0 0 4px #fff7ab,0 7px 0 #5d46254d}
-.station[aria-current] b{background:var(--main)}
-.station:hover,.station:focus-visible{background:#fff;translate:-50% calc(-50% - 4px)}
-.station[aria-current]::before{content:"";border:8px solid transparent;border-top:11px solid #ffe05e;filter:drop-shadow(0 2px 0 var(--navy));position:absolute;bottom:calc(var(--art-height) + 7px);left:calc(50% - 8px)}
-.git .area-sheet{display:flex;flex-direction:column;scroll-margin-top:12px;padding:clamp(17px,1.65vw,24px)}
-.eyeline{color:var(--main);font-weight:750;font-size:14px;line-height:1.5}
-.eyeline span{color:var(--muted);font-size:13px;font-weight:650}
-.git .area-sheet h2{margin:10px 0 6px;font-size:26px}
-.area-sheet p,.side-panels p,.reference-grid p,.guide-intro p{font-size:15px}
-.course-list{margin:14px 0 18px}
-.course-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:54px;padding:8px 1px;border-top:1px solid var(--line);font-size:15px;font-weight:650;line-height:1.48}
-.course-row:hover,.progress-line:hover{color:var(--main);background:#fff9f2}
-.unit-no{font:700 13px/1.1 var(--mono);text-align:center;display:grid;place-items:center;background:#f4f0e9;color:#5b6061;min-height:28px;border-radius:7px}
-.challenge .unit-no{background:var(--soft);color:var(--main)}
-.challenge span small{display:block;color:var(--main);font-weight:650;font-size:12px}
-.course-row>small,.progress-line span{font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
-.complete .unit-no{background:#e0f6ec;color:var(--ok)}
-.complete>small{color:var(--ok)}
-.area-sheet .start-unit{margin-top:auto;min-height:46px}
-.sheet-links{flex-wrap:wrap;margin-top:15px}
-.sheet-links a,.lesson-links a,.route-help a,.lesson-nav a,.crumbs a,.crumbs button,.route-help>span,.state-title h2,.concept h2,.heads-up b,.finder label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
-.route-help{margin-top:16px;flex-wrap:wrap}
-.route-help span{font-weight:500;color:var(--muted)}
-.route-help a{color:var(--main)}
 .git .page-title label{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:14px;font-weight:650}
 .git .page-title select{font-size:16px}
 .finder{display:flex;align-items:center;gap:10px}

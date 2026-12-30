@@ -3,10 +3,13 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const {regions,units:U,courses:C,levels}=MATH;
 const keys=Object.keys(U), courseKeys=Object.keys(C), findRegion=id=>regions.find(a=>a.id===id);
 const main=$('#main'), own=(ob,k)=>typeof k==='string'&&Object.hasOwn(ob,k);
-const label=k=>k[0]==='M'?'數學':k[0]==='G'?'Git':k[0]==='P'?'Python':'C++';
+const studioList=Object.entries(MATH.studios);
+const labels={M:'數學',P:'Python',C:'C++',G:'Git',...Object.fromEntries(studioList.map(([,v])=>[v.prefix,v.short]))};
+const label=k=>labels[k[0]];
 const mKey='codetree.math.v1', languages=['python','cpp'];
-const tracks={python:'Python',cpp:'C++',git:'Git'};
-const gitKey='codetree.git.v1';
+const tracks={python:'Python',cpp:'C++',git:'Git',...Object.fromEntries(studioList.map(([k,v])=>[k,v.short]))};
+const practiceTracks=Object.keys(tracks).filter(k=>!languages.includes(k));
+const practiceKey=t=>'codetree.'+t+'.v1';
 const modes=['read','lab','proof','quiz','run','task','project'];
 const skills={idea:'觀念',proof:'推導',lab:'實驗',python:'Python',cpp:'C++'};
 const bits={idea:1,proof:2,lab:4,python:8,cpp:16};
@@ -65,10 +68,11 @@ function save(){
     localStorage.setItem(mKey,text);cache=text;showSaved(true)
   }catch{showSaved(false)}
 }
-function gitCompleted(data){
-  if(data?.v!==1||data.track!=='git'||!data.units||typeof data.units!=='object'||Array.isArray(data.units))return null;
+function practiceCompleted(data,track=data?.track){
+  if(data?.v!==1||!practiceTracks.includes(track)||data.track!==track||!data.units||typeof data.units!=='object'||Array.isArray(data.units))return null;
   const pairs=Object.entries(data.units);
-  return pairs.every(([k,u])=>own(C,k)&&C[k].track==='git'&&typeof u?.done==='boolean')?
+  return pairs.every(([k,u])=>own(C,k)&&C[k].track===track&&typeof u?.done==='boolean'&&
+    (track==='git'||(typeof u.practice==='boolean'&&typeof u.quiz==='boolean'&&u.done===(u.practice&&u.quiz))))?
     pairs.filter(([,u])=>u.done).map(([k])=>k):null
 }
 function languageHistory(){
@@ -83,10 +87,12 @@ function languageHistory(){
       }
     }catch{}
   }
-  try{
-    const ids=gitCompleted(JSON.parse(localStorage.getItem(gitKey)));
-    if(ids){available.add('git');ids.forEach(k=>completed.add(k))}
-  }catch{}
+  for(const t of practiceTracks){
+    try{
+      const ids=practiceCompleted(JSON.parse(localStorage.getItem(practiceKey(t))),t);
+      if(ids){available.add(t);ids.forEach(k=>completed.add(k))}
+    }catch{}
+  }
   for(const k of Object.keys(state.records))if(!available.has(C[k].track))completed.add(k);
   return completed
 }
@@ -123,7 +129,7 @@ function mathLink(id,page='read',lang=''){
 }
 function hrefFor(id){return own(U,id)?mathLink(id):courseLink(id)}
 const displayTime=m=>[m>=60?Math.floor(m/60)+' 小時':'',m%60?m%60+' 分':''].filter(Boolean).join(' ')||'0 分';
-function note(url){return `<a class="link" href="${esc(url)}">${ic('note',16)}Obsidian</a>`}
+function note(url){return `<a class="link" href="${esc(url)}">${ic('note',16)}教材</a>`}
 function badge(id){
   return done(id)?`<span class="ok">${ic('check',14)} 已完成</span>`:state.badges[id]?'<span class="part">學習中</span>':''
 }

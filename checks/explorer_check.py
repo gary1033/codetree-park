@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
 """End-to-end offline checks. Never connect to a user's profile."""
 from pathlib import Path
-from urllib.parse import urlparse,parse_qs
-from playwright.sync_api import sync_playwright
-import sys,json,zipfile,random
+from playwright.sync_api import expect, sync_playwright
+import sys,json
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'src'))
-from pathways import make_data,VAULT,DEST
-from notes import artifacts
+from pathways import make_data
+from reader_sources import public_notes, reader_targets, check_reader_links
 from catalog import rows
 
 tracks={k:make_data(k) for k in ('python','cpp')}
-files=artifacts(tracks)
+files=public_notes()
+targets=reader_targets(files)
 public={k:r for d in tracks.values() for k,r in d['res'].items()}
 assert all(i[0] in public for i in rows('explore.psv'))
 assert len({r['url'] for r in public.values()})==len(public)
-assert all((root/file).read_bytes()==zipfile.ZipFile(root/'CodeTree-Park.zip').read(file) for file in ['python.html','cpp.html','index.html'])
+assert all((root/file).is_file() for file in ['python.html','cpp.html','index.html','reader.html'])
 errors=[]
 def nav(h,selector=''):
     page.goto(link+'#'+h)
@@ -32,13 +32,6 @@ def importProgress(obj,expect):
     page.wait_for_function('s=>document.querySelector("#message").textContent.includes(s)',arg=expect)
 def val():return page.evaluate('state.ex')
 def cols():return page.evaluate('[...new Set(Array.from(document.querySelectorAll(".region-key"),b=>b.style.left))].length')
-def checklinks():
-    for url in L('a[href^="obsidian:"]').evaluate_all('els=>els.map(e=>e.href)'):
-        q=parse_qs(urlparse(url).query)
-        assert q['vault']==[VAULT.name]
-        filename=VAULT/(q['file'][0]+'.md')
-        assert filename.relative_to(DEST).as_posix() in files,(page.url,filename)
-        if '--vault' in sys.argv:assert filename.is_file(),filename
 def stateCheck():
     return page.evaluate("({m:state.masks,a:state.answers,l:state.last})")
 with sync_playwright() as p:
@@ -51,7 +44,7 @@ with sync_playwright() as p:
     L=page.locator
     page.goto((root/'index.html').as_uri())
     act('#guide')
-    assert L('.guides .express').count()==4
+    assert L('.guides .express').count()==11
     for track,data in tracks.items():
         page.goto((root/'index.html').as_uri());act('#guide')
         act('.guides .'+track+' .express')
@@ -65,7 +58,7 @@ with sync_playwright() as p:
         assert page.evaluate('state.order')==original['order']
         primary=stateCheck()
         a=data['atlas']; byid={t['id']:t for t in a['topics']}
-        assert L('.region-key').count()==12
+        expect(L('.region-key')).to_have_count(12)
         labzip=download('.lab-download')
         assert labzip==(root/'practice'/('CodeTree-'+track+'-electives.zip')).read_bytes()
         for g in a['groups']:
@@ -74,7 +67,7 @@ with sync_playwright() as p:
             assert L('#region-detail h2').inner_text()==g['name']
             assert L('.warm-link').get_attribute('href')=='#elective/'+g['warmup']
             assert L('#region-detail .topic-row>a').evaluate_all("els=>els.map(el=>el.hash.split('/')[1])")==g['ids']
-            checklinks()
+            check_reader_links(page,targets)
         act('.atlas-motion')
         page.wait_for_timeout(100)
         def frame():return page.evaluate("document.querySelector('#discovery-sea').toDataURL()")
@@ -102,7 +95,7 @@ with sync_playwright() as p:
                 assert t['warmup']['name'] in files[t['note']+'.md']
             else:assert L('.lab-card').count()==0
             assert tracks['cpp' if track=='python' else 'python']['lang'] not in L('body').inner_text(),t['code']
-            checklinks()
+            check_reader_links(page,targets)
         assert stateCheck()==primary
         first=a['topics'][0];nav('branches','.tree-list');assert L('.topic-row').count()==60
         for field in a['fields']:

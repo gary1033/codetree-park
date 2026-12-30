@@ -1,3 +1,9 @@
+# Local environments, rebuildable caches, reports and private archives
+/.envs/
+/.cache/
+/.artifacts/
+/.archive/
+
 # Local validation output
 .checks/
 __pycache__/
@@ -20,11 +26,19 @@ practice/large.tsv
 /cpp.html
 /math.html
 /git.html
+/sql.html
+/web.html
+/cpu.html
+/os.html
+/net.html
+/algo.html
+/ml.html
 /steps.html
-/CodeTree-Park.zip
+/reader.html
 /practice/CodeTree-*.zip
 **/.obsidian/
 **/CodeTree-*-progress.json
+**/CodeTree-reader*.json
 .env
 .env.*
 *.local.json

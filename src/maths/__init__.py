@@ -305,9 +305,21 @@ def working_source(selected=range(1,17)):
 
 def page(model, runners, load, render, logo):
     data={**model,'runners':runners,'uri':uri(INDEX),'online':SITE+'math.html'}
-    # Only the planner consumes Git units. Keep the math/practice pairing data unchanged.
+    # Only the planner consumes the independent practice islands.
     from gitisle.course import planner
-    data['courses']={**model['courses'], **planner()}
+    from studios import planner as studio_planner, directory
+    data['studios']=directory()
+    data['courses']={**model['courses'], **planner(), **studio_planner()}
+    check_graph(data['courses'])
+    from studios.paths import ROUTES, RELATED
+    data['plans']=list(model['plans'])
+    for number,name,goals,_ in ROUTES.values():
+        required(number==len(data['plans'])+1, 'shared route number')
+        data['plans'].append((name,goals))
+    for key,(track,dest,_) in RELATED.items():
+        valid=dest in data['units'] if track=='math' else data['courses'].get(dest,{}).get('track')==track
+        required(key in data['courses'] and valid,'cross-island link',key,dest)
+    required(all(k in data['courses'] or k in data['units'] for _,goals in data['plans'] for k in goals),'cross-island goal')
     from .typesetting import assets, glossary
     data['symbols']=glossary()
     fonts, typesetter=assets()

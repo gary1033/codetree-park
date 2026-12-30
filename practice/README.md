@@ -2,6 +2,31 @@
 
 選擇一個練習包，下載後解壓即可在各自的目錄學習。
 
+## SQL、Web 和 CPU
+
+每包都有八份分區講義。每區四堂引導課加一個挑戰，依課號對照起始檔與參考做法。先把自己的版本另存副本，改完再看解答。
+
+| 練習包 | 從這裡開始 | 動手驗證 |
+| --- | --- | --- |
+| [SQL 資料島](https://gary1033.github.io/codetree-park/practice/CodeTree-sql.zip) | 在[自由查詢室](https://gary1033.github.io/codetree-park/sql.html#lab)選擇平日、假日或雨天。用本機 SQLite 時，請先在新的記憶體資料庫載入 `建表` 裡的一份檔案。 | [S33](https://gary1033.github.io/codetree-park/sql.html#learn/S33) 試試只撤回第二次點數更新。包內附 40 份 SQL 練習與 40 份解答。 |
+| [Web 前端島](https://gary1033.github.io/codetree-park/practice/CodeTree-web.zip) | 在[試作室](https://gary1033.github.io/codetree-park/web.html#lab)切換 HTML、CSS 與 JavaScript，或直接用瀏覽器開啟 `練習` 內的 HTML 副本。 | [W40](https://gary1033.github.io/codetree-park/web.html#learn/W40) 在 479 和 480 像素分別測試半票與錯誤張數。包內共 80 份可獨立開啟的網頁。 |
+| [CPU 晶片島](https://gary1033.github.io/codetree-park/practice/CodeTree-cpu.zip) | H01 至 H30 搭配[晶片實驗室](https://gary1033.github.io/codetree-park/cpu.html#lab)切換位元、邏輯閘和時序。H31 至 H40 把 `.asm` 內容貼入教學機，對照 `測資` 的 JSON。 | [H37](https://gary1033.github.io/codetree-park/cpu.html#learn/H37) 用 3 與 0 比較輸出和停止位置。指令集由 CodeTree 定義，請在課堂模擬器執行。 |
+
+## 作業系統、網路、演算法和人工智慧
+
+四份練習包各有 8 份區域講義、40 組初始條件，以及可離線執行的 `實驗室.html`。先解壓縮，再用瀏覽器開啟實驗室。講義裡的 ◇ 表示在課堂上開放調整的欄位。這裡可修改全部條件，預測請先寫在講義裡。
+
+| 依序下載 | 做一次對照實驗 | 用什麼判斷 |
+| --- | --- | --- |
+| [作業系統](https://gary1033.github.io/codetree-park/practice/CodeTree-os.zip) | [O10](https://gary1033.github.io/codetree-park/os.html#learn/O10) 改成輪轉排程，分別給一格和兩格。 | 比較最長初次回應及切換次數。 |
+| [計算機網路](https://gary1033.github.io/codetree-park/practice/CodeTree-net.zip) | [N24](https://gary1033.github.io/codetree-park/net.html#learn/N24) 在 TCP 與 UDP 都試一次 `1 3 3 2`。 | 第三次抵達的片段有沒有交給應用程式？ |
+| [資料結構與演算法](https://gary1033.github.io/codetree-park/practice/CodeTree-algo.zip) | [D35](https://gary1033.github.io/codetree-park/algo.html#learn/D35) 加入 `AF9`，在同一路網比較 BFS 和 Dijkstra。 | 各自走幾段、總票價多少？ |
+| [人工智慧與機器學習](https://gary1033.github.io/codetree-park/practice/CodeTree-ml.zip) | [L15](https://gary1033.github.io/codetree-park/ml.html#learn/L15) 固定三次更新，學習率從 0.1 改成 0.25。 | 哪一條預測線逐步接近訓練資料？ |
+
+先按「執行實驗」與「保留結果比較」，改一個條件後再執行。拖動回放滑桿，找出差異第一次出現的位置。按「下載實驗紀錄」保留本次輸入、結果、各步狀態及比較基準。換題前請先下載，離線實驗室的操作不計入課堂進度。
+
+要自動核對目標與觀察題，請開啟對應的課堂。要查閱講義，請到[教材圖書館](https://gary1033.github.io/codetree-park/reader.html)。要安排進度，可從[四島全修週計畫](https://gary1033.github.io/codetree-park/math.html#plan/route-16)預覽全部 160 個單元。
+
 ## Git 時光島
 
 [下載 Git 練習包](https://gary1033.github.io/codetree-park/practice/CodeTree-git.zip)　·　[課程地圖](https://gary1033.github.io/codetree-park/git.html#map)　·　[試著合併兩條分支](https://gary1033.github.io/codetree-park/git.html#learn/G21)

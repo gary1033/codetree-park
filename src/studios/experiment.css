@@ -1,0 +1,61 @@
+.studio.os{--main:#9a491b;--deep:#71320d;--soft:#ffeed9;--bg:#fbf8f4;--line:#e5ded4}
+.studio.net{--main:#125f99;--deep:#124472;--soft:#e0f2ff;--bg:#f4f8fc}
+.studio.algo{--main:#48661a;--deep:#324d0d;--soft:#edf5ce;--bg:#f8faf3}
+.studio.ml{--main:#753f96;--deep:#572775;--soft:#f2e6ff;--bg:#f9f7fc;--line:#e0dbe9}
+#workbench :is(h2,h3,p,strong,span,small,b,li,div){overflow-wrap:anywhere}
+#workbench h2{font-size:19px}
+#workbench h3{font-size:17px;margin:0}
+#workbench .spread{gap:6px;flex-wrap:wrap}
+.studio .sim-context{font-size:15px;line-height:1.65;margin:10px 0;color:var(--ink)}
+.sim-fixed,.sim-checks{display:flex;flex-wrap:wrap;gap:5px 14px;line-height:1.6;font-size:14px}
+.sim-fixed{color:var(--muted);margin-bottom:12px;padding-bottom:11px;border-bottom:1px dashed var(--line)}
+.sim-fixed b{color:var(--ink);font-family:var(--mono)}
+.sim-fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+.sim-field{display:grid;align-content:start;gap:5px;font-size:14px;font-weight:700;min-width:0}
+.sim-field.sim-text{grid-column:1/-1}
+.studio .sim-field :is(input,select){font-size:16px;width:100%;height:42px}
+.studio .sim-field.sim-text input{font-family:var(--mono)}
+.sim-field small,.sim-trace small{font-size:13px;color:var(--muted);font-weight:500;line-height:1.6}
+.sim-checks{margin-top:4px}
+.sim-trace{border-radius:13px;background:#f5f8fa;border:1px solid var(--line);padding:14px}
+.sim-head{display:flex;justify-content:space-between;font-weight:700;color:var(--deep);font-size:14px}
+.sim-controls{display:grid;grid-template-columns:40px minmax(0,1fr) 40px 64px;gap:9px;margin:10px 0 15px;align-items:center}
+.sim-controls input{width:100%;margin:0;accent-color:var(--main);height:34px;cursor:pointer}
+.sim-controls button{border:1px solid var(--line);background:white;display:grid;place-items:center;height:38px;border-radius:10px;color:var(--main);font-size:14px;font-weight:700}
+.sim-controls button:hover:not(:disabled){border-color:var(--main)}
+.sim-controls button:disabled{opacity:.45;cursor:default}
+.sim-controls #play{font-size:15px;background:var(--main);color:white}
+.studio #stage p{font-size:15px;margin:4px 0 12px;color:var(--ink)}
+.sim-plot{display:block;width:100%;max-width:550px;margin:auto}
+.sim-trace small{display:block;text-align:center;margin:2px 0 13px}
+.sim-lane{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:14px}
+.sim-lane strong{flex:0 0 88px;font-size:13px;color:var(--muted)}
+.sim-lane>div{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.sim-lane span{font:650 15px/1.4 var(--mono);padding:5px 7px;min-width:33px;text-align:center;background:white;border-radius:6px;border:1px solid var(--line)}
+.sim-lane .sim-hot{background:var(--main);color:white;border-color:var(--deep)}
+#results:not(:empty){margin-top:16px}
+.sim-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(119px,100%),1fr));gap:8px;margin:8px 0}
+.sim-metrics>div{background:var(--soft);color:var(--deep);border-radius:9px;font-size:13px;padding:10px 12px}
+.sim-metrics .sim-changed{box-shadow:inset 0 0 0 1.5px var(--main)}
+.sim-changed small{display:block;line-height:1.5;font-size:13px;margin-top:4px}
+#basis{background:var(--soft);color:var(--deep);padding:9px 12px;border-radius:9px;margin:10px 0;font-size:14px;line-height:1.6}
+#hold:disabled{opacity:.6;cursor:default;text-decoration:none}
+.sim-metrics strong{display:block;font:700 18px/1.4 var(--mono);margin-top:4px}
+#record ol{padding-left:24px;font-size:14px;line-height:1.7}
+#record li+li{margin-top:7px}
+#record button{text-align:left}
+.studio.standalone{padding:20px 0}
+.standalone .frame{max-width:940px;margin:auto}
+.standalone .mission{margin:12px 0}
+.standalone .lesson-title{flex-wrap:wrap}
+.standalone .lesson-title select{max-width:100%}
+@media(max-width:540px){
+ .sim-controls{grid-template-columns:38px minmax(0,1fr) 38px 52px;gap:5px}
+ .sim-trace{padding:11px}
+ .sim-lane{display:grid;gap:3px;margin-top:10px}
+ .sim-lane span{min-width:26px;padding:4px 6px;font-size:14px}
+ .sim-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sim-metrics strong{font-size:16px}
+ .sim-fixed{gap:4px 12px}
+ .standalone .lesson-title label{width:100%}
+}
